@@ -16,6 +16,17 @@ export function normalizeTag(value: string): string {
   return tag;
 }
 
+/** An English plural folded to its singular: `trees` → `tree`, `skies` → `sky`. */
+export const singular = (word: string) =>
+  word.length > 4 && word.endsWith('ies')
+    ? `${word.slice(0, -3)}y`
+    : word.length > 3 && word.endsWith('s') && !word.endsWith('ss')
+      ? word.slice(0, -1)
+      : word;
+
+/** Two tags with the same key mean the same: case, underscores and a plural `s` are folded. */
+export const tagKey = (tag: string) => singular(tag.toLocaleLowerCase().replace(/_/g, '-'));
+
 /** A tag from free text: spaces become hyphens; null when it is still not valid. */
 export function slugTag(raw: string): string | null {
   try {

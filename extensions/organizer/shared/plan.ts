@@ -30,16 +30,30 @@ export interface OrganizerPlanGroup {
 }
 
 /**
- * How an in-app plan was made. `agent` is kept only for plans made before the Organizer became
- * an extension; new in-app plans come from `suggest`.
+ * How an in-app plan was made: `suggest` reads each image's prompt, `local` looks at each image
+ * with the local model. `agent` is kept only for plans made before the Organizer became an
+ * extension.
  */
-export type OrganizerPlanEngine = 'agent' | 'suggest';
+export type OrganizerPlanEngine = 'agent' | 'suggest' | 'local';
+
+/** Where a `local` plan is while it is `analyzing`. */
+export interface OrganizerPlanProgress {
+  /** `starting`: Studio is starting the model; `looking`: images are being read. */
+  phase: 'starting' | 'looking';
+  done: number;
+  total: number;
+}
 
 export interface OrganizerPlan {
   id: string;
   /** `ui`: made in the Organizer view; `agent`: proposed by an agent through a tool. */
   source: 'ui' | 'agent';
   engine?: OrganizerPlanEngine;
+  /** The local model that looked at the images (`local` plans). */
+  modelLabel?: string;
+  progress?: OrganizerPlanProgress;
+  /** Tags of the plan the workspace did not use yet, marked in the review. */
+  newTags?: string[];
   agentLabel: string | null;
   status: OrganizerPlanStatus;
   workspaceIds: string[];
@@ -75,7 +89,11 @@ export type OrganizerErrorCode =
   | 'plan_not_confirmed'
   | 'plan_stale'
   | 'apply_failed'
-  | 'newer_change';
+  | 'newer_change'
+  /** Look at the images needs a downloaded model (Settings → Extensions). */
+  | 'model_missing'
+  /** Another plan is looking at images. */
+  | 'busy';
 
 /** A plan covers at most this many images (a proposal, a Suggest scope or a selection). */
 export const MAX_ORGANIZER_IMAGES = 500;

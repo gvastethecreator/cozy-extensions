@@ -3,9 +3,11 @@
 import { ToolError, defineServer, defineTool } from '@cozy-extensions/sdk';
 import {
   applyPlan,
+  cancelPlan,
   confirmPlan,
   getPlan,
   proposePlan,
+  stopAnalyses,
   suggestPlan,
   undoPlan,
   type PlanContext,
@@ -32,9 +34,14 @@ async function bodyOf(request: Request): Promise<Input> {
 
 export default defineServer((ctx) => {
   const store = openPlanStore(ctx.storage.file(PLAN_DATABASE_FILE));
-  const plans: PlanContext = { store, catalog: ctx.catalog };
-
   const getSettings = async () => readOrganizerSettings(await ctx.settings.get());
+  const plans: PlanContext = {
+    store,
+    catalog: ctx.catalog,
+    runtime: ctx.runtime,
+    settings: getSettings,
+    log: ctx.log,
+  };
   async function updateSettings(input: Input) {
     let patch: ReturnType<typeof parseSettingsPatch>;
     try {
@@ -104,6 +111,7 @@ export default defineServer((ctx) => {
         return Response.json(body.apply === true ? await applyPlan(plans, confirmed.id, 'ui') : confirmed);
       }
       if (parts[2] === 'undo') return Response.json(await undoPlan(plans, planId));
+      if (parts[2] === 'cancel') return Response.json(await cancelPlan(plans, planId));
     }
     return Response.json({ error: 'Not found' }, { status: 404 });
   }
@@ -120,13 +128,15 @@ export default defineServer((ctx) => {
     },
     tools: {
       organizer_propose_plan: defineTool<Input>((args) => proposePlan(plans, args)),
+      organizer_suggest_plan: defineTool<Input>((args) => suggestPlan(plans, args, 'agent')),
       organizer_get_plan: defineTool<Input>((args) => getPlan(plans, args)),
       organizer_apply_plan: defineTool<Input>((args) => applyPlan(plans, args.planId, 'agent')),
       organizer_undo_run: defineTool<Input>((args) => undoPlan(plans, args.planId)),
       organizer_get_settings: defineTool<Input>(() => getSettings()),
       organizer_update_settings: defineTool<Input>((args) => updateSettings(args)),
     },
-    stop() {
+    async stop() {
+      await stopAnalyses();
       store.close();
     },
   };

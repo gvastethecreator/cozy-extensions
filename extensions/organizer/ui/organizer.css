@@ -383,3 +383,49 @@
   gap: var(--space-2, 8px);
   align-items: center;
 }
+.org-switch {
+  cursor: pointer;
+}
+.org-switch input {
+  accent-color: var(--wb-accent, currentColor);
+}
+.org-suggest {
+  gap: 4px;
+}
+.org-progress {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius);
+  background: var(--wb-well);
+}
+.org-bar {
+  width: 100%;
+  height: 4px;
+  border: 0;
+  border-radius: 2px;
+  appearance: none;
+  background: var(--wb-line);
+  accent-color: var(--wb-accent, currentColor);
+}
+.org-bar::-webkit-progress-bar {
+  border-radius: 2px;
+  background: var(--wb-line);
+}
+.org-bar::-webkit-progress-value {
+  border-radius: 2px;
+  background: var(--wb-accent, currentColor);
+}
+.org-bar::-moz-progress-bar {
+  border-radius: 2px;
+  background: var(--wb-accent, currentColor);
+}
+.org-chip.is-new {
+  border-style: dashed;
+  border-color: var(--wb-accent, currentColor);
+}
+.org-image-text b.is-new {
+  text-decoration: underline dashed var(--wb-accent, currentColor);
+  text-underline-offset: 3px;
+}

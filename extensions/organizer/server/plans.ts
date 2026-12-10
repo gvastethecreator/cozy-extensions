@@ -9,9 +9,18 @@ import {
   type OrganizerPlan,
   type OrganizerPlanGroup,
 } from '../shared/plan';
-import { MAX_CATALOG_TAGS, MAX_COLLECTION_NAME, normalizeTag, slugTag } from '../shared/tags';
+import type { OrganizerSettings } from '../shared/settings';
+import {
+  MAX_CATALOG_TAGS,
+  MAX_COLLECTION_NAME,
+  normalizeTag,
+  singular,
+  slugTag,
+  tagKey,
+} from '../shared/tags';
 import { queryCatalog, type OrganizerImage, type OrganizerScopeResult } from './catalog';
 import type { PlanStore } from './store';
+import { lookAtImages, visionVocabulary } from './vision';
 
 type Catalog = ExtensionServerContext['catalog'];
 type Input = Record<string, unknown>;
@@ -160,6 +169,9 @@ const now = () => new Date().toISOString();
 export interface PlanContext {
   store: PlanStore;
   catalog: Catalog;
+  runtime: ExtensionServerContext['runtime'];
+  settings: () => Promise<OrganizerSettings>;
+  log: ExtensionServerContext['log'];
 }
 
 function readPlan({ store }: PlanContext, planId: unknown): OrganizerPlan {
@@ -227,6 +239,7 @@ export function getPlan(context: PlanContext, args: Input) {
         workspaceIds: plan.workspaceIds,
         totalImages: plan.totalImages,
         groupCount: plan.groups.length,
+        ...(plan.progress ? { progress: plan.progress } : {}),
         createdAt: plan.createdAt,
         updatedAt: plan.updatedAt,
       })),
@@ -529,13 +542,6 @@ interface ImageResult {
   collection: string | null;
 }
 
-const singular = (word: string) =>
-  word.length > 4 && word.endsWith('ies')
-    ? `${word.slice(0, -3)}y`
-    : word.length > 3 && word.endsWith('s') && !word.endsWith('ss')
-      ? word.slice(0, -1)
-      : word;
-
 /** Normalized whole name: case, accents and separators folded, plural "s" dropped. */
 function collectionKey(name: string): string {
   return name
@@ -564,6 +570,7 @@ function mergeResults(
     byWorkspace.set(result.workspaceId, [...(byWorkspace.get(result.workspaceId) ?? []), result]);
   const groups: OrganizerPlanGroup[] = [];
   const unchangedIds: string[] = [];
+  const newTags = new Set<string>();
   for (const [workspaceId, items] of byWorkspace) {
     const canonical = (names: string[], existing: readonly string[], key: (value: string) => string) => {
       const counts = new Map<string, Map<string, number>>();
@@ -581,11 +588,13 @@ function mergeResults(
       }
       return (name: string) => pick.get(key(name)) ?? name;
     };
+    const existingTags = vocabulary.existingTagsByWorkspace[workspaceId] ?? [];
     const tagName = canonical(
       items.flatMap((item) => item.tags),
-      vocabulary.existingTagsByWorkspace[workspaceId] ?? [],
-      (tag) => singular(tag.toLocaleLowerCase().replace(/_/g, '-')),
+      existingTags,
+      tagKey,
     );
+    const knownTags = new Set(existingTags.map(tagKey));
     const collectionOf = canonical(
       items.flatMap((item) => (item.collection ? [item.collection] : [])),
       vocabulary.existingCollectionsByWorkspace[workspaceId] ?? [],
@@ -594,6 +603,7 @@ function mergeResults(
     const byCollection = new Map<string, { collection: string; items: ImageResult[] }>();
     for (const item of items) {
       const tags = [...new Set(item.tags.map(tagName))];
+      for (const tag of tags) if (!knownTags.has(tagKey(tag))) newTags.add(tag);
       const collection = item.collection ? collectionOf(item.collection) : '';
       if (!collection && tags.length === 0) {
         unchangedIds.push(item.id);
@@ -626,7 +636,7 @@ function mergeResults(
       });
     }
   }
-  return { groups, unchangedIds };
+  return { groups, unchangedIds, newTags: [...newTags] };
 }
 
 // --- Suggest: the zero-cost text heuristic ---------------------------------------------------
@@ -718,44 +728,153 @@ export function planScope(input: Input) {
   };
 }
 
+/** Image results from each image's own prompt and existing tags (the free text heuristic). */
+function textResults(found: OrganizerScopeResult, guidanceText: string | null): Map<string, ImageResult> {
+  const guidance = guidanceText
+    ? (guidanceText.toLowerCase().match(/[a-z][a-z0-9_-]{2,20}/g) ?? []).filter(
+        (term) => !STOP_WORDS.has(term),
+      )
+    : [];
+  return new Map(
+    found.images.map((image) => {
+      const text = (image.prompt ?? '').trim();
+      const cluster = TOPIC_CLUSTERS.find((candidate) => candidate.pattern.test(text));
+      const own = ownCandidateTags(text, found.existingTagsByWorkspace[image.workspaceId] ?? [], guidance);
+      return [
+        image.id,
+        {
+          id: image.id,
+          workspaceId: image.workspaceId,
+          tags: [...new Set([...(cluster ? [cluster.tag] : []), ...own])].filter(
+            (tag) => !image.tags.includes(tag),
+          ),
+          collection: cluster?.collection ?? null,
+        },
+      ];
+    }),
+  );
+}
+
+/** Plans that are looking at images, so Cancel can stop them. One runs at a time (one GPU). */
+const analyses = new Map<string, { abort: AbortController; done: Promise<void> }>();
+
+/** Stops every running analysis; the server's `stop()` calls it. */
+export async function stopAnalyses() {
+  for (const run of analyses.values()) run.abort.abort();
+  await Promise.all([...analyses.values()].map((run) => run.done));
+}
+
+// The model's fallback words: lookdev names a way of working, not something it can see.
+const FALLBACK = {
+  tags: TOPIC_CLUSTERS.map((cluster) => cluster.tag).filter((tag) => tag !== 'lookdev'),
+  collections: TOPIC_CLUSTERS.map((cluster) => cluster.collection),
+};
+
+/** The background part of a `local` plan: look at each image, then merge as Suggest does. */
+async function analyze(context: PlanContext, plan: OrganizerPlan, found: OrganizerScopeResult, signal: AbortSignal) {
+  let current = plan;
+  const save = (change: Partial<OrganizerPlan>) => {
+    current = context.store.save({ ...current, ...change, updatedAt: now() });
+  };
+  try {
+    const { newTagLimit } = await context.settings();
+    const vocabularies = new Map<string, ReturnType<typeof visionVocabulary>>();
+    const { modelLabel, answers } = await lookAtImages({
+      runtime: context.runtime,
+      catalog: context.catalog,
+      store: context.store,
+      images: found.images,
+      vocabularyFor: (workspaceId) => {
+        let vocabulary = vocabularies.get(workspaceId);
+        if (!vocabulary) {
+          vocabulary = visionVocabulary(
+            found.existingTagsByWorkspace[workspaceId] ?? [],
+            found.existingCollectionsByWorkspace[workspaceId] ?? [],
+            FALLBACK,
+          );
+          vocabularies.set(workspaceId, vocabulary);
+        }
+        return vocabulary;
+      },
+      newTagLimit,
+      guidance: plan.guidance,
+      signal,
+      onProgress: ({ phase, done }) => save({ progress: { phase, done, total: found.images.length } }),
+    });
+    const fallback = textResults(found, plan.guidance);
+    const results = found.images.map((image) => {
+      const answer = answers.get(image.id);
+      return answer
+        ? {
+            id: image.id,
+            workspaceId: image.workspaceId,
+            tags: [...answer.tags, ...answer.newTags],
+            collection: answer.collection,
+          }
+        : fallback.get(image.id)!;
+    });
+    const merged = mergeResults(results, found);
+    const { progress: _progress, ...rest } = current;
+    current = context.store.save({
+      ...rest,
+      status: 'pending_review',
+      modelLabel,
+      groups: merged.groups,
+      unchangedIds: merged.unchangedIds,
+      ...(merged.newTags.length ? { newTags: merged.newTags } : {}),
+      updatedAt: now(),
+    });
+  } catch (error) {
+    const { progress: _progress, ...rest } = current;
+    const cancelled = signal.aborted;
+    if (!cancelled) context.log.warn(`Look at the images failed: ${error instanceof Error ? error.message : String(error)}`);
+    context.store.save({
+      ...rest,
+      status: cancelled ? 'cancelled' : 'failed',
+      error: cancelled
+        ? null
+        : (error as { code?: unknown }).code === 'model_missing'
+          ? 'model_missing'
+          : (error instanceof Error ? error.message : 'The local model failed.').slice(0, 500),
+      updatedAt: now(),
+    });
+  }
+}
+
 /**
- * Suggest: the free heuristic. It reads only each image's own prompt and existing tags (never its
- * origin), so a tag lands only on the images whose own text has it.
+ * Suggest. Without `look`, the free text heuristic: it reads only each image's own prompt and
+ * existing tags (never its origin), so a tag lands only on the images whose own text has it. With
+ * `look`, the plan starts `analyzing` and the local model looks at each image in the background;
+ * an image it cannot read falls back to its prompt. Either way nothing changes before Apply.
  */
-export async function suggestPlan(context: PlanContext, input: Input): Promise<OrganizerPlan> {
+export async function suggestPlan(
+  context: PlanContext,
+  input: Input,
+  source: 'ui' | 'agent' = 'ui',
+): Promise<OrganizerPlan> {
   const scope = planScope(input);
+  const look = input.look === true || input.lookAtImages === true;
+  if (look) {
+    if (analyses.size > 0)
+      throw fail('busy', 'Another plan is looking at images. Wait for it or cancel it.', 409);
+    const summary = await context.runtime.status().catch(() => null);
+    if (!summary?.available || !summary.models.some((model) => model.installed))
+      throw fail('model_missing', 'Download a model in Settings → Extensions first.', 409);
+  }
   const found = await queryCatalog(context.catalog, {
     workspaceIds: scope.workspaceIds.length ? scope.workspaceIds : undefined,
     imageIds: scope.mode === 'selection' && scope.imageIds.length ? scope.imageIds : undefined,
     unorganizedOnly: scope.mode === 'unorganized',
   });
   if (found.images.length === 0) throw fail('no_images', 'No images matched this scope.');
-  const guidance = scope.guidance
-    ? (scope.guidance.toLowerCase().match(/[a-z][a-z0-9_-]{2,20}/g) ?? []).filter(
-        (term) => !STOP_WORDS.has(term),
-      )
-    : [];
-  const results: ImageResult[] = found.images.map((image) => {
-    const text = (image.prompt ?? '').trim();
-    const cluster = TOPIC_CLUSTERS.find((candidate) => candidate.pattern.test(text));
-    const own = ownCandidateTags(text, found.existingTagsByWorkspace[image.workspaceId] ?? [], guidance);
-    return {
-      id: image.id,
-      workspaceId: image.workspaceId,
-      tags: [...new Set([...(cluster ? [cluster.tag] : []), ...own])].filter(
-        (tag) => !image.tags.includes(tag),
-      ),
-      collection: cluster?.collection ?? null,
-    };
-  });
-  const merged = mergeResults(results, found);
   const at = now();
-  return context.store.save({
+  const base: OrganizerPlan = {
     id: `org_${crypto.randomUUID().slice(0, 12)}`,
-    source: 'ui',
-    engine: 'suggest',
-    agentLabel: 'Suggest',
-    status: 'pending_review',
+    source,
+    engine: look ? 'local' : 'suggest',
+    agentLabel:
+      source === 'agent' ? (optionalString(input.agentLabel, 'agentLabel', 120) ?? 'External Agent') : 'Suggest',
+    status: look ? 'analyzing' : 'pending_review',
     workspaceIds: scope.workspaceIds.length
       ? scope.workspaceIds
       : [...new Set(found.images.map((image) => image.workspaceId))],
@@ -763,8 +882,8 @@ export async function suggestPlan(context: PlanContext, input: Input): Promise<O
     guidance: scope.guidance,
     totalImages: found.images.length,
     ...(found.truncated ? { truncated: true } : {}),
-    groups: merged.groups,
-    unchangedIds: merged.unchangedIds,
+    groups: [],
+    unchangedIds: [],
     operationIds: [],
     skippedImageIds: [],
     error: null,
@@ -773,5 +892,35 @@ export async function suggestPlan(context: PlanContext, input: Input): Promise<O
     confirmedAt: null,
     appliedAt: null,
     undoneAt: null,
+  };
+  if (look) {
+    const plan = context.store.save({
+      ...base,
+      progress: { phase: 'starting', done: 0, total: found.images.length },
+    });
+    const abort = new AbortController();
+    const done = analyze(context, plan, found, abort.signal).finally(() => analyses.delete(plan.id));
+    analyses.set(plan.id, { abort, done });
+    return plan;
+  }
+  const merged = mergeResults([...textResults(found, scope.guidance).values()], found);
+  return context.store.save({
+    ...base,
+    groups: merged.groups,
+    unchangedIds: merged.unchangedIds,
+    ...(merged.newTags.length ? { newTags: merged.newTags } : {}),
   });
+}
+
+/** Stops a plan that is looking at images; it ends `cancelled`. */
+export async function cancelPlan(context: PlanContext, planId: unknown): Promise<OrganizerPlan> {
+  const plan = readPlan(context, planId);
+  const run = analyses.get(plan.id);
+  if (!run) {
+    if (plan.status === 'analyzing' || plan.status === 'cancelled') return plan;
+    throw fail('plan_status', `The organizer plan cannot do that in its current status (${plan.status}).`, 409);
+  }
+  run.abort.abort();
+  await run.done;
+  return readPlan(context, plan.id);
 }

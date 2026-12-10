@@ -20,6 +20,12 @@
         "input": "schemas/propose_plan.json"
       },
       {
+        "name": "organizer_suggest_plan",
+        "access": "organize",
+        "description": "Cozy Organizer: make a preview plan with Studio's own Suggest, from each image's prompt and existing tags, or with lookAtImages from the local model looking at each image. Nothing changes in the Library; the user reviews and applies the plan in Studio. With lookAtImages the plan starts as analyzing (409 busy while another plan analyzes). Needs Organize or Full control access.",
+        "input": "schemas/suggest_plan.json"
+      },
+      {
         "name": "organizer_get_plan",
         "access": "read",
         "description": "Cozy Organizer: read a proposed or applied organizer plan and its confirmation/execution status by planId. Without planId, list the 20 newest plans (planId, status, source, agentLabel, workspaceIds, totalImages, groupCount, createdAt, updatedAt), including plans the user made in Studio.",

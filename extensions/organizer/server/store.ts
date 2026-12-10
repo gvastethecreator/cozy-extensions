@@ -17,12 +17,22 @@ CREATE TABLE IF NOT EXISTS organizer_plans (
   updated_at TEXT NOT NULL,
   body TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS organizer_plans_updated ON organizer_plans (updated_at DESC);`;
+CREATE INDEX IF NOT EXISTS organizer_plans_updated ON organizer_plans (updated_at DESC);
+CREATE TABLE IF NOT EXISTS organizer_vision (
+  key TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL,
+  body TEXT NOT NULL
+);`;
+/** Cached model answers kept, newest first. */
+const KEEP_ANSWERS = 5000;
 
 export interface PlanStore {
   list(limit: number): OrganizerPlan[];
   read(id: string): OrganizerPlan | null;
   save(plan: OrganizerPlan): OrganizerPlan;
+  /** The local model's answer for one image and question, so a repeated plan skips the model. */
+  answer(key: string): string | null;
+  saveAnswer(key: string, body: string): void;
   close(): void;
 }
 
@@ -68,6 +78,22 @@ export function openPlanStore(file: string): PlanStore {
         prune.run();
       })();
       return plan;
+    },
+    answer(key) {
+      const row = db.prepare('SELECT body FROM organizer_vision WHERE key = ?').get(key) as
+        | { body: string }
+        | null;
+      return row?.body ?? null;
+    },
+    saveAnswer(key, body) {
+      db.prepare(
+        `INSERT INTO organizer_vision (key, created_at, body) VALUES (?, ?, ?)
+         ON CONFLICT(key) DO UPDATE SET created_at = excluded.created_at, body = excluded.body`,
+      ).run(key, new Date().toISOString(), body);
+      db.prepare(
+        `DELETE FROM organizer_vision WHERE key NOT IN
+           (SELECT key FROM organizer_vision ORDER BY created_at DESC LIMIT ${KEEP_ANSWERS})`,
+      ).run();
     },
     close: () => db.close(),
   };

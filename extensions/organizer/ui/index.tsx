@@ -1,6 +1,6 @@
 // The Organizer's view: pick a scope, let Suggest draft a plan, review and edit it, then apply or
 // undo it. Nothing changes the Library before Apply; every write goes through the server.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { defineUi, type ExtensionViewProps } from '@cozy-extensions/sdk';
 import { uiComponents } from '@cozy-extensions/sdk/react';
 import type { OrganizerPlan, OrganizerPlanGroup } from '../shared/plan';
@@ -34,7 +34,10 @@ const KNOWN_ERRORS = new Set([
   'apply_failed',
   'newer_change',
   'no_images',
+  'model_missing',
+  'busy',
 ]);
+const POLL_MS = 1000;
 
 export default defineUi((host) => {
   host.registerMessages('en', organizerEn);
@@ -86,10 +89,20 @@ export default defineUi((host) => {
   }
 
   /**
-   * Local tagging: whether a model is downloaded (Studio owns the download, in Settings) and the
-   * limit of new tags per image, saved as the Organizer's own setting.
+   * Local tagging: whether a model is downloaded (Studio owns the download, in Settings), whether
+   * Suggest looks at the images, and the limit of new tags per image (the Organizer's own setting).
    */
-  function LocalTaggerPanel({ active }: { active: boolean }) {
+  function LocalTaggerPanel({
+    active,
+    look,
+    onLook,
+    onReady,
+  }: {
+    active: boolean;
+    look: boolean;
+    onLook: (next: boolean) => void;
+    onReady: (ready: boolean) => void;
+  }) {
     const [runtime, setRuntime] = useState<RuntimeSummary | null>(null);
     const [limit, setLimit] = useState<number | null>(null);
     const [failed, setFailed] = useState(false);
@@ -115,6 +128,7 @@ export default defineUi((host) => {
     };
     const model = runtime?.models.find((entry) => entry.installed) ?? null;
     const state = !runtime?.available ? 'unavailable' : model ? 'ready' : 'missing';
+    useEffect(() => onReady(state === 'ready'), [state]);
     return (
       <fieldset className="org-field org-tagger" data-tagger-state={state}>
         <legend>{t('tagger.title')}</legend>
@@ -140,6 +154,19 @@ export default defineUi((host) => {
             </Button>
           )}
         </div>
+        {state === 'ready' ? (
+          <label className="org-row org-switch">
+            <span className="org-row-label">{t('look')}</span>
+            <Info text={t('look.info')} label={t('look')} />
+            <input
+              type="checkbox"
+              role="switch"
+              className="org-row-end"
+              checked={look}
+              onChange={(event) => onLook(event.currentTarget.checked)}
+            />
+          </label>
+        ) : null}
         {limit !== null ? (
           <div className="org-row">
             <span className="org-row-label" id="org-limit-label">
@@ -199,8 +226,15 @@ export default defineUi((host) => {
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [expanded, setExpanded] = useState<Set<string>>(new Set());
+    const [look, setLook] = useState(true);
+    const [lookReady, setLookReady] = useState(false);
+    const [cancelling, setCancelling] = useState(false);
+    const shownPlanId = useRef<string | null>(null);
+    const mainRef = useRef<HTMLDivElement | null>(null);
 
     const showPlan = useCallback((next: OrganizerPlan | null) => {
+      shownPlanId.current = next?.id ?? null;
+      setCancelling(false);
       setPlan(next);
       setGroups(next ? next.groups.map((group) => ({ ...group, tags: [...group.tags] })) : []);
       setExcluded(new Set());
@@ -258,7 +292,43 @@ export default defineUi((host) => {
       );
     }, [plan?.id, plan?.updatedAt]);
 
-    const run = async (work: () => Promise<OrganizerPlan>, done?: (next: OrganizerPlan) => string) => {
+    // While the local model looks at the images, follow the plan's progress.
+    useEffect(() => {
+      if (!active || plan?.status !== 'analyzing') return;
+      const id = plan.id;
+      const timer = setTimeout(() => {
+        call<OrganizerPlan>(`plans/${encodeURIComponent(id)}`).then(
+          (next) => {
+            if (shownPlanId.current !== id) return;
+            if (next.status === 'analyzing') setPlan(next);
+            else {
+              showPlan(next);
+              void reload();
+            }
+          },
+          () => setPlan((current) => (current ? { ...current } : current)),
+        );
+      }, POLL_MS);
+      return () => clearTimeout(timer);
+    }, [active, plan, showPlan, reload]);
+
+    const cancel = async (planId: string) => {
+      setCancelling(true);
+      try {
+        const next = await call<OrganizerPlan>(`plans/${encodeURIComponent(planId)}/cancel`, {});
+        if (shownPlanId.current === planId) showPlan(next);
+      } catch (reason) {
+        setError(errorText(reason));
+        setCancelling(false);
+      } finally {
+        void reload();
+      }
+    };
+
+    const run = async (
+      work: () => Promise<OrganizerPlan>,
+      done?: (next: OrganizerPlan) => string | null,
+    ) => {
       setBusy(true);
       setError(null);
       setNotice(null);
@@ -277,13 +347,21 @@ export default defineUi((host) => {
     };
 
     const suggest = () =>
-      run(() =>
+      run(
+        () =>
         call<OrganizerPlan>('plans/suggest', {
           mode,
           ...(mode === 'selection' ? { imageIds: selection } : {}),
           workspaceIds: scopeWorkspaces,
           ...(guidance.trim() ? { guidance: guidance.trim() } : {}),
+          ...(look && lookReady ? { look: true } : {}),
         }),
+        () => {
+          // On a phone the plan sits below the scope and the plans list: bring it into view.
+          if (window.matchMedia('(max-width: 760px)').matches)
+            mainRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          return null;
+        },
       );
 
     /** The reviewed groups as the server takes them: left-out images removed. */
@@ -341,6 +419,7 @@ export default defineUi((host) => {
       };
     }, [groups, excluded]);
 
+    const newTags = useMemo(() => new Set(plan?.newTags ?? []), [plan?.newTags]);
     const workspaceName = (id: string) => workspaces.find((space) => space.id === id)?.name ?? id;
 
     return (
@@ -411,11 +490,16 @@ export default defineUi((host) => {
                 onChange={(event) => setGuidance(event.currentTarget.value)}
               />
             </label>
-            <LocalTaggerPanel active={active} />
-            <p className="org-hint">{t('suggest.hint')}</p>
-            <Button type="button" disabled={busy} onClick={() => void suggest()}>
-              {t('suggest')}
-            </Button>
+            <LocalTaggerPanel active={active} look={look} onLook={setLook} onReady={setLookReady} />
+            <div className="org-row org-suggest">
+              <Button type="button" disabled={busy || plan?.status === 'analyzing'} onClick={() => void suggest()}>
+                {t('suggest')}
+              </Button>
+              <Info
+                text={look && lookReady ? t('suggest.hintLook') : t('suggest.hint')}
+                label={t('suggest.about')}
+              />
+            </div>
             <h3 className="org-label">{t('plans')}</h3>
             {plans.length === 0 ? <p className="org-hint">{t('plans.empty')}</p> : null}
             <ul className="org-plans">
@@ -433,7 +517,9 @@ export default defineUi((host) => {
                           ? (item.agentLabel ?? t('plan.agentSource'))
                           : item.engine === 'agent'
                             ? t('plan.agentSource')
-                            : t('plan.suggestSource')}
+                            : item.engine === 'local'
+                              ? t('plan.localSource')
+                              : t('plan.suggestSource')}
                       </strong>
                       <small>
                         {t(`status.${item.status}`)} ·{' '}
@@ -446,7 +532,7 @@ export default defineUi((host) => {
             </ul>
           </aside>
 
-          <div className="org-main">
+          <div className="org-main" ref={mainRef}>
             {error ? (
               <p className="org-alert" role="alert">
                 {error}
@@ -464,7 +550,10 @@ export default defineUi((host) => {
                 <div className="org-plan-head">
                   <StatusDot status={plan.status} />
                   <strong>{t(`status.${plan.status}`)}</strong>
-                  <span>{t('summary.scanned', { count: plan.totalImages })}</span>
+                  {plan.modelLabel ? <span>{plan.modelLabel}</span> : null}
+                  {plan.status === 'analyzing' ? null : (
+                    <span>{t('summary.scanned', { count: plan.totalImages })}</span>
+                  )}
                   {plan.unchangedIds.length ? (
                     <span>{t('summary.unchanged', { count: plan.unchangedIds.length })}</span>
                   ) : null}
@@ -473,7 +562,12 @@ export default defineUi((host) => {
                   ) : null}
                 </div>
                 {plan.truncated ? <p className="org-hint">{t('summary.truncated', { count: plan.totalImages })}</p> : null}
-                {groups.length === 0 ? <p className="org-empty">{t('noGroups')}</p> : null}
+                {plan.status === 'analyzing' ? (
+                  <Progress plan={plan} cancelling={cancelling} onCancel={() => void cancel(plan.id)} />
+                ) : null}
+                {groups.length === 0 && plan.status !== 'analyzing' ? (
+                  <p className="org-empty">{plan.status === 'cancelled' ? t('footer.cancelled') : t('noGroups')}</p>
+                ) : null}
                 {groups.length ? <p className="org-hint">{t('image.legend')}</p> : null}
                 <ol className="org-groups">
                   {groups.map((group) => (
@@ -485,6 +579,7 @@ export default defineUi((host) => {
                       images={images}
                       expanded={expanded.has(group.id)}
                       workspaceLabel={workspaces.length > 1 ? workspaceName(group.workspaceId) : null}
+                      newTags={newTags}
                       onChange={(change) => updateGroup(group.id, change)}
                       onToggleImage={toggleImage}
                       onExpand={() =>
@@ -498,6 +593,7 @@ export default defineUi((host) => {
                     />
                   ))}
                 </ol>
+                {plan.status === 'analyzing' || (plan.status === 'cancelled' && groups.length === 0) ? null : (
                 <footer className="org-footer">
                   <span>{footerText(plan, totals)}</span>
                   <div className="org-row">
@@ -524,11 +620,53 @@ export default defineUi((host) => {
                     ) : null}
                   </div>
                 </footer>
+                )}
               </>
             ) : null}
           </div>
         </div>
       </section>
+    );
+  }
+
+  /** The local model's progress on an `analyzing` plan, with Cancel. */
+  function Progress({
+    plan,
+    cancelling,
+    onCancel,
+  }: {
+    plan: OrganizerPlan;
+    cancelling: boolean;
+    onCancel: () => void;
+  }) {
+    const progress = plan.progress ?? { phase: 'starting' as const, done: 0, total: plan.totalImages };
+    const starting = progress.phase === 'starting';
+    return (
+      <div className="org-progress" role="status">
+        <div className="org-row">
+          <span className="org-row-label">
+            {starting ? t('progress.starting') : t('progress.looking')}
+          </span>
+          {starting ? <Info text={t('progress.startingInfo')} label={t('progress.starting')} /> : null}
+          <span className="org-count">{t('progress.count', { done: progress.done, total: progress.total })}</span>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            className="org-row-end"
+            disabled={cancelling}
+            onClick={onCancel}
+          >
+            {t('cancel')}
+          </Button>
+        </div>
+        <progress
+          className="org-bar"
+          max={progress.total || 1}
+          value={starting ? undefined : progress.done}
+          aria-label={t('progress.looking')}
+        />
+      </div>
     );
   }
 
@@ -539,6 +677,7 @@ export default defineUi((host) => {
     images,
     expanded,
     workspaceLabel,
+    newTags,
     onChange,
     onToggleImage,
     onExpand,
@@ -549,6 +688,7 @@ export default defineUi((host) => {
     images: Map<string, ImageRow>;
     expanded: boolean;
     workspaceLabel: string | null;
+    newTags: Set<string>;
     onChange: (change: Partial<OrganizerPlanGroup>) => void;
     onToggleImage: (id: string) => void;
     onExpand: () => void;
@@ -593,7 +733,11 @@ export default defineUi((host) => {
         {group.reason ? <p className="org-hint">{group.reason}</p> : null}
         <div className="org-tags">
           {group.tags.map((tag) => (
-            <span key={tag} className="org-chip">
+            <span
+              key={tag}
+              className={newTags.has(tag) ? 'org-chip is-new' : 'org-chip'}
+              data-tooltip={newTags.has(tag) ? t('tag.new') : undefined}
+            >
               {tag}
               {editable && group.included ? (
                 <button
@@ -652,7 +796,13 @@ export default defineUi((host) => {
                   ) : own.length || group.tags.length ? (
                     <span>
                       {own.map((tag) => (
-                        <b key={tag}>{tag} </b>
+                        <b
+                          key={tag}
+                          className={newTags.has(tag) ? 'is-new' : undefined}
+                          data-tooltip={newTags.has(tag) ? t('tag.new') : undefined}
+                        >
+                          {tag}{' '}
+                        </b>
                       ))}
                       <span className="org-muted">{group.tags.join(' ')}</span>
                     </span>
@@ -686,6 +836,8 @@ export default defineUi((host) => {
     if (plan.status === 'failed' && plan.error === 'interrupted_apply') return t('footer.interruptedApply');
     if (plan.status === 'failed' && plan.error === 'interrupted_analysis')
       return t('footer.interruptedAnalysis');
+    if (plan.status === 'failed' && plan.error === 'model_missing') return t('error.model_missing');
+    if (plan.status === 'cancelled') return t('footer.cancelled');
     if (plan.status === 'failed') return plan.error ?? t('status.failed');
     if (plan.status === 'applied') return t('footer.applied', { count: plan.operationIds.length });
     if (plan.status === 'undone') return t('footer.undone');
