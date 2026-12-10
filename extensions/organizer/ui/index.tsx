@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { defineUi, type ExtensionViewProps } from '@cozy-extensions/sdk';
 import { uiComponents } from '@cozy-extensions/sdk/react';
 import type { OrganizerPlan, OrganizerPlanGroup } from '../shared/plan';
+import { MAX_NEW_TAG_LIMIT, type OrganizerSettings } from '../shared/settings';
 import { normalizeTag } from '../shared/tags';
 import { organizerEn, organizerEs } from './messages';
 import css from './organizer.css' with { type: 'text' };
@@ -17,6 +18,10 @@ interface ImageRow {
 }
 type Mode = OrganizerPlan['mode'];
 type ErrorBody = { error?: string; code?: string };
+interface RuntimeSummary {
+  available: boolean;
+  models: { id: string; label: string; installed: boolean; recommended: boolean }[];
+}
 
 const SHOWN_IMAGES = 8;
 const EDITABLE = new Set<OrganizerPlan['status']>(['pending_review', 'confirmed']);
@@ -67,6 +72,113 @@ export default defineUi((host) => {
         : t(`error.${error.code}`);
     return error instanceof Error ? error.message : String(error);
   }
+
+  /** Info icon whose explanation Studio shows as a tooltip (hover or keyboard focus). */
+  function Info({ text, label }: { text: string; label: string }) {
+    return (
+      <button type="button" className="org-info" data-tooltip={text} aria-label={label}>
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
+          <path d="M12 11v5M12 8h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      </button>
+    );
+  }
+
+  /**
+   * Local tagging: whether a model is downloaded (Studio owns the download, in Settings) and the
+   * limit of new tags per image, saved as the Organizer's own setting.
+   */
+  function LocalTaggerPanel({ active }: { active: boolean }) {
+    const [runtime, setRuntime] = useState<RuntimeSummary | null>(null);
+    const [limit, setLimit] = useState<number | null>(null);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+      if (!active) return;
+      const load = () => call<RuntimeSummary>('runtime').then(setRuntime, () => setRuntime(null));
+      void load();
+      call<OrganizerSettings>('settings').then(
+        (settings) => setLimit(settings.newTagLimit),
+        () => setFailed(true),
+      );
+      return host.events.subscribe('extensions.runtime', () => void load());
+    }, [active]);
+    const save = async (next: number) => {
+      if (next < 0 || next > MAX_NEW_TAG_LIMIT) return;
+      setLimit(next);
+      const response = await host.api.fetch('settings', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ newTagLimit: next }),
+      });
+      setFailed(!response.ok);
+    };
+    const model = runtime?.models.find((entry) => entry.installed) ?? null;
+    const state = !runtime?.available ? 'unavailable' : model ? 'ready' : 'missing';
+    return (
+      <fieldset className="org-field org-tagger" data-tagger-state={state}>
+        <legend>{t('tagger.title')}</legend>
+        <div className="org-row">
+          <span className={`org-tagger-dot is-${state}`} aria-hidden="true" />
+          <span className="org-row-label">
+            {state === 'ready'
+              ? (model?.label ?? '')
+              : state === 'missing'
+                ? t('tagger.missing')
+                : t('tagger.unavailable')}
+          </span>
+          <Info text={t('tagger.info')} label={t('tagger.title')} />
+          {state === 'unavailable' ? null : (
+            <Button
+              type="button"
+              size="sm"
+              variant={state === 'missing' ? 'default' : 'ghost'}
+              className="org-row-end"
+              onClick={() => host.openSettings()}
+            >
+              {state === 'missing' ? t('tagger.setUp') : t('tagger.manage')}
+            </Button>
+          )}
+        </div>
+        {limit !== null ? (
+          <div className="org-row">
+            <span className="org-row-label" id="org-limit-label">
+              {t('settings.newTagLimit')}
+            </span>
+            <Info
+              text={limit === 0 ? t('settings.newTagLimitNone') : t('settings.newTagLimitHint', { count: limit })}
+              label={t('settings.newTagLimit')}
+            />
+            <div className="org-stepper org-row-end" role="group" aria-labelledby="org-limit-label">
+              <button
+                type="button"
+                aria-label={t('settings.decrease')}
+                disabled={limit <= 0}
+                onClick={() => void save(limit - 1)}
+              >
+                −
+              </button>
+              <output aria-live="polite">{limit}</output>
+              <button
+                type="button"
+                aria-label={t('settings.increase')}
+                disabled={limit >= MAX_NEW_TAG_LIMIT}
+                onClick={() => void save(limit + 1)}
+              >
+                +
+              </button>
+            </div>
+          </div>
+        ) : null}
+        {failed ? (
+          <p className="org-hint org-error" role="alert">
+            {t('settings.saveFailed')}
+          </p>
+        ) : null}
+      </fieldset>
+    );
+  }
+
 
   function StatusDot({ status }: { status: OrganizerPlan['status'] }) {
     return <span className={`org-dot org-dot-${status}`} aria-hidden="true" />;
@@ -299,6 +411,7 @@ export default defineUi((host) => {
                 onChange={(event) => setGuidance(event.currentTarget.value)}
               />
             </label>
+            <LocalTaggerPanel active={active} />
             <p className="org-hint">{t('suggest.hint')}</p>
             <Button type="button" disabled={busy} onClick={() => void suggest()}>
               {t('suggest')}

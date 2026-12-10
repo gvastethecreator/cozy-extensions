@@ -64,13 +64,23 @@ async function typecheck() {
 const problems: string[] = [];
 if (!(await typecheck())) problems.push('TypeScript reported errors');
 
-const { parseManifest } = await loadStudioContract();
+const { parseManifest, parseRuntimeCatalog } = await loadStudioContract();
 for (const name of await listExtensionFolders()) {
   const raw: unknown = JSON.parse(
     await readFile(path.join(REPO_ROOT, 'extensions', name, 'extension.json'), 'utf8'),
   );
   const parsed = parseManifest(raw);
-  if (!parsed.ok) problems.push(`extensions/${name}/extension.json: ${parsed.issues.join('; ')}`);
+  if (!parsed.ok) {
+    problems.push(`extensions/${name}/extension.json: ${parsed.issues.join('; ')}`);
+    continue;
+  }
+  const catalogPath = parsed.manifest.code?.runtime?.catalog;
+  if (!catalogPath) continue;
+  // The same check Studio runs before it offers a download: pinned URLs, sizes and SHA-256.
+  const catalog = parseRuntimeCatalog(
+    JSON.parse(await readFile(path.join(REPO_ROOT, 'extensions', name, catalogPath), 'utf8')),
+  );
+  if (!catalog.ok) problems.push(`extensions/${name}/${catalogPath}: ${catalog.issues.join('; ')}`);
 }
 
 for (const file of await listTextFiles(REPO_ROOT)) {

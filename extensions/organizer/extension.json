@@ -2,15 +2,15 @@
   "schemaVersion": 1,
   "id": "cozy.organizer",
   "kind": "code",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "studio": ">=0.3.0",
   "title": "Cozy Organizer",
   "description": "Plans tags and collections for Library images. You review each plan before it changes anything, and every applied plan can be undone.",
   "code": {
-    "studioApi": "^1.0.0",
+    "studioApi": "^1.1.0",
     "server": "server/index.js",
     "ui": { "entry": "ui/index.js", "mode": "module" },
-    "permissions": ["storage", "catalog.read", "catalog.organize"],
+    "permissions": ["storage", "catalog.read", "catalog.organize", "runtime"],
     "mcpToolPrefix": "organizer_",
     "tools": [
       {
@@ -36,6 +36,18 @@
         "access": "organize",
         "description": "Cozy Organizer: reverse every batch operation from an applied organizer plan, newest first. Returns 409 newer_change and reverses nothing while a newer change in those workspaces is active.",
         "input": "schemas/undo_run.json"
+      },
+      {
+        "name": "organizer_get_settings",
+        "access": "read",
+        "description": "Cozy Organizer: read its settings. newTagLimit is the most new tags (outside the workspace's existing tags) the local tagger may suggest per image; 0 keeps it to existing tags.",
+        "input": "schemas/get_settings.json"
+      },
+      {
+        "name": "organizer_update_settings",
+        "access": "organize",
+        "description": "Cozy Organizer: change its settings. newTagLimit takes 0 to 10 (default 2). Change it only when the user asks. Needs Organize or Full control access.",
+        "input": "schemas/update_settings.json"
       }
     ],
     "contributes": {
@@ -44,6 +56,7 @@
         "labels": { "en": "Organizer", "es": "Organizador" }
       },
       "libraryActions": ["organize"]
-    }
+    },
+    "runtime": { "kind": "llama-server", "catalog": "runtime/catalog.json", "downloadsOnInstall": false }
   }
 }

@@ -1,5 +1,5 @@
-// The Organizer's server: plan routes for its view and the four organizer_* agent tools. Plans
-// live in the extension's own SQLite file; every Library change goes through ctx.catalog.
+// The Organizer's server: plan and settings routes for its view and the organizer_* agent tools.
+// Plans live in the extension's own SQLite file; every Library change goes through ctx.catalog.
 import { ToolError, defineServer, defineTool } from '@cozy-extensions/sdk';
 import {
   applyPlan,
@@ -11,6 +11,7 @@ import {
   type PlanContext,
 } from './plans';
 import { PLAN_DATABASE_FILE, openPlanStore } from './store';
+import { parseSettingsPatch, readOrganizerSettings } from '../shared/settings';
 
 type Input = Record<string, unknown>;
 
@@ -33,10 +34,35 @@ export default defineServer((ctx) => {
   const store = openPlanStore(ctx.storage.file(PLAN_DATABASE_FILE));
   const plans: PlanContext = { store, catalog: ctx.catalog };
 
+  const getSettings = async () => readOrganizerSettings(await ctx.settings.get());
+  async function updateSettings(input: Input) {
+    let patch: ReturnType<typeof parseSettingsPatch>;
+    try {
+      patch = parseSettingsPatch(input);
+    } catch (error) {
+      throw new ToolError('invalid_request', error instanceof Error ? error.message : String(error));
+    }
+    const next = { ...(await getSettings()), ...patch };
+    await ctx.settings.set({ ...next });
+    return next;
+  }
+
   async function route(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
     const method = request.method;
+    if (parts[0] === 'settings' && parts.length === 1) {
+      if (method === 'GET') return Response.json(await getSettings());
+      if (method === 'PUT') return Response.json(await updateSettings(await bodyOf(request)));
+    }
+    if (parts[0] === 'runtime' && parts.length === 1 && method === 'GET') {
+      // The local model's state for the view: which models are downloaded, never paths.
+      try {
+        return Response.json(await ctx.runtime.status());
+      } catch {
+        return Response.json({ available: false, models: [], engineInstalled: false });
+      }
+    }
     if (parts[0] === 'workspaces' && parts.length === 1 && method === 'GET')
       return Response.json({ workspaces: await ctx.catalog.workspaces() });
     if (parts[0] === 'images' && parts.length === 1 && method === 'POST') {
@@ -97,6 +123,8 @@ export default defineServer((ctx) => {
       organizer_get_plan: defineTool<Input>((args) => getPlan(plans, args)),
       organizer_apply_plan: defineTool<Input>((args) => applyPlan(plans, args.planId, 'agent')),
       organizer_undo_run: defineTool<Input>((args) => undoPlan(plans, args.planId)),
+      organizer_get_settings: defineTool<Input>(() => getSettings()),
+      organizer_update_settings: defineTool<Input>((args) => updateSettings(args)),
     },
     stop() {
       store.close();

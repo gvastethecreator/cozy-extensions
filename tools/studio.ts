@@ -26,9 +26,13 @@ export async function loadStudioContract() {
   const manifest = (await import(
     path.join(dir, 'packages', 'shared', 'src', 'extensionApi', 'manifest.ts')
   )) as typeof import('#studio-extension-api');
+  const runtime = (await import(
+    path.join(dir, 'packages', 'shared', 'src', 'extensionApi', 'runtime.ts')
+  )) as typeof import('#studio-extension-api');
   return {
     apiVersion: manifest.STUDIO_EXTENSION_API_VERSION,
     parseManifest: manifest.parseCodeExtensionManifest,
+    parseRuntimeCatalog: runtime.parseRuntimeCatalog,
     isSafePath: manifest.isSafeExtensionPath,
   };
 }

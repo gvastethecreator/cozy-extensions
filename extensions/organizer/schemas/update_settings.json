@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "properties": {
+    "newTagLimit": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "description": "The most new tags (outside the workspace's existing tags) the local tagger may suggest per image. 0 keeps it to existing tags. Default 2."
+    }
+  },
+  "additionalProperties": false
+}
