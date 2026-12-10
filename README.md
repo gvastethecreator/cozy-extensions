@@ -1,0 +1,59 @@
+# Cozy Extensions
+
+Code extensions for [Cozy Studio](https://github.com/gvastethecreator/cozy-studio). A code extension adds a view in Studio's rail, routes for that view, and tools for agents. Studio runs each one in its own Bun process and talks to it through a small, permission-checked API.
+
+This repository holds the extensions, a thin SDK and the build tools. The API contract itself lives in Cozy Studio (`packages/shared/src/extensionApi`), so there is one source of truth.
+
+## Layout
+
+```text
+sdk/                  defineServer, defineUi, defineTool and the contract types
+extensions/<name>/    one folder per extension
+  extension.json      the manifest Studio reads before it starts anything
+  server/index.ts     the server entry (optional)
+  ui/index.tsx        the UI entry (optional)
+  schemas/            JSON Schemas for tool arguments
+tools/                build, pack and check
+dist/<id>/            build output, the folder layout Studio loads (not committed)
+packs/                release archives and index.json (not committed)
+```
+
+`extensions/hello` is a small sample: one route, one agent tool and one view.
+
+## Studio checkout
+
+The SDK reads the contract from a Cozy Studio checkout next to this one (`../cozy-studio`). To use another checkout, such as a Studio worktree, set `COZY_STUDIO_DIR` to its folder before `bun run check`, `bun run build` or `bun run pack`.
+
+## Commands
+
+```bash
+bun install
+bun run check          # TypeScript, every extension.json, and a scan for local paths, emails and keys
+bun run build          # all extensions into dist/<id>/
+bun run build hello    # one extension, by folder name
+bun run pack           # build, then write packs/<id>-<version>.zip and packs/index.json
+```
+
+## Try an extension in Studio
+
+1. Run `bun run build`.
+2. Start Studio with `STUDIO_EXTENSION_SOURCES` pointing at this repository's `dist` folder.
+3. In Studio, open Settings → Extensions → Code extensions and turn the extension on. A dev folder always shows the trust dialog the first time.
+4. After a change, run `bun run build` again and select **Reload** on the extension. Studio runs the new build without asking again; installed releases, unlike dev folders, are pinned to their files.
+
+## Writing an extension
+
+- **Manifest.** `extension.json` has `kind: "code"`, an id `publisher.name`, the Studio and API version ranges, the permissions, the tools with their JSON Schemas, and the rail item. Studio validates it with the same parser `bun run check` uses.
+- **Server.** The default export of `server/index.ts` is `defineServer((ctx) => ({ routes, tools, start, stop }))`. `routes.fetch` answers `/api/ext/<id>/*`. `ctx` is the only door to Studio: storage, settings, the Library, events and logs, each behind a permission.
+- **UI.** The default export of `ui/index.tsx` is `defineUi((host) => ({ views: { main } }))`. React comes from Studio's page: the build keeps `react`, `react/jsx-runtime` and `react-dom` external, so never bundle another copy. Use `host.ui` primitives and Studio's CSS tokens with styles scoped to your view's root; do not rely on Studio's utility classes.
+- **Tools.** Each tool in the manifest needs a handler with the same name, wrapped in `defineTool`. Studio checks the agent's access level before it calls the handler; the handler still validates its arguments.
+
+## Releases
+
+`bun run pack` writes one zip per extension with a forward-slash `sha256sums.json` inside, and an `index.json` in Studio's release index format. A release publishes each zip as a GitHub release asset under the entry's `tag`, and the matching `index.json` at the repository root. Studio checks the archive's sha256 against the index, then every file against the list inside.
+
+Release signing (Ed25519) is reserved: the index has a `signature` field and `pack` has a `--sign` hook, which refuses until signing is set up. Never commit signing keys.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

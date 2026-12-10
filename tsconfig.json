@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "types": ["bun"],
+    "paths": {
+      "@cozy-extensions/sdk": ["./sdk/src/index.ts"],
+      "@cozy-extensions/sdk/*": ["./sdk/src/*"],
+      "#studio-extension-api": ["../cozy-studio/packages/shared/src/extensionApi/index.ts"],
+      "#studio-extensions": ["../cozy-studio/packages/shared/src/extensions.ts"]
+    }
+  },
+  "include": ["sdk/src/**/*", "extensions/*/server/**/*", "extensions/*/ui/**/*", "tools/**/*"]
+}

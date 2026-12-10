@@ -1,0 +1,126 @@
+// Builds every extension (or the ones named on the command line) into dist/<id>/, the layout Studio
+// reads from an Extension Source: extension.json, server/ for Bun, ui/ as browser ESM, plus
+// schemas/, i18n/, runtime/ and assets/ when the extension has them.
+//
+//   bun run build            all extensions
+//   bun run build hello      one extension, by folder name
+import { cp, mkdir, readdir, readFile, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { REPO_ROOT, loadStudioContract } from './studio';
+
+/** React comes from Studio's page; the host maps these specifiers to its own copy. */
+export const UI_EXTERNALS = [
+  'react',
+  'react/jsx-runtime',
+  'react/jsx-dev-runtime',
+  'react-dom',
+  'react-dom/client',
+];
+const COPIED_FOLDERS = ['schemas', 'i18n', 'runtime', 'assets'];
+const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx'];
+const EXTENSIONS_DIR = path.join(REPO_ROOT, 'extensions');
+export const DIST_DIR = path.join(REPO_ROOT, 'dist');
+
+/** `server/index.js` in the manifest is built from `server/index.ts` (or .tsx, .js, .jsx). */
+function sourceFor(folder: string, entry: string) {
+  const stem = path.join(folder, entry.replace(/\.js$/, ''));
+  const found = SOURCE_EXTENSIONS.map((ext) => stem + ext).find((file) => existsSync(file));
+  if (!found) throw new Error(`${path.relative(REPO_ROOT, folder)}: no source for ${entry}`);
+  return found;
+}
+
+async function bundle(options: Parameters<typeof Bun.build>[0], label: string) {
+  const result = await Bun.build(options);
+  if (!result.success) {
+    for (const log of result.logs) console.error(log);
+    throw new Error(`${label}: build failed`);
+  }
+  return result.outputs;
+}
+
+/** Bare imports a UI bundle may keep; anything else must be bundled in. */
+function assertUiImports(source: string, label: string) {
+  const bare = [...source.matchAll(/\b(?:from|import)\s*\(?\s*["']([^"'./][^"']*)["']/g)]
+    .map((match) => match[1])
+    .filter((specifier) => !UI_EXTERNALS.includes(specifier));
+  if (bare.length > 0)
+    throw new Error(`${label}: the UI bundle imports ${bare.join(', ')}; bundle it or drop it`);
+}
+
+export async function buildExtension(name: string) {
+  const { parseManifest, isSafePath } = await loadStudioContract();
+  const folder = path.join(EXTENSIONS_DIR, name);
+  const raw: unknown = JSON.parse(await readFile(path.join(folder, 'extension.json'), 'utf8'));
+  const parsed = parseManifest(raw);
+  if (!parsed.ok) throw new Error(`${name}/extension.json:\n  ${parsed.issues.join('\n  ')}`);
+  const { manifest } = parsed;
+  const out = path.join(DIST_DIR, manifest.id);
+  const buildId = `${manifest.version}+${Date.now().toString(36)}`;
+  await rm(out, { recursive: true, force: true });
+  await mkdir(out, { recursive: true });
+
+  if (manifest.code.server) {
+    const target = path.join(out, manifest.code.server);
+    await bundle(
+      {
+        entrypoints: [sourceFor(folder, manifest.code.server)],
+        outdir: path.dirname(target),
+        naming: path.basename(target),
+        target: 'bun',
+        format: 'esm',
+        // Lets a server report which build is running, for example after a dev reload.
+        define: { 'process.env.COZY_BUILD_ID': JSON.stringify(buildId) },
+      },
+      `${name} server`,
+    );
+  }
+  if (manifest.code.ui) {
+    const target = path.join(out, manifest.code.ui.entry);
+    const [output] = await bundle(
+      {
+        entrypoints: [sourceFor(folder, manifest.code.ui.entry)],
+        outdir: path.dirname(target),
+        naming: path.basename(target),
+        target: 'browser',
+        format: 'esm',
+        external: UI_EXTERNALS,
+        define: { 'process.env.NODE_ENV': '"production"' },
+      },
+      `${name} ui`,
+    );
+    assertUiImports(await output.text(), `${name} ui`);
+  }
+  for (const copied of COPIED_FOLDERS) {
+    const from = path.join(folder, copied);
+    if (existsSync(from)) await cp(from, path.join(out, copied), { recursive: true });
+  }
+  await cp(path.join(folder, 'extension.json'), path.join(out, 'extension.json'));
+
+  // Every path the manifest names must exist in the build.
+  const named = [
+    manifest.code.server,
+    manifest.code.ui?.entry,
+    ...(manifest.code.tools ?? []).map((tool) => tool.input),
+    manifest.code.runtime?.catalog,
+  ].filter((entry): entry is string => typeof entry === 'string');
+  const missing = named.filter((entry) => !isSafePath(entry) || !existsSync(path.join(out, entry)));
+  if (missing.length > 0) throw new Error(`${name}: the build is missing ${missing.join(', ')}`);
+  return { id: manifest.id, version: manifest.version, out };
+}
+
+export async function listExtensionFolders() {
+  const entries = await readdir(EXTENSIONS_DIR, { withFileTypes: true });
+  return entries
+    .filter((entry) => entry.isDirectory() && existsSync(path.join(EXTENSIONS_DIR, entry.name, 'extension.json')))
+    .map((entry) => entry.name)
+    .sort();
+}
+
+if (import.meta.main) {
+  const names = process.argv.slice(2);
+  for (const name of names.length > 0 ? names : await listExtensionFolders()) {
+    const built = await buildExtension(name);
+    console.log(`built ${built.id} ${built.version} -> ${path.relative(REPO_ROOT, built.out)}`);
+  }
+}

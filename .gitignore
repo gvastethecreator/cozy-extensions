@@ -1,0 +1,45 @@
+# Dependencies and build output
+node_modules/
+dist/
+packs/
+build/
+out/
+*.tsbuildinfo
+
+# Local data, never committed
+ExtensionData/
+ExtensionSettings/
+*.db
+*.db-*
+*.sqlite
+*.sqlite*
+.env
+.env*
+*.log
+logs/
+
+# Local caches, scratch and machine-specific files
+.cache/
+.local/
+.scratch/
+scratch/
+tmp/
+.DS_Store
+Thumbs.db
+
+# Images and model weights stay out of git
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.avif
+*.gguf
+*.safetensors
+*.onnx
+*.bin
+
+# Signing keys, never committed
+*.pem
+*.key
+keys/

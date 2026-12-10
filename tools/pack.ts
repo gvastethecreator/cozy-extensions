@@ -1,0 +1,98 @@
+// Packs built extensions (dist/<id>/) into release archives in packs/: one zip per extension with
+// a forward-slash sha256 list inside, and an index.json in Studio's release index format.
+//
+//   bun run pack            build and pack every extension
+//   bun run pack hello      one extension, by folder name
+import { createHash } from 'node:crypto';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import JSZip from 'jszip';
+import type { ExtensionReleaseEntry, ExtensionReleaseSignature } from '#studio-extensions';
+import { buildExtension, listExtensionFolders } from './build';
+import { REPO_ROOT, resolveStudioDir } from './studio';
+
+/** Studio's name for the sha256 list inside a code extension archive. */
+const CHECKSUMS_FILE = 'sha256sums.json';
+const PACKS_DIR = path.join(REPO_ROOT, 'packs');
+/** A fixed timestamp keeps the archive bytes the same for the same files. */
+const FIXED_DATE = new Date('2026-01-01T00:00:00Z');
+
+/**
+ * Signs a release entry. Ed25519 signing is reserved (ADR 0016 → Trust and signing): the key store
+ * is decided before the first remote release, so `--sign` refuses until a signer is set up here.
+ */
+type ReleaseSigner = (entry: ExtensionReleaseEntry) => Promise<ExtensionReleaseSignature>;
+const signer: ReleaseSigner | null = null;
+
+const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+
+async function listFiles(root: string, prefix = ''): Promise<string[]> {
+  const entries = await readdir(path.join(root, prefix), { withFileTypes: true });
+  const nested = await Promise.all(
+    entries.map((entry) => {
+      const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (entry.isSymbolicLink()) throw new Error(`${relative}: symbolic links cannot be packed`);
+      return entry.isDirectory() ? listFiles(root, relative) : [relative];
+    }),
+  );
+  return nested.flat().sort();
+}
+
+async function packExtension(name: string, sign: boolean): Promise<ExtensionReleaseEntry> {
+  const built = await buildExtension(name);
+  const files = await listFiles(built.out);
+  const zip = new JSZip();
+  const sums: Record<string, string> = {};
+  for (const file of files) {
+    const bytes = new Uint8Array(await readFile(path.join(built.out, file)));
+    sums[file] = sha256(bytes);
+    zip.file(file, bytes, { date: FIXED_DATE });
+  }
+  const checksums = `${JSON.stringify({ schemaVersion: 1, files: sums }, null, 2)}\n`;
+  zip.file(CHECKSUMS_FILE, checksums, { date: FIXED_DATE });
+  const archive = await zip.generateAsync({
+    type: 'uint8array',
+    compression: 'DEFLATE',
+    platform: 'UNIX',
+  });
+  const manifest = JSON.parse(await readFile(path.join(built.out, 'extension.json'), 'utf8')) as {
+    title: string;
+  };
+  const archiveName = `${built.id}-${built.version}.zip`;
+  await writeFile(path.join(PACKS_DIR, archiveName), archive);
+  const entry: ExtensionReleaseEntry = {
+    id: built.id,
+    version: built.version,
+    title: manifest.title,
+    tag: `${built.id}-v${built.version}`,
+    archive: archiveName,
+    sha256: sha256(archive),
+    bytes: archive.byteLength,
+    kind: 'code',
+  };
+  if (sign) {
+    if (!signer) throw new Error('Signing is not set up yet; release signing is decided before the first remote release.');
+    entry.signature = await signer(entry);
+  }
+  return entry;
+}
+
+if (import.meta.main) {
+  const args = process.argv.slice(2);
+  const sign = args.includes('--sign');
+  const names = args.filter((arg) => !arg.startsWith('--'));
+  await rm(PACKS_DIR, { recursive: true, force: true });
+  await mkdir(PACKS_DIR, { recursive: true });
+  const entries: ExtensionReleaseEntry[] = [];
+  for (const name of names.length > 0 ? names : await listExtensionFolders()) {
+    entries.push(await packExtension(name, sign));
+  }
+  const index = { schemaVersion: 1 as const, extensions: entries };
+  const shared = (await import(
+    path.join(resolveStudioDir().dir, 'packages', 'shared', 'src', 'extensions.ts')
+  )) as typeof import('#studio-extensions');
+  const parsed = shared.parseExtensionReleaseIndex(index);
+  if (!parsed.ok) throw new Error(`index.json: ${parsed.issues.join('; ')}`);
+  await writeFile(path.join(PACKS_DIR, 'index.json'), `${JSON.stringify(index, null, 2)}\n`);
+  for (const entry of entries) console.log(`packed ${entry.archive} ${entry.bytes} bytes sha256 ${entry.sha256}`);
+}

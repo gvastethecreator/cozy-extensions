@@ -1,0 +1,38 @@
+/* Scoped to the view's root; Studio's customUI tokens only, no Tailwind classes. */
+.hello-ext {
+  display: grid;
+  gap: var(--space-3, 12px);
+  max-width: 720px;
+  padding: var(--space-6, 24px);
+  color: var(--wb-ink);
+}
+.hello-ext h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.hello-ext p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--wb-muted);
+}
+.hello-ext dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 0;
+  padding: var(--space-3, 12px);
+  border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius);
+  background: var(--wb-well);
+  font-size: 12px;
+}
+.hello-ext dt {
+  color: var(--wb-muted);
+}
+.hello-ext-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+  align-items: center;
+}

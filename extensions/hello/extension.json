@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "example.hello",
+  "kind": "code",
+  "version": "0.1.0",
+  "studio": ">=0.3.0",
+  "title": "Hello",
+  "description": "A small sample code extension: one route, one agent tool and one view.",
+  "code": {
+    "studioApi": "^1.0.0",
+    "server": "server/index.js",
+    "ui": { "entry": "ui/index.js", "mode": "module" },
+    "permissions": ["storage"],
+    "mcpToolPrefix": "hello_",
+    "tools": [
+      {
+        "name": "hello_greet",
+        "access": "read",
+        "description": "Returns a greeting for a name. A sample tool that reads nothing from Studio.",
+        "input": "schemas/greet.json"
+      }
+    ],
+    "contributes": {
+      "rail": {
+        "icon": "puzzle",
+        "labels": { "en": "Hello", "es": "Hola" }
+      }
+    }
+  }
+}

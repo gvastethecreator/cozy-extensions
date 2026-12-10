@@ -1,0 +1,89 @@
+// The repository gate: TypeScript, every extension.json against Studio's parser, and a scan that
+// keeps this public repository free of local paths, email addresses and private keys.
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { listExtensionFolders } from './build';
+import { REPO_ROOT, loadStudioContract, resolveStudioDir } from './studio';
+
+const SKIPPED = new Set(['node_modules', 'dist', 'packs', '.git', '.cache']);
+const TEXT = /\.(ts|tsx|js|jsx|json|md|css|txt|yml|yaml)$|^\.git(ignore|attributes)$/;
+const LEAKS: [RegExp, string][] = [
+  [/\b[A-Za-z]:[\\/][A-Za-z0-9_ .-]+[\\/]/, 'an absolute Windows path'],
+  [/(?:^|[\s"'`(])\/(?:Users|home)\/[^/\s]+/, 'an absolute home path'],
+  [/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/, 'an email address'],
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'a private key'],
+];
+
+async function listTextFiles(dir: string): Promise<string[]> {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const nested = await Promise.all(
+    entries
+      .filter((entry) => !SKIPPED.has(entry.name))
+      .map((entry) => {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) return listTextFiles(full);
+        return TEXT.test(entry.name) ? [full] : [];
+      }),
+  );
+  return nested.flat();
+}
+
+async function typecheck() {
+  let project = path.join(REPO_ROOT, 'tsconfig.json');
+  const studio = resolveStudioDir();
+  if (!studio.isDefault) {
+    // COZY_STUDIO_DIR points the contract paths at another checkout, such as a Studio worktree.
+    const api = path.join(studio.dir, 'packages', 'shared', 'src');
+    const cache = path.join(REPO_ROOT, '.cache');
+    await mkdir(cache, { recursive: true });
+    project = path.join(cache, 'tsconfig.json');
+    await writeFile(
+      project,
+      JSON.stringify({
+        extends: '../tsconfig.json',
+        compilerOptions: {
+          paths: {
+            '@cozy-extensions/sdk': ['../sdk/src/index.ts'],
+            '@cozy-extensions/sdk/*': ['../sdk/src/*'],
+            '#studio-extension-api': [path.join(api, 'extensionApi', 'index.ts')],
+            '#studio-extensions': [path.join(api, 'extensions.ts')],
+          },
+        },
+        include: ['../sdk/src/**/*', '../extensions/*/server/**/*', '../extensions/*/ui/**/*', '../tools/**/*'],
+      }),
+    );
+  }
+  const tsc = Bun.spawnSync([process.execPath, 'x', 'tsc', '-p', project], {
+    cwd: REPO_ROOT,
+    stdout: 'inherit',
+    stderr: 'inherit',
+  });
+  return tsc.exitCode === 0;
+}
+
+const problems: string[] = [];
+if (!(await typecheck())) problems.push('TypeScript reported errors');
+
+const { parseManifest } = await loadStudioContract();
+for (const name of await listExtensionFolders()) {
+  const raw: unknown = JSON.parse(
+    await readFile(path.join(REPO_ROOT, 'extensions', name, 'extension.json'), 'utf8'),
+  );
+  const parsed = parseManifest(raw);
+  if (!parsed.ok) problems.push(`extensions/${name}/extension.json: ${parsed.issues.join('; ')}`);
+}
+
+for (const file of await listTextFiles(REPO_ROOT)) {
+  const lines = (await readFile(file, 'utf8')).split('\n');
+  lines.forEach((line, index) => {
+    for (const [pattern, what] of LEAKS)
+      if (pattern.test(line))
+        problems.push(`${path.relative(REPO_ROOT, file)}:${index + 1} has ${what}`);
+  });
+}
+
+if (problems.length > 0) {
+  console.error(`check failed:\n- ${problems.join('\n- ')}`);
+  process.exit(1);
+}
+console.log('check passed');

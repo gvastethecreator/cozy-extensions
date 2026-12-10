@@ -1,0 +1,20 @@
+{
+  "name": "cozy-extensions",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "sdk",
+    "extensions/*"
+  ],
+  "scripts": {
+    "build": "bun run tools/build.ts",
+    "check": "bun run tools/check.ts",
+    "pack": "bun run tools/pack.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/react": "^19.3.0",
+    "jszip": "^3.10.2",
+    "typescript": "~7.0.2"
+  }
+}
