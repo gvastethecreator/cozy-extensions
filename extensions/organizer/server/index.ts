@@ -1,0 +1,105 @@
+// The Organizer's server: plan routes for its view and the four organizer_* agent tools. Plans
+// live in the extension's own SQLite file; every Library change goes through ctx.catalog.
+import { ToolError, defineServer, defineTool } from '@cozy-extensions/sdk';
+import {
+  applyPlan,
+  confirmPlan,
+  getPlan,
+  proposePlan,
+  suggestPlan,
+  undoPlan,
+  type PlanContext,
+} from './plans';
+import { PLAN_DATABASE_FILE, openPlanStore } from './store';
+
+type Input = Record<string, unknown>;
+
+/** Errors as `{ error, code }`; a ToolError keeps its status, anything else is a 500. */
+function errorResponse(error: unknown) {
+  if (error instanceof ToolError)
+    return Response.json({ error: error.message, code: error.code }, { status: error.status });
+  const message = error instanceof Error ? error.message : 'The Organizer failed.';
+  return Response.json({ error: message.slice(0, 500), code: 'internal' }, { status: 500 });
+}
+
+async function bodyOf(request: Request): Promise<Input> {
+  const body: unknown = await request.json().catch(() => null);
+  if (!body || typeof body !== 'object' || Array.isArray(body))
+    throw new ToolError('invalid_request', 'The request body must be a JSON object.');
+  return body as Input;
+}
+
+export default defineServer((ctx) => {
+  const store = openPlanStore(ctx.storage.file(PLAN_DATABASE_FILE));
+  const plans: PlanContext = { store, catalog: ctx.catalog };
+
+  async function route(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+    const method = request.method;
+    if (parts[0] === 'workspaces' && parts.length === 1 && method === 'GET')
+      return Response.json({ workspaces: await ctx.catalog.workspaces() });
+    if (parts[0] === 'images' && parts.length === 1 && method === 'POST') {
+      // The view's image rows: prompt, tags and thumbnail for up to one plan of ids.
+      const { ids } = await bodyOf(request);
+      if (!Array.isArray(ids) || ids.length > 500 || ids.some((id) => typeof id !== 'string'))
+        throw new ToolError('invalid_request', 'ids must be an array of up to 500 image ids.');
+      const found = await Promise.all((ids as string[]).map((id) => ctx.catalog.image(id)));
+      return Response.json({
+        images: found.flatMap((image) =>
+          image
+            ? [
+                {
+                  id: image.id,
+                  workspaceId: image.workspaceId,
+                  prompt: image.prompt,
+                  tags: image.tags,
+                  thumbnailUrl: image.thumbnailUrl,
+                },
+              ]
+            : [],
+        ),
+      });
+    }
+    if (parts[0] !== 'plans') return Response.json({ error: 'Not found' }, { status: 404 });
+    if (parts.length === 1 && method === 'GET') return Response.json({ plans: store.list(20) });
+    if (parts.length === 2 && parts[1] === 'suggest' && method === 'POST')
+      return Response.json(await suggestPlan(plans, await bodyOf(request)));
+    if (parts.length === 2 && method === 'GET') return Response.json(getPlan(plans, { planId: parts[1] }));
+    if (parts.length === 3 && method === 'POST') {
+      const planId = parts[1];
+      if (parts[2] === 'confirm') {
+        const body = await bodyOf(request);
+        const confirmed = await confirmPlan(
+          plans,
+          planId,
+          body.groups === undefined ? undefined : { groups: body.groups },
+        );
+        return Response.json(body.apply === true ? await applyPlan(plans, confirmed.id, 'ui') : confirmed);
+      }
+      if (parts[2] === 'undo') return Response.json(await undoPlan(plans, planId));
+    }
+    return Response.json({ error: 'Not found' }, { status: 404 });
+  }
+
+  return {
+    routes: {
+      async fetch(request) {
+        try {
+          return await route(request as Request);
+        } catch (error) {
+          return errorResponse(error);
+        }
+      },
+    },
+    tools: {
+      organizer_propose_plan: defineTool<Input>((args) => proposePlan(plans, args)),
+      organizer_get_plan: defineTool<Input>((args) => getPlan(plans, args)),
+      organizer_apply_plan: defineTool<Input>((args) => applyPlan(plans, args.planId, 'agent')),
+      organizer_undo_run: defineTool<Input>((args) => undoPlan(plans, args.planId)),
+    },
+    stop() {
+      store.close();
+    },
+  };
+});

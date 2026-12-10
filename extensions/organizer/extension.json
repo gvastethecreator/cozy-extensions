@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.organizer",
+  "kind": "code",
+  "version": "0.1.0",
+  "studio": ">=0.3.0",
+  "title": "Cozy Organizer",
+  "description": "Plans tags and collections for Library images. You review each plan before it changes anything, and every applied plan can be undone.",
+  "code": {
+    "studioApi": "^1.0.0",
+    "server": "server/index.js",
+    "ui": { "entry": "ui/index.js", "mode": "module" },
+    "permissions": ["storage", "catalog.read", "catalog.organize"],
+    "mcpToolPrefix": "organizer_",
+    "tools": [
+      {
+        "name": "organizer_propose_plan",
+        "access": "organize",
+        "description": "Cozy Organizer: validate and store a preview organization plan (pending_review) without modifying any Library images. The user confirms the plan inside Studio before organizer_apply_plan can execute it. Needs Organize or Full control access.",
+        "input": "schemas/propose_plan.json"
+      },
+      {
+        "name": "organizer_get_plan",
+        "access": "read",
+        "description": "Cozy Organizer: read a proposed or applied organizer plan and its confirmation/execution status by planId. Without planId, list the 20 newest plans (planId, status, source, agentLabel, workspaceIds, totalImages, groupCount, createdAt, updatedAt), including plans the user made in Studio.",
+        "input": "schemas/get_plan.json"
+      },
+      {
+        "name": "organizer_apply_plan",
+        "access": "organize",
+        "description": "Cozy Organizer: execute an organizer plan only after the user explicitly confirmed it in Studio (returns 409 plan_not_confirmed otherwise). Studio's Apply button already applies a plan, so read organizer_get_plan first. Re-checks every image before writing (409 plan_stale when the Library changed), runs validated <=100-image transactions and records run history for undo.",
+        "input": "schemas/apply_plan.json"
+      },
+      {
+        "name": "organizer_undo_run",
+        "access": "organize",
+        "description": "Cozy Organizer: reverse every batch operation from an applied organizer plan, newest first. Returns 409 newer_change and reverses nothing while a newer change in those workspaces is active.",
+        "input": "schemas/undo_run.json"
+      }
+    ],
+    "contributes": {
+      "rail": {
+        "icon": "tags",
+        "labels": { "en": "Organizer", "es": "Organizador" }
+      },
+      "libraryActions": ["organize"]
+    }
+  }
+}

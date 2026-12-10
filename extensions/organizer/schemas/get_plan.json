@@ -1,0 +1,8 @@
+{
+  "type": "object",
+  "properties": {
+    "libraryId": { "type": "string", "maxLength": 200, "description": "Ignored. Kept so older callers still validate." },
+    "planId": { "type": "string", "minLength": 1, "maxLength": 200 }
+  },
+  "additionalProperties": false
+}

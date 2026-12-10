@@ -20,6 +20,8 @@ packs/                release archives and index.json (not committed)
 
 `extensions/hello` is a small sample: one route, one agent tool and one view.
 
+`extensions/organizer` is Cozy Organizer: it plans tags and collections for Library images, shows each plan for review, applies it through `ctx.catalog` and can undo every applied plan. It adds the `organizer_*` agent tools and a Library action.
+
 ## Studio checkout
 
 The SDK reads the contract from a Cozy Studio checkout next to this one (`../cozy-studio`). To use another checkout, such as a Studio worktree, set `COZY_STUDIO_DIR` to its folder before `bun run check`, `bun run build` or `bun run pack`.
@@ -47,6 +49,7 @@ bun run pack           # build, then write packs/<id>-<version>.zip and packs/in
 - **Server.** The default export of `server/index.ts` is `defineServer((ctx) => ({ routes, tools, start, stop }))`. `routes.fetch` answers `/api/ext/<id>/*`. `ctx` is the only door to Studio: storage, settings, the Library, events and logs, each behind a permission.
 - **UI.** The default export of `ui/index.tsx` is `defineUi((host) => ({ views: { main } }))`. React comes from Studio's page: the build keeps `react`, `react/jsx-runtime` and `react-dom` external, so never bundle another copy. Use `host.ui` primitives and Studio's CSS tokens with styles scoped to your view's root; do not rely on Studio's utility classes.
 - **Tools.** Each tool in the manifest needs a handler with the same name, wrapped in `defineTool`. Studio checks the agent's access level before it calls the handler; the handler still validates its arguments.
+- **Tool errors.** Throw `new ToolError(code, message, status)` from the SDK to give the agent a lowercase error code and a 400, 404 or 409 status instead of a generic failure.
 
 ## Releases
 

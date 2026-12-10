@@ -18,6 +18,13 @@
         "@cozy-extensions/sdk": "workspace:*",
       },
     },
+    "extensions/organizer": {
+      "name": "@cozy-extensions/organizer",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cozy-extensions/sdk": "workspace:*",
+      },
+    },
     "sdk": {
       "name": "@cozy-extensions/sdk",
       "version": "0.1.0",
@@ -25,6 +32,8 @@
   },
   "packages": {
     "@cozy-extensions/hello": ["@cozy-extensions/hello@workspace:extensions/hello"],
+
+    "@cozy-extensions/organizer": ["@cozy-extensions/organizer@workspace:extensions/organizer"],
 
     "@cozy-extensions/sdk": ["@cozy-extensions/sdk@workspace:sdk"],
 

@@ -26,6 +26,21 @@ export function defineUi(definition: (host: ExtensionUiHost) => ExtensionUiParts
 }
 
 /**
+ * An error a tool or route answers on purpose. Studio passes `code` and `status` on to the agent
+ * (`{ error, code }` with that HTTP status), so an agent can act on `plan_stale` or `newer_change`.
+ */
+export class ToolError extends Error {
+  readonly code: string;
+  readonly status: 400 | 404 | 409;
+  constructor(code: string, message: string, status: 400 | 404 | 409 = 400) {
+    super(message);
+    this.name = 'ToolError';
+    this.code = code;
+    this.status = status;
+  }
+}
+
+/**
  * A handler for one tool the manifest declares. Studio checks Agent access before the call;
  * the handler still validates its arguments, which come from an agent.
  */
