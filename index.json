@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "extensions": [
+    {
+      "id": "cozy.organizer",
+      "version": "0.1.0",
+      "title": "Cozy Organizer",
+      "tag": "cozy.organizer-v0.1.0",
+      "archive": "cozy.organizer-0.1.0.zip",
+      "sha256": "760e48497ccd5f20aaf8132753c7d5a6e603ff137b6eb77178594b7ed8eb0506",
+      "bytes": 21806,
+      "kind": "code"
+    }
+  ]
+}

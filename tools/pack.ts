@@ -19,7 +19,8 @@ const FIXED_DATE = new Date('2026-01-01T00:00:00Z');
 
 /**
  * Signs a release entry. Ed25519 signing is reserved (ADR 0016 → Trust and signing): the key store
- * is decided before the first remote release, so `--sign` refuses until a signer is set up here.
+ * is not decided yet, so `--sign` refuses until a signer is set up here. Until then the archive
+ * sha256 in index.json and the user's trust are the gate.
  */
 type ReleaseSigner = (entry: ExtensionReleaseEntry) => Promise<ExtensionReleaseSignature>;
 const signer: ReleaseSigner | null = null;
@@ -46,7 +47,8 @@ async function packExtension(name: string, sign: boolean): Promise<ExtensionRele
   for (const file of files) {
     const bytes = new Uint8Array(await readFile(path.join(built.out, file)));
     sums[file] = sha256(bytes);
-    zip.file(file, bytes, { date: FIXED_DATE });
+    // No folder entries: they would carry the current time and change the archive's sha256.
+    zip.file(file, bytes, { date: FIXED_DATE, createFolders: false });
   }
   const checksums = `${JSON.stringify({ schemaVersion: 1, files: sums }, null, 2)}\n`;
   zip.file(CHECKSUMS_FILE, checksums, { date: FIXED_DATE });
@@ -71,7 +73,7 @@ async function packExtension(name: string, sign: boolean): Promise<ExtensionRele
     kind: 'code',
   };
   if (sign) {
-    if (!signer) throw new Error('Signing is not set up yet; release signing is decided before the first remote release.');
+    if (!signer) throw new Error('Signing is not set up yet; releases are checked by sha256 until a signer is set up.');
     entry.signature = await signer(entry);
   }
   return entry;
