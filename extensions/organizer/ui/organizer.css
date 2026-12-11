@@ -1,30 +1,41 @@
 /* Scoped to the view's root; Studio's customUI tokens only, no Tailwind classes. */
 .org-ext {
-  display: grid;
-  gap: var(--space-4, 16px);
-  padding: var(--space-6, 24px);
+  --org-gap: var(--space-3, 12px);
+  --org-pad: var(--space-4, 16px);
+  --org-ease: var(--motion-ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+  --org-time: var(--motion-duration, 200ms);
+  --org-fast: var(--motion-duration-fast, 150ms);
+  padding: var(--space-4, 16px);
   color: var(--wb-ink);
   font-size: var(--type-sm, 13px);
 }
-.org-head {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
 .org-ext h2 {
   margin: 0;
-  font-size: var(--type-lg, 18px);
+  font-size: var(--type-ui, 15px);
   font-weight: 600;
+}
+.org-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .org-hint {
   margin: 0;
   color: var(--wb-muted);
   font-size: var(--type-xs, 12px);
 }
+.org-muted {
+  color: var(--wb-muted);
+}
+
+/* Layout: the setup and history cards beside the plan, stacked on a phone. */
 .org-layout {
   display: grid;
-  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
-  gap: var(--space-6, 24px);
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  gap: var(--org-gap);
   align-items: start;
 }
 @media (max-width: 760px) {
@@ -34,43 +45,94 @@
 }
 .org-side {
   display: grid;
-  gap: var(--space-3, 12px);
+  gap: var(--org-gap);
+  min-width: 0;
 }
+
+/* Raised cards, like Create's panels: border, panel paint and Studio's soft shadow. */
+.org-card {
+  display: grid;
+  min-width: 0;
+  border: var(--wb-border-width, 1px) solid var(--wb-line);
+  border-radius: var(--wb-radius);
+  background: var(--wb-panel);
+  box-shadow: var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 4px 12px rgb(0 0 0 / 0.06));
+}
+.org-card-head {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--org-pad);
+}
+.org-card-head .org-count {
+  margin-left: auto;
+}
+.org-card-body {
+  display: grid;
+  gap: var(--org-gap);
+  padding: 0 var(--org-pad) var(--org-pad);
+}
+.org-card-foot {
+  display: grid;
+  padding: var(--space-3, 12px) var(--org-pad);
+  border-top: var(--wb-border-width, 1px) solid var(--wb-line);
+}
+.org-ext .org-suggest {
+  width: 100%;
+  gap: 8px;
+}
+
+/* Fields */
 .org-field {
   display: grid;
   gap: 6px;
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
-  min-width: 0;
 }
 .org-field legend,
 .org-label {
-  margin: 0 0 4px;
+  margin: 0 0 6px;
   padding: 0;
   color: var(--wb-muted);
-  font-size: var(--type-xs, 11px);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--type-xs, 12px);
+  font-weight: 500;
 }
 .org-field textarea {
-  width: 100%;
   box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 12px;
   resize: vertical;
-  padding: 8px;
-  border: 1px solid var(--wb-line);
+  border: var(--wb-border-width, 1px) solid var(--wb-control-border, var(--wb-line));
   border-radius: var(--wb-radius);
   background: var(--wb-well);
   color: inherit;
   font: inherit;
+  line-height: 1.45;
+  transition: border-color var(--org-fast) ease;
 }
+.org-field textarea::placeholder {
+  color: var(--wb-muted);
+}
+.org-field textarea:hover {
+  border-color: var(--wb-line);
+}
+.org-check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Rows with a label, an info button and a control at the end. */
 .org-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 6px;
-  min-height: 30px;
+  align-items: center;
+  min-height: 32px;
 }
 .org-row-label {
   min-width: 0;
@@ -81,20 +143,25 @@
 .org-row-end {
   margin-left: auto;
 }
+.org-tagger {
+  gap: 2px;
+}
 .org-info {
   display: inline-grid;
-  place-items: center;
   flex: none;
-  width: 20px;
-  height: 20px;
+  place-items: center;
+  width: 22px;
+  height: 22px;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: none;
   color: var(--wb-muted);
   cursor: help;
+  transition: color var(--org-fast) ease, background-color var(--org-fast) ease;
 }
 .org-info:hover {
+  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
   color: var(--wb-ink);
 }
 .org-info:focus-visible {
@@ -104,11 +171,50 @@
 .org-error {
   color: var(--wb-danger);
 }
+
+/* Segmented scope: a well with keys; the chosen one gets the accent tint, never an accent edge. */
+.org-segments {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: calc(var(--wb-radius) + 3px);
+  background: var(--wb-well);
+  box-shadow: var(--well-shadow, none);
+}
+.org-segments button {
+  flex: 1 1 auto;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--wb-radius);
+  background: transparent;
+  color: var(--wb-muted);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--org-fast) ease, color var(--org-fast) ease;
+}
+.org-segments button:hover {
+  color: var(--wb-ink);
+}
+.org-segments button[aria-checked='true'] {
+  background: var(--accent-tint, var(--wb-well));
+  color: var(--wb-ink);
+  font-weight: 600;
+}
+.org-segments button:focus-visible {
+  outline: 2px solid var(--wb-accent);
+  outline-offset: -2px;
+}
+
+/* Stepper and switch, at Studio's compact control size. */
 .org-stepper {
   display: inline-flex;
-  align-items: center;
   flex: none;
-  border: 1px solid var(--wb-line);
+  align-items: center;
+  height: 30px;
+  padding: 2px;
   border-radius: var(--wb-radius);
   background: var(--wb-well);
 }
@@ -116,81 +222,114 @@
   width: 26px;
   height: 26px;
   border: 0;
+  border-radius: calc(var(--wb-radius) - 2px);
   background: none;
   color: inherit;
   font: inherit;
   font-size: 15px;
   cursor: pointer;
+  transition: background-color var(--org-fast) ease;
 }
-.org-stepper button:disabled {
+.org-stepper button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
+}
+.org-ext .org-stepper button:disabled {
   color: var(--wb-muted);
   cursor: default;
-  opacity: 0.5;
+  opacity: 0.45;
 }
 .org-stepper button:focus-visible {
   outline: 2px solid var(--wb-accent);
   outline-offset: -2px;
 }
 .org-stepper output {
-  min-width: 2ch;
-  text-align: center;
+  min-width: 2.5ch;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
+  text-align: center;
 }
-.org-segments {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+.org-switch {
+  cursor: pointer;
 }
-.org-segments button,
+.org-switch input[role='switch'] {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  margin: 0 0 0 auto;
+  border: 0;
+  border-radius: 999px;
+  appearance: none;
+  background: color-mix(in srgb, var(--wb-ink) 18%, transparent);
+  cursor: pointer;
+  transition: background-color var(--org-time) var(--org-ease);
+}
+.org-switch input[role='switch']::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  content: '';
+  transition: transform var(--org-time) var(--org-ease);
+}
+.org-switch input[role='switch']:checked {
+  background: var(--wb-accent, currentColor);
+}
+.org-switch input[role='switch']:checked::after {
+  transform: translateX(14px);
+}
+.org-switch input[role='switch']:focus-visible {
+  outline: 2px solid var(--wb-accent);
+  outline-offset: 2px;
+}
+
+/* Recent plans: rows with a hover well; the open plan has the accent tint. */
+.org-plans {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0 6px 6px;
+  list-style: none;
+}
+.org-reveal .org-plans {
+  padding-top: 0;
+}
 .org-plans button {
-  border: 1px solid var(--wb-line);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 0;
   border-radius: var(--wb-radius);
   background: transparent;
   color: inherit;
   font: inherit;
-  cursor: pointer;
-}
-.org-segments button {
-  padding: 5px 10px;
-  font-size: 12px;
-}
-.org-segments button.is-on,
-.org-plans button.is-on {
-  border-color: var(--wb-accent, currentColor);
-  background: var(--wb-well);
-}
-.org-segments button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.org-check {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.org-plans {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.org-plans button {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  width: 100%;
-  padding: 5px 8px;
-  border-color: transparent;
   text-align: left;
+  cursor: pointer;
+  transition: background-color var(--org-fast) ease;
 }
 .org-plans button:hover {
-  background: var(--wb-well);
+  background: color-mix(in srgb, var(--wb-ink) 6%, transparent);
+}
+.org-plans button[aria-current='true'] {
+  background: var(--accent-tint, var(--wb-well));
+}
+.org-plans button:focus-visible {
+  outline: 2px solid var(--wb-accent);
+  outline-offset: -2px;
 }
 .org-plans span {
   display: grid;
   min-width: 0;
+}
+.org-plans strong {
+  font-weight: 600;
 }
 .org-plans small {
   overflow: hidden;
@@ -198,6 +337,10 @@
   font-size: var(--type-xs, 12px);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.org-ext .org-more {
+  justify-self: start;
+  margin: 0 8px 8px;
 }
 .org-dot {
   flex: none;
@@ -210,6 +353,11 @@
 .org-dot-confirmed {
   background: var(--wb-accent, #4f7cff);
 }
+.org-dot-analyzing,
+.org-dot-applying {
+  background: var(--wb-accent, #4f7cff);
+  animation: org-pulse 1.2s ease-in-out infinite;
+}
 .org-dot-applied {
   background: var(--wb-success, #3a9d5d);
 }
@@ -217,75 +365,154 @@
 .org-dot-partially_undone {
   background: var(--wb-danger, #c94a4a);
 }
-.org-main {
-  display: grid;
-  gap: var(--space-3, 12px);
-  min-width: 0;
+.org-count {
+  flex: none;
+  color: var(--wb-muted);
+  font-size: var(--type-xs, 12px);
+  font-variant-numeric: tabular-nums;
 }
-.org-alert,
-.org-empty {
+
+/* The plan card */
+.org-main {
+  align-content: start;
+  min-height: 240px;
+}
+.org-plan {
+  display: grid;
+  animation: org-enter var(--org-time) var(--org-ease);
+}
+.org-plan-head {
+  flex-wrap: wrap;
+  column-gap: 10px;
+  min-height: 48px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.org-plan-head > span {
+  color: var(--wb-muted);
+}
+.org-plan > .org-hint {
+  padding: 0 var(--org-pad) var(--space-2, 8px);
+}
+.org-placeholder {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  align-content: center;
+  min-height: 220px;
   margin: 0;
+  padding: var(--space-6, 24px);
+  color: var(--wb-muted);
+  text-align: center;
+  animation: org-enter var(--org-time) var(--org-ease);
+}
+.org-placeholder p {
+  max-width: 34ch;
+  margin: 0;
+}
+.org-placeholder-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--wb-well);
+  color: var(--wb-ink);
+}
+.org-alert {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: var(--space-3, 12px) var(--org-pad) 0;
   padding: 10px 12px;
-  border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius);
+  background: color-mix(in srgb, var(--wb-danger, #c94a4a) 10%, var(--wb-panel));
+  color: var(--wb-danger, #c94a4a);
+}
+.org-alert svg {
+  flex: none;
+  margin-top: 1px;
+}
+.org-alert-inline {
+  color: var(--wb-danger, #c94a4a);
+  font-size: var(--type-xs, 12px);
+}
+
+/* Progress while the local model looks at the images. */
+.org-progress {
+  display: grid;
+  gap: 10px;
+  margin: 0 var(--org-pad) var(--org-pad);
+  padding: 12px;
   border-radius: var(--wb-radius);
   background: var(--wb-well);
 }
-.org-alert,
-.org-alert-inline {
-  color: var(--wb-danger, #c94a4a);
+.org-bar {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--wb-ink) 12%, transparent);
 }
-.org-alert-inline {
-  font-size: 12px;
+.org-bar span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--wb-accent, currentColor);
+  transition: width 400ms var(--org-ease);
 }
-.org-empty {
-  border-style: dashed;
-  background: none;
-  color: var(--wb-muted);
+.org-bar[data-starting='true'] span {
+  width: 30%;
+  animation: org-indeterminate 1.4s ease-in-out infinite;
 }
-.org-plan-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  align-items: center;
-}
-.org-plan-head span {
-  color: var(--wb-muted);
-}
+
+/* Groups: inset wells inside the plan card. */
 .org-groups {
   display: grid;
-  gap: var(--space-3, 12px);
+  gap: var(--space-2, 8px);
   margin: 0;
-  padding: 0;
+  padding: 0 var(--space-3, 12px) var(--space-3, 12px);
   list-style: none;
 }
 .org-group {
   display: grid;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--wb-line);
+  gap: 10px;
+  padding: 10px 12px 12px;
   border-radius: var(--wb-radius);
   background: var(--wb-well);
+  transition: opacity var(--org-time) var(--org-ease);
 }
-.org-group.is-off {
-  opacity: 0.55;
+.org-group[data-off='true'] {
+  opacity: 0.5;
 }
 .org-group-head {
   display: flex;
   gap: 8px;
   align-items: center;
+  min-height: 32px;
 }
 .org-group-head > :nth-child(2) {
   flex: 1;
   min-width: 0;
 }
+.org-group-head input[type='checkbox'],
+.org-check input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--wb-accent);
+}
 /* The collection name reads as the group's title and edits in place, like a rename in Studio. */
 .org-ext .org-collection,
 .org-ext .org-collection input {
+  height: 32px;
+  padding-inline: 8px;
   border-color: transparent;
   background: transparent;
   box-shadow: none;
   font-size: var(--type-ui, 15px);
   font-weight: 600;
+  transition: background-color var(--org-fast) ease, border-color var(--org-fast) ease;
 }
 .org-ext .org-collection:hover:not(:disabled),
 .org-ext .org-collection:focus,
@@ -293,10 +520,13 @@
   border-color: var(--wb-line);
   background: var(--wb-panel);
 }
-.org-count {
-  flex: none;
-  color: var(--wb-muted);
-  font-size: var(--type-xs, 12px);
+/* A plan that was applied or undone stays readable: only the controls stop working. */
+.org-ext .org-collection:disabled,
+.org-ext .org-collection input:disabled {
+  opacity: 1;
+  color: var(--wb-ink);
+  -webkit-text-fill-color: var(--wb-ink);
+  cursor: default;
 }
 .org-tags {
   display: flex;
@@ -304,32 +534,69 @@
   gap: 4px;
   align-items: center;
 }
-.org-chip {
+.org-chip,
+.org-mini {
   display: inline-flex;
   gap: 4px;
   align-items: center;
-  padding: 2px 8px;
-  border: 1px solid var(--wb-line);
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid transparent;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--type-xs, 12px);
+  line-height: 1;
+}
+/* Group tags (they go to every image) sit on the panel; an image's own tags are lighter. */
+.org-chip {
+  background: var(--wb-panel);
+  box-shadow: 0 0 0 1px var(--wb-line);
+}
+.org-mini {
+  height: 20px;
+  padding: 0 7px;
+  background: color-mix(in srgb, var(--wb-ink) 7%, transparent);
+}
+/* A tag the workspace does not use yet: a dashed edge, explained in its tooltip. */
+.org-chip.is-new,
+.org-mini.is-new {
+  border: 1px dashed color-mix(in srgb, var(--wb-accent) 70%, transparent);
+  box-shadow: none;
 }
 .org-chip button {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-right: -4px;
   padding: 0;
   border: 0;
+  border-radius: 50%;
   background: none;
   color: var(--wb-muted);
   font: inherit;
   cursor: pointer;
 }
+.org-chip button:hover {
+  background: color-mix(in srgb, var(--wb-ink) 10%, transparent);
+  color: var(--wb-ink);
+}
 .org-add-tag input {
-  width: 96px;
-  padding: 2px 8px;
+  width: 88px;
+  height: 22px;
+  padding: 0 8px;
   border: 1px dashed var(--wb-line);
   border-radius: 999px;
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--type-xs, 12px);
+  transition: width var(--org-time) var(--org-ease), border-color var(--org-fast) ease;
+}
+.org-add-tag input:focus {
+  width: 140px;
+  border-style: solid;
+  outline: none;
+  border-color: var(--wb-accent);
 }
 .org-images {
   display: grid;
@@ -338,16 +605,16 @@
   padding: 0;
   list-style: none;
 }
+.org-reveal .org-images {
+  padding-top: 6px;
+}
 .org-images li {
   display: flex;
   gap: 10px;
   align-items: center;
   min-width: 0;
 }
-.org-images li.is-out .org-thumb img {
-  opacity: 0.3;
-}
-.org-images li.is-out .org-image-text {
+.org-images li[data-out='true'] .org-image-text {
   color: var(--wb-muted);
 }
 .org-thumb {
@@ -357,30 +624,29 @@
   height: 44px;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--wb-line);
+  border: 0;
   border-radius: var(--wb-radius);
   background: var(--wb-line);
+  box-shadow: 0 0 0 1px var(--wb-line);
   cursor: pointer;
 }
-/* A plan that was applied or undone stays readable: only the controls stop working. */
 .org-ext .org-images button.org-thumb:disabled {
   opacity: 1;
   cursor: default;
 }
-.org-ext .org-collection:disabled,
-.org-ext .org-collection input:disabled {
-  opacity: 1;
-  color: var(--wb-ink);
-  -webkit-text-fill-color: var(--wb-ink);
-  cursor: default;
+.org-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity var(--org-time) var(--org-ease), filter var(--org-time) var(--org-ease);
 }
-.org-more {
-  justify-self: start;
+.org-images li[data-out='true'] .org-thumb img {
+  opacity: 0.3;
+  filter: grayscale(1);
 }
 /* Clicking a thumbnail leaves the image out, or brings it back: the mark shows which. */
-.org-thumb:not(:disabled):hover::after,
-.org-thumb:not(:disabled):focus-visible::after,
-.org-images li.is-out .org-thumb::after {
+.org-thumb::after {
   position: absolute;
   inset: 0;
   display: grid;
@@ -390,19 +656,24 @@
   font-size: 18px;
   font-weight: 600;
   content: '\2212';
+  opacity: 0;
+  transition: opacity var(--org-fast) ease;
 }
-.org-images li.is-out .org-thumb::after {
+.org-thumb:not(:disabled):hover::after,
+.org-thumb:not(:disabled):focus-visible::after,
+.org-images li[data-out='true'] .org-thumb::after {
+  opacity: 1;
+}
+.org-images li[data-out='true'] .org-thumb::after {
   content: '+';
 }
-.org-thumb img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.org-thumb:focus-visible {
+  outline: 2px solid var(--wb-accent);
+  outline-offset: 1px;
 }
 .org-image-text {
   display: grid;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
   font-size: var(--type-xs, 12px);
 }
@@ -411,114 +682,103 @@
   flex-wrap: wrap;
   gap: 3px;
 }
-.org-mini {
-  padding: 0 6px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: var(--wb-panel);
-  line-height: 18px;
-}
 .org-image-text small {
   overflow: hidden;
   color: var(--wb-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.org-muted {
-  color: var(--wb-muted);
-}
+
+/* The footer stays at the bottom of the window while the plan scrolls. */
 .org-footer {
   position: sticky;
   bottom: 0;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 0;
-  border-top: 1px solid var(--wb-line);
+  padding: 10px var(--org-pad);
+  border-top: var(--wb-border-width, 1px) solid var(--wb-line);
+  border-radius: 0 0 var(--wb-radius) var(--wb-radius);
   background: var(--wb-panel);
+  color: var(--wb-muted);
 }
-.org-switch {
-  cursor: pointer;
+.org-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-left: auto;
 }
-.org-switch input[role='switch'] {
-  position: relative;
-  flex: none;
-  width: 30px;
-  height: 18px;
-  margin: 0 0 0 auto;
-  border: 1px solid var(--wb-line);
-  border-radius: 999px;
-  appearance: none;
-  background: var(--wb-well);
-  cursor: pointer;
-  transition: background-color 150ms ease;
+.org-actions button {
+  gap: 6px;
 }
-.org-switch input[role='switch']::after {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--wb-muted);
-  content: '';
-  transition: transform 150ms ease;
+
+/* Open and close: height and fade; closed content leaves the tab order once it has faded. */
+.org-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--org-time) var(--org-ease),
+    opacity var(--org-time) var(--org-ease),
+    visibility 0s linear var(--org-time);
 }
-.org-switch input[role='switch']:checked {
-  border-color: var(--wb-accent, currentColor);
-  background: var(--wb-accent, currentColor);
+.org-reveal[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--org-time) var(--org-ease),
+    opacity var(--org-time) var(--org-ease),
+    visibility 0s;
 }
-.org-switch input[role='switch']:checked::after {
-  background: #fff;
-  transform: translateX(12px);
+.org-reveal-inner {
+  min-height: 0;
+  overflow: hidden;
 }
-.org-switch input[role='switch']:focus-visible {
-  outline: 2px solid var(--wb-accent);
-  outline-offset: 2px;
+.org-card-body > .org-reveal:not([data-open='true']) {
+  margin-top: calc(-1 * var(--org-gap));
 }
-@media (prefers-reduced-motion: reduce) {
-  .org-switch input[role='switch'],
-  .org-switch input[role='switch']::after {
-    transition: none;
+.org-card-body > .org-reveal {
+  transition-property: grid-template-rows, opacity, visibility, margin-top;
+}
+
+@keyframes org-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
 }
-.org-suggest {
-  gap: 4px;
+@keyframes org-pulse {
+  50% {
+    opacity: 0.35;
+  }
 }
-.org-progress {
-  display: grid;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--wb-line);
-  border-radius: var(--wb-radius);
-  background: var(--wb-well);
+@keyframes org-indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
 }
-.org-bar {
-  width: 100%;
-  height: 4px;
-  border: 0;
-  border-radius: 2px;
-  appearance: none;
-  background: var(--wb-line);
-  accent-color: var(--wb-accent, currentColor);
+
+/* Reduced motion, from the system or from Studio's own setting: state changes stay instant. */
+@media (prefers-reduced-motion: reduce) {
+  .org-ext *,
+  .org-ext *::after {
+    animation: none !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
 }
-.org-bar::-webkit-progress-bar {
-  border-radius: 2px;
-  background: var(--wb-line);
-}
-.org-bar::-webkit-progress-value {
-  border-radius: 2px;
-  background: var(--wb-accent, currentColor);
-}
-.org-bar::-moz-progress-bar {
-  border-radius: 2px;
-  background: var(--wb-accent, currentColor);
-}
-/* A tag the workspace does not use yet: dashed accent edge, explained in its tooltip. */
-.org-chip.is-new,
-.org-mini.is-new {
-  border-style: dashed;
-  border-color: var(--wb-accent, currentColor);
+:root[data-motion='reduced'] .org-ext *,
+:root[data-motion='reduced'] .org-ext *::after {
+  animation: none !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
 }

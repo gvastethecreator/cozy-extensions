@@ -1,6 +1,6 @@
 // The Organizer's view: pick a scope, let Suggest draft a plan, review and edit it, then apply or
 // undo it. Nothing changes the Library before Apply; every write goes through the server.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { defineUi, type ExtensionViewProps } from '@cozy-extensions/sdk';
 import { uiComponents } from '@cozy-extensions/sdk/react';
 import type { OrganizerPlan, OrganizerPlanGroup } from '../shared/plan';
@@ -43,8 +43,26 @@ const POLL_MS = 1000;
 export default defineUi((host) => {
   host.registerMessages('en', organizerEn);
   host.registerMessages('es', organizerEs);
-  const { Button, Input, Loader } = uiComponents(host);
+  const { Button, Input, Loader, icons } = uiComponents(host);
   const t = host.t;
+
+  /** "1 image", "3 images": the count with the plural form of Studio's language. */
+  function counted(kind: 'images' | 'collections' | 'tags', count: number) {
+    const form = new Intl.PluralRules(host.language()).select(count) === 'one' ? 'one' : 'other';
+    return t(`count.${kind}.${form}`, { count });
+  }
+
+  /**
+   * Opens and closes its content with a height and fade transition. The content stays mounted, so
+   * it can animate out; while closed it is hidden from pointer, keyboard and screen readers.
+   */
+  function Reveal({ open, children, className }: { open: boolean; children: ReactNode; className?: string }) {
+    return (
+      <div className={className ? `org-reveal ${className}` : 'org-reveal'} data-open={open} aria-hidden={!open}>
+        <div className="org-reveal-inner">{children}</div>
+      </div>
+    );
+  }
 
   class OrganizerRequestError extends Error {
     constructor(
@@ -151,7 +169,7 @@ export default defineUi((host) => {
     if (state === 'unavailable') return null;
     return (
       <fieldset className="org-field org-tagger" data-tagger-state={state}>
-        <legend>{t('tagger.title')}</legend>
+        <legend className="org-sr">{t('tagger.title')}</legend>
         {state === 'ready' ? (
           <label className="org-row org-switch">
             <span className="org-row-label">{t('look')}</span>
@@ -174,36 +192,36 @@ export default defineUi((host) => {
             </Button>
           </div>
         )}
-        {state === 'ready' && look && limit !== null ? (
+        <Reveal open={state === 'ready' && look && limit !== null}>
           <div className="org-row">
             <span className="org-row-label" id="org-limit-label">
               {t('settings.newTagLimit')}
             </span>
             <Info
-              text={limit === 0 ? t('settings.newTagLimitNone') : t('settings.newTagLimitHint', { count: limit })}
+              text={limit === 0 ? t('settings.newTagLimitNone') : t('settings.newTagLimitHint', { count: limit ?? 0 })}
               label={t('settings.newTagLimit')}
             />
             <div className="org-stepper org-row-end" role="group" aria-labelledby="org-limit-label">
               <button
                 type="button"
                 aria-label={t('settings.decrease')}
-                disabled={limit <= 0}
-                onClick={() => void save(limit - 1)}
+                disabled={(limit ?? 0) <= 0}
+                onClick={() => void save((limit ?? 0) - 1)}
               >
                 −
               </button>
-              <output aria-live="polite">{limit}</output>
+              <output aria-live="polite">{limit ?? 0}</output>
               <button
                 type="button"
                 aria-label={t('settings.increase')}
-                disabled={limit >= MAX_NEW_TAG_LIMIT}
-                onClick={() => void save(limit + 1)}
+                disabled={(limit ?? 0) >= MAX_NEW_TAG_LIMIT}
+                onClick={() => void save((limit ?? 0) + 1)}
               >
                 +
               </button>
             </div>
           </div>
-        ) : null}
+        </Reveal>
         {failed ? (
           <p className="org-hint org-error" role="alert">
             {t('settings.saveFailed')}
@@ -250,6 +268,8 @@ export default defineUi((host) => {
     const [cancelling, setCancelling] = useState(false);
     const shownPlanId = useRef<string | null>(null);
     const mainRef = useRef<HTMLDivElement | null>(null);
+    // The last error stays in the alert while it closes.
+    const lastError = useRef<string | null>(null);
 
     const showPlan = useCallback((next: OrganizerPlan | null) => {
       shownPlanId.current = next?.id ?? null;
@@ -434,142 +454,174 @@ export default defineUi((host) => {
     const newTags = useMemo(() => new Set(plan?.newTags ?? []), [plan?.newTags]);
     const workspaceName = (id: string) => workspaces.find((space) => space.id === id)?.name ?? id;
 
+    const sourceLabel = (item: OrganizerPlan) =>
+      item.source === 'agent'
+        ? (item.agentLabel ?? t('plan.agentSource'))
+        : item.engine === 'agent'
+          ? t('plan.agentSource')
+          : item.engine === 'local'
+            ? t('plan.localSource')
+            : t('plan.suggestSource');
+    const planRow = (item: OrganizerPlan) => (
+      <li key={item.id}>
+        <button
+          type="button"
+          aria-current={plan?.id === item.id ? 'true' : undefined}
+          onClick={() => showPlan(item)}
+        >
+          <StatusDot status={item.status} />
+          <span>
+            <strong>{t(`status.${item.status}`)}</strong>
+            <small>
+              {sourceLabel(item)} · {counted('images', item.totalImages)} · {ago(item.updatedAt)}
+            </small>
+          </span>
+        </button>
+      </li>
+    );
+    const scopes = (['selection', 'unorganized', 'full'] as const).filter(
+      (value) => value !== 'selection' || selection.length > 0,
+    );
+    if (error) lastError.current = error;
+
     return (
       <section className="org-ext" data-testid="organizer-ext-view">
         <style>{css}</style>
-        <header className="org-head">
-          <h2>{t('title')}</h2>
-          <Info text={t('help')} label={t('title')} />
-        </header>
         <div className="org-layout">
           <aside className="org-side">
-            <fieldset className="org-field">
-              <legend>{t('scope')}</legend>
-              <div className="org-segments" role="radiogroup" aria-label={t('scope')}>
-                {(['selection', 'unorganized', 'full'] as const).map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={mode === value}
-                    disabled={value === 'selection' && selection.length === 0}
-                    className={mode === value ? 'is-on' : undefined}
-                    onClick={() => setMode(value)}
-                  >
-                    {value === 'selection'
-                      ? t('scope.selection', { count: selection.length })
-                      : t(`scope.${value}`)}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            {mode !== 'selection' && workspaces.length > 1 ? (
-              <fieldset className="org-field">
-                <legend>{t('workspaces')}</legend>
-                <label className="org-check">
-                  <input
-                    type="checkbox"
-                    checked={scopeWorkspaces.length === 0}
-                    onChange={() => setScopeWorkspaces([])}
+            <div className="org-card">
+              <header className="org-card-head">
+                <h2>{t('setup.title')}</h2>
+                <Info text={t('help')} label={t('title')} />
+              </header>
+              <div className="org-card-body">
+                <fieldset className="org-field">
+                  <legend>{t('scope')}</legend>
+                  <div className="org-segments" role="radiogroup" aria-label={t('scope')}>
+                    {scopes.map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={mode === value}
+                        onClick={() => setMode(value)}
+                      >
+                        {value === 'selection'
+                          ? t('scope.selection', { count: selection.length })
+                          : t(`scope.${value}`)}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                <Reveal open={mode !== 'selection' && workspaces.length > 1}>
+                  <fieldset className="org-field">
+                    <legend>{t('workspaces')}</legend>
+                    <label className="org-check">
+                      <input
+                        type="checkbox"
+                        checked={scopeWorkspaces.length === 0}
+                        onChange={() => setScopeWorkspaces([])}
+                      />
+                      {t('workspaces.all')}
+                    </label>
+                    {workspaces.map((space) => (
+                      <label key={space.id} className="org-check">
+                        <input
+                          type="checkbox"
+                          checked={scopeWorkspaces.includes(space.id)}
+                          onChange={(event) =>
+                            setScopeWorkspaces((current) =>
+                              event.currentTarget.checked
+                                ? [...current, space.id]
+                                : current.filter((id) => id !== space.id),
+                            )
+                          }
+                        />
+                        {space.name}
+                      </label>
+                    ))}
+                  </fieldset>
+                </Reveal>
+                <label className="org-field">
+                  <span className="org-label">{t('guidance')}</span>
+                  <textarea
+                    value={guidance}
+                    maxLength={500}
+                    rows={2}
+                    placeholder={t('guidance.placeholder')}
+                    onChange={(event) => setGuidance(event.currentTarget.value)}
                   />
-                  {t('workspaces.all')}
                 </label>
-                {workspaces.map((space) => (
-                  <label key={space.id} className="org-check">
-                    <input
-                      type="checkbox"
-                      checked={scopeWorkspaces.includes(space.id)}
-                      onChange={(event) =>
-                        setScopeWorkspaces((current) =>
-                          event.currentTarget.checked
-                            ? [...current, space.id]
-                            : current.filter((id) => id !== space.id),
-                        )
-                      }
-                    />
-                    {space.name}
-                  </label>
-                ))}
-              </fieldset>
-            ) : null}
-            <label className="org-field">
-              <span className="org-label">{t('guidance')}</span>
-              <textarea
-                value={guidance}
-                maxLength={500}
-                rows={2}
-                placeholder={t('guidance.placeholder')}
-                onChange={(event) => setGuidance(event.currentTarget.value)}
-              />
-            </label>
-            <LocalTaggerPanel active={active} look={look} onLook={setLook} onReady={setLookReady} />
-            <div className="org-row org-suggest">
-              <Button type="button" disabled={busy || plan?.status === 'analyzing'} onClick={() => void suggest()}>
-                {t('suggest')}
-              </Button>
-              <Info
-                text={look && lookReady ? t('suggest.hintLook') : t('suggest.hint')}
-                label={t('suggest.about')}
-              />
+                <LocalTaggerPanel active={active} look={look} onLook={setLook} onReady={setLookReady} />
+              </div>
+              <footer className="org-card-foot">
+                <Button
+                  type="button"
+                  className="org-suggest"
+                  disabled={busy || plan?.status === 'analyzing'}
+                  data-tooltip={look && lookReady ? t('suggest.hintLook') : t('suggest.hint')}
+                  onClick={() => void suggest()}
+                >
+                  <icons.sparkles size={16} />
+                  {t('suggest')}
+                </Button>
+              </footer>
             </div>
-            <h3 className="org-label">{t('plans')}</h3>
-            {plans.length === 0 ? <p className="org-hint">{t('plans.empty')}</p> : null}
-            <ul className="org-plans">
-              {(allPlans ? plans : plans.slice(0, SHOWN_PLANS)).map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    className={plan?.id === item.id ? 'is-on' : undefined}
-                    onClick={() => showPlan(item)}
-                  >
-                    <StatusDot status={item.status} />
-                    <span>
-                      <strong>
-                        {item.source === 'agent'
-                          ? (item.agentLabel ?? t('plan.agentSource'))
-                          : item.engine === 'agent'
-                            ? t('plan.agentSource')
-                            : item.engine === 'local'
-                              ? t('plan.localSource')
-                              : t('plan.suggestSource')}
-                      </strong>
-                      <small>
-                        {t(`status.${item.status}`)} · {t('plan.meta', { images: item.totalImages })} ·{' '}
-                        {ago(item.updatedAt)}
-                      </small>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {plans.length > SHOWN_PLANS ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="org-more"
-                onClick={() => setAllPlans((current) => !current)}
-              >
-                {allPlans ? t('group.showLess') : t('group.showAll', { count: plans.length })}
-              </Button>
+            {plans.length ? (
+              <div className="org-card">
+                <header className="org-card-head">
+                  <h2>{t('plans')}</h2>
+                  <span className="org-count">{plans.length}</span>
+                </header>
+                <ul className="org-plans">{plans.slice(0, SHOWN_PLANS).map(planRow)}</ul>
+                {plans.length > SHOWN_PLANS ? (
+                  <>
+                    <Reveal open={allPlans}>
+                      <ul className="org-plans">{plans.slice(SHOWN_PLANS).map(planRow)}</ul>
+                    </Reveal>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="org-more"
+                      aria-expanded={allPlans}
+                      onClick={() => setAllPlans((current) => !current)}
+                    >
+                      {allPlans ? t('group.showLess') : t('group.showAll', { count: plans.length })}
+                    </Button>
+                  </>
+                ) : null}
+              </div>
             ) : null}
           </aside>
 
-          <div className="org-main" ref={mainRef}>
-            {error ? (
+          <div className="org-card org-main" ref={mainRef}>
+            <Reveal open={Boolean(error)}>
               <p className="org-alert" role="alert">
-                {error}
+                <icons.alert size={16} />
+                <span>{lastError.current}</span>
               </p>
+            </Reveal>
+            {busy && !plan ? (
+              <div className="org-placeholder">
+                <Loader />
+              </div>
             ) : null}
-            {busy && !plan ? <Loader /> : null}
-            {!plan && !busy ? <p className="org-empty">{t('empty')}</p> : null}
+            {!plan && !busy ? (
+              <div className="org-placeholder">
+                <span className="org-placeholder-icon">
+                  <icons.tags size={22} />
+                </span>
+                <p>{t('empty')}</p>
+              </div>
+            ) : null}
             {plan ? (
-              <>
-                <div className="org-plan-head">
+              <div className="org-plan" key={plan.id}>
+                <header className="org-card-head org-plan-head">
                   <StatusDot status={plan.status} />
-                  <strong aria-live="polite">{t(`status.${plan.status}`)}</strong>
+                  <h2 aria-live="polite">{t(`status.${plan.status}`)}</h2>
                   {plan.modelLabel ? <span>{plan.modelLabel}</span> : null}
-                  <span>{t('plan.meta', { images: plan.totalImages })}</span>
+                  <span>{counted('images', plan.totalImages)}</span>
                   {plan.unchangedIds.length ? (
                     <span>{t('summary.unchanged', { count: plan.unchangedIds.length })}</span>
                   ) : null}
@@ -577,73 +629,77 @@ export default defineUi((host) => {
                     <span>{t('summary.skipped', { count: plan.skippedImageIds.length })}</span>
                   ) : null}
                   {groups.length ? <Info text={t('image.legend')} label={t('image.legendLabel')} /> : null}
-                </div>
+                </header>
                 {plan.truncated ? <p className="org-hint">{t('summary.truncated', { count: plan.totalImages })}</p> : null}
-                {plan.status === 'analyzing' ? (
+                <Reveal open={plan.status === 'analyzing'}>
                   <Progress plan={plan} cancelling={cancelling} onCancel={() => void cancel(plan.id)} />
-                ) : null}
+                </Reveal>
                 {groups.length === 0 && plan.status !== 'analyzing' ? (
-                  <p className="org-empty">{plan.status === 'cancelled' ? t('footer.cancelled') : t('noGroups')}</p>
+                  <p className="org-placeholder">{plan.status === 'cancelled' ? t('footer.cancelled') : t('noGroups')}</p>
                 ) : null}
-                <ol className="org-groups">
-                  {groups.map((group) => (
-                    <GroupCard
-                      key={group.id}
-                      group={group}
-                      editable={editable && !busy}
-                      excluded={excluded}
-                      images={images}
-                      expanded={expanded.has(group.id)}
-                      workspaceLabel={workspaces.length > 1 ? workspaceName(group.workspaceId) : null}
-                      newTags={newTags}
-                      onChange={(change) => updateGroup(group.id, change)}
-                      onToggleImage={toggleImage}
-                      onExpand={() =>
-                        setExpanded((current) => {
-                          const next = new Set(current);
-                          if (next.has(group.id)) next.delete(group.id);
-                          else next.add(group.id);
-                          return next;
-                        })
-                      }
-                    />
-                  ))}
-                </ol>
+                {groups.length ? (
+                  <ol className="org-groups">
+                    {groups.map((group) => (
+                      <GroupCard
+                        key={group.id}
+                        group={group}
+                        editable={editable && !busy}
+                        excluded={excluded}
+                        images={images}
+                        expanded={expanded.has(group.id)}
+                        workspaceLabel={workspaces.length > 1 ? workspaceName(group.workspaceId) : null}
+                        newTags={newTags}
+                        onChange={(change) => updateGroup(group.id, change)}
+                        onToggleImage={toggleImage}
+                        onExpand={() =>
+                          setExpanded((current) => {
+                            const next = new Set(current);
+                            if (next.has(group.id)) next.delete(group.id);
+                            else next.add(group.id);
+                            return next;
+                          })
+                        }
+                      />
+                    ))}
+                  </ol>
+                ) : null}
                 {plan.status === 'analyzing' || (plan.status === 'cancelled' && groups.length === 0) ? null : (
-                <footer className="org-footer">
-                  <span>{footerText(plan, totals)}</span>
-                  <div className="org-row">
-                    {busy ? <Loader /> : null}
-                    {plan.operationIds.length > 0 &&
-                    (plan.status === 'applied' || plan.status === 'failed' || plan.status === 'partially_undone') ? (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        disabled={busy}
-                        data-tooltip={t('undo.info')}
-                        onClick={() => void undo(plan.id)}
-                      >
-                        {t('undo')}
-                      </Button>
-                    ) : null}
-                    {plan.status === 'failed' && (plan.appliedBatches?.length ?? 0) > 0 ? (
-                      <Button type="button" disabled={busy} onClick={() => void apply(plan.id, true)}>
-                        {t('retry')}
-                      </Button>
-                    ) : null}
-                    {editable ? (
-                      <Button
-                        type="button"
-                        disabled={busy || totals.images === 0}
-                        onClick={() => void apply(plan.id, false)}
-                      >
-                        {t('apply', { count: totals.images })}
-                      </Button>
-                    ) : null}
-                  </div>
-                </footer>
+                  <footer className="org-footer">
+                    <span>{footerText(plan, totals)}</span>
+                    <div className="org-actions">
+                      {busy ? <Loader /> : null}
+                      {plan.operationIds.length > 0 &&
+                      (plan.status === 'applied' || plan.status === 'failed' || plan.status === 'partially_undone') ? (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          disabled={busy}
+                          data-tooltip={t('undo.info')}
+                          onClick={() => void undo(plan.id)}
+                        >
+                          <icons.refresh size={16} />
+                          {t('undo')}
+                        </Button>
+                      ) : null}
+                      {plan.status === 'failed' && (plan.appliedBatches?.length ?? 0) > 0 ? (
+                        <Button type="button" disabled={busy} onClick={() => void apply(plan.id, true)}>
+                          {t('retry')}
+                        </Button>
+                      ) : null}
+                      {editable ? (
+                        <Button
+                          type="button"
+                          disabled={busy || totals.images === 0}
+                          onClick={() => void apply(plan.id, false)}
+                        >
+                          <icons.check size={16} />
+                          {t('apply', { images: counted('images', totals.images) })}
+                        </Button>
+                      ) : null}
+                    </div>
+                  </footer>
                 )}
-              </>
+              </div>
             ) : null}
           </div>
         </div>
@@ -682,12 +738,17 @@ export default defineUi((host) => {
             {t('cancel')}
           </Button>
         </div>
-        <progress
+        <div
           className="org-bar"
-          max={progress.total || 1}
-          value={starting ? undefined : progress.done}
+          data-starting={starting}
+          role="progressbar"
           aria-label={t('progress.looking')}
-        />
+          aria-valuemin={0}
+          aria-valuemax={progress.total || 1}
+          aria-valuenow={starting ? undefined : progress.done}
+        >
+          <span style={{ width: starting ? undefined : `${(100 * progress.done) / (progress.total || 1)}%` }} />
+        </div>
       </div>
     );
   }
@@ -717,7 +778,6 @@ export default defineUi((host) => {
   }) {
     const [draftTag, setDraftTag] = useState('');
     const [tagError, setTagError] = useState(false);
-    const shown = expanded ? group.imageIds : group.imageIds.slice(0, SHOWN_IMAGES);
     const kept = group.imageIds.filter((id) => !excluded.has(id)).length;
     const addTag = () => {
       try {
@@ -729,8 +789,48 @@ export default defineUi((host) => {
         setTagError(true);
       }
     };
+    const imageRow = (id: string) => {
+            const row = images.get(id);
+            const out = excluded.has(id);
+            const own = group.imageTags?.[id] ?? [];
+            return (
+              <li key={id} data-out={out}>
+                <button
+                  type="button"
+                  className="org-thumb"
+                  disabled={!editable || !group.included}
+                  aria-pressed={!out}
+                  aria-label={out ? t('group.includeImage') : t('group.excludeImage')}
+                  data-tooltip={out ? t('group.includeImage') : t('group.excludeImage')}
+                  onClick={() => onToggleImage(id)}
+                >
+                  {row?.thumbnailUrl ? <img src={host.library.thumbnail(row.thumbnailUrl, 96)} alt="" /> : null}
+                </button>
+                <div className="org-image-text">
+                  {out ? (
+                    <em>{t('image.excluded')}</em>
+                  ) : own.length ? (
+                    <span className="org-image-tags">
+                      {own.map((tag) => (
+                        <span
+                          key={tag}
+                          className={newTags.has(tag) ? 'org-mini is-new' : 'org-mini'}
+                          data-tooltip={newTags.has(tag) ? t('tag.new') : undefined}
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </span>
+                  ) : group.tags.length ? null : (
+                    <em>{t('image.noTags')}</em>
+                  )}
+                  {row?.prompt ? <small>{row.prompt}</small> : null}
+                </div>
+              </li>
+            );
+    };
     return (
-      <li className={`org-group${group.included ? '' : ' is-off'}`}>
+      <li className="org-group" data-off={!group.included}>
         <div className="org-group-head">
           <label className="org-check">
             <input
@@ -750,7 +850,7 @@ export default defineUi((host) => {
             placeholder={t('group.collectionPlaceholder')}
             onChange={(event) => onChange({ collection: event.currentTarget.value })}
           />
-          <span className="org-count">{t('group.images', { count: kept })}</span>
+          <span className="org-count">{counted('images', kept)}</span>
           {workspaceLabel ? <span className="org-count">{workspaceLabel}</span> : null}
         </div>
         {group.reason ? <p className="org-hint">{group.reason}</p> : null}
@@ -795,50 +895,14 @@ export default defineUi((host) => {
           ) : null}
           {tagError ? <span className="org-alert-inline">{t('error.invalidTag')}</span> : null}
         </div>
-        <ul className="org-images">
-          {shown.map((id) => {
-            const row = images.get(id);
-            const out = excluded.has(id);
-            const own = group.imageTags?.[id] ?? [];
-            return (
-              <li key={id} className={out ? 'is-out' : undefined}>
-                <button
-                  type="button"
-                  className="org-thumb"
-                  disabled={!editable || !group.included}
-                  aria-pressed={!out}
-                  aria-label={out ? t('group.includeImage') : t('group.excludeImage')}
-                  data-tooltip={out ? t('group.includeImage') : t('group.excludeImage')}
-                  onClick={() => onToggleImage(id)}
-                >
-                  {row?.thumbnailUrl ? <img src={host.library.thumbnail(row.thumbnailUrl, 96)} alt="" /> : null}
-                </button>
-                <div className="org-image-text">
-                  {out ? (
-                    <em>{t('image.excluded')}</em>
-                  ) : own.length ? (
-                    <span className="org-image-tags">
-                      {own.map((tag) => (
-                        <span
-                          key={tag}
-                          className={newTags.has(tag) ? 'org-mini is-new' : 'org-mini'}
-                          data-tooltip={newTags.has(tag) ? t('tag.new') : undefined}
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </span>
-                  ) : group.tags.length ? null : (
-                    <em>{t('image.noTags')}</em>
-                  )}
-                  {row?.prompt ? <small>{row.prompt}</small> : null}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <ul className="org-images">{group.imageIds.slice(0, SHOWN_IMAGES).map(imageRow)}</ul>
         {group.imageIds.length > SHOWN_IMAGES ? (
-          <Button type="button" variant="ghost" size="sm" onClick={onExpand}>
+          <Reveal open={expanded}>
+            <ul className="org-images">{group.imageIds.slice(SHOWN_IMAGES).map(imageRow)}</ul>
+          </Reveal>
+        ) : null}
+        {group.imageIds.length > SHOWN_IMAGES ? (
+          <Button type="button" variant="ghost" size="sm" className="org-more" aria-expanded={expanded} onClick={onExpand}>
             {expanded ? t('group.showLess') : t('group.showAll', { count: group.imageIds.length })}
           </Button>
         ) : null}
@@ -865,7 +929,11 @@ export default defineUi((host) => {
     if (plan.status === 'undone') return t('footer.undone');
     if (plan.status === 'partially_undone')
       return t('footer.partiallyUndone', { count: plan.undoMissingOperationIds?.length ?? 0 });
-    return t('footer.ready', totals);
+    return t('footer.ready', {
+      images: counted('images', totals.images),
+      collections: counted('collections', totals.collections),
+      tags: counted('tags', totals.tags),
+    });
   }
 
   return { views: { main: Main } };
