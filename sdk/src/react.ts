@@ -1,7 +1,7 @@
 // React typings for the UI side. Studio's contract carries no React types, so these helpers give
 // the host primitives their JSX props. React itself is never bundled: Studio supplies its copy.
-import type { ButtonHTMLAttributes, FC, InputHTMLAttributes } from 'react';
-import type { ExtensionUiHost } from '#studio-extension-api';
+import type { ButtonHTMLAttributes, FC, InputHTMLAttributes, ReactNode } from 'react';
+import type { ExtensionControlDropdownProps, ExtensionUiHost } from '#studio-extension-api';
 
 export interface ExtensionButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'default' | 'secondary' | 'ghost' | 'destructive';
@@ -12,10 +12,25 @@ export interface ExtensionUiComponents {
   Button: FC<ExtensionButtonProps>;
   Input: FC<InputHTMLAttributes<HTMLInputElement>>;
   Loader: FC<{ label?: string }>;
+  /** API 1.3.1. */
+  ControlDropdown: FC<ExtensionControlDropdownProps>;
   icons: Record<keyof ExtensionUiHost['icons'], FC<{ size?: number }>>;
+}
+
+/** API 1.3.1: Create's places a workflow view draws in. */
+export interface ExtensionCreateComponents {
+  /** `children` go in the canvas, `controls` in Create's parameter dock. */
+  Layout: FC<{ controls?: ReactNode; children?: ReactNode }>;
+  /** Create's results for the current workspace. */
+  Results: FC;
 }
 
 /** Studio's primitives with React prop types. */
 export function uiComponents(host: ExtensionUiHost): ExtensionUiComponents {
   return { ...host.ui, icons: host.icons } as unknown as ExtensionUiComponents;
+}
+
+/** Create's kit with React prop types (API 1.3.1). */
+export function createComponents(host: ExtensionUiHost): ExtensionCreateComponents {
+  return host.create as unknown as ExtensionCreateComponents;
 }

@@ -30,6 +30,7 @@ export function defineUi(definition: (host: ExtensionUiHost) => ExtensionUiParts
  * A Create workflow's definition (API 1.3.0), registered under `workflows[recipeId]` in
  * `defineServer`. `buildSpec` must be pure: no I/O, no clock, no randomness. It answers only the
  * workflow's part of the spec; Studio checks every field and picks the provider, model and output.
+ * From API 1.3.1 the UI bundle registers the same `buildSpec` next to its Create `View`.
  */
 export function defineWorkflow(definition: ExtensionWorkflowDefinition): ExtensionWorkflowDefinition {
   return definition;

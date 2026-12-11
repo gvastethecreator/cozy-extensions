@@ -54,6 +54,7 @@ async function typecheck() {
           '../extensions/*/server/**/*',
           '../extensions/*/ui/**/*',
           '../templates/*/server/**/*',
+          '../templates/*/ui/**/*',
           '../tools/**/*',
         ],
       }),
