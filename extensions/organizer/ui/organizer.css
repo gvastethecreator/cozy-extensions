@@ -4,18 +4,22 @@
   gap: var(--space-4, 16px);
   padding: var(--space-6, 24px);
   color: var(--wb-ink);
-  font-size: 13px;
+  font-size: var(--type-sm, 13px);
+}
+.org-head {
+  display: flex;
+  gap: 6px;
+  align-items: center;
 }
 .org-ext h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--type-lg, 18px);
   font-weight: 600;
 }
-.org-head p,
 .org-hint {
   margin: 0;
   color: var(--wb-muted);
-  font-size: 12px;
+  font-size: var(--type-xs, 12px);
 }
 .org-layout {
   display: grid;
@@ -45,7 +49,7 @@
   margin: 0 0 4px;
   padding: 0;
   color: var(--wb-muted);
-  font-size: 11px;
+  font-size: var(--type-xs, 11px);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -63,6 +67,7 @@
 }
 .org-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   min-height: 30px;
@@ -95,19 +100,6 @@
 .org-info:focus-visible {
   outline: 2px solid var(--wb-accent);
   outline-offset: 1px;
-}
-.org-tagger-dot {
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--wb-muted);
-}
-.org-tagger-dot.is-ready {
-  background: var(--wb-success, #3a9b5c);
-}
-.org-tagger-dot.is-missing {
-  background: var(--wb-warning, #c58a1b);
 }
 .org-error {
   color: var(--wb-danger);
@@ -189,15 +181,23 @@
   gap: 8px;
   align-items: center;
   width: 100%;
-  padding: 6px 8px;
+  padding: 5px 8px;
+  border-color: transparent;
   text-align: left;
+}
+.org-plans button:hover {
+  background: var(--wb-well);
 }
 .org-plans span {
   display: grid;
   min-width: 0;
 }
 .org-plans small {
+  overflow: hidden;
   color: var(--wb-muted);
+  font-size: var(--type-xs, 12px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .org-dot {
   flex: none;
@@ -223,7 +223,6 @@
   min-width: 0;
 }
 .org-alert,
-.org-notice,
 .org-empty {
   margin: 0;
   padding: 10px 12px;
@@ -239,6 +238,8 @@
   font-size: 12px;
 }
 .org-empty {
+  border-style: dashed;
+  background: none;
   color: var(--wb-muted);
 }
 .org-plan-head {
@@ -277,10 +278,25 @@
   flex: 1;
   min-width: 0;
 }
+/* The collection name reads as the group's title and edits in place, like a rename in Studio. */
+.org-ext .org-collection,
+.org-ext .org-collection input {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--type-ui, 15px);
+  font-weight: 600;
+}
+.org-ext .org-collection:hover:not(:disabled),
+.org-ext .org-collection:focus,
+.org-ext .org-collection:focus-within {
+  border-color: var(--wb-line);
+  background: var(--wb-panel);
+}
 .org-count {
   flex: none;
   color: var(--wb-muted);
-  font-size: 12px;
+  font-size: var(--type-xs, 12px);
 }
 .org-tags {
   display: flex;
@@ -328,13 +344,17 @@
   align-items: center;
   min-width: 0;
 }
-.org-images li.is-out .org-thumb {
-  opacity: 0.35;
+.org-images li.is-out .org-thumb img {
+  opacity: 0.3;
+}
+.org-images li.is-out .org-image-text {
+  color: var(--wb-muted);
 }
 .org-thumb {
+  position: relative;
   flex: none;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--wb-line);
@@ -342,8 +362,37 @@
   background: var(--wb-line);
   cursor: pointer;
 }
-.org-thumb:disabled {
+/* A plan that was applied or undone stays readable: only the controls stop working. */
+.org-ext .org-images button.org-thumb:disabled {
+  opacity: 1;
   cursor: default;
+}
+.org-ext .org-collection:disabled,
+.org-ext .org-collection input:disabled {
+  opacity: 1;
+  color: var(--wb-ink);
+  -webkit-text-fill-color: var(--wb-ink);
+  cursor: default;
+}
+.org-more {
+  justify-self: start;
+}
+/* Clicking a thumbnail leaves the image out, or brings it back: the mark shows which. */
+.org-thumb:not(:disabled):hover::after,
+.org-thumb:not(:disabled):focus-visible::after,
+.org-images li.is-out .org-thumb::after {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--wb-panel) 55%, transparent);
+  color: var(--wb-ink);
+  font-size: 18px;
+  font-weight: 600;
+  content: '\2212';
+}
+.org-images li.is-out .org-thumb::after {
+  content: '+';
 }
 .org-thumb img {
   display: block;
@@ -353,8 +402,21 @@
 }
 .org-image-text {
   display: grid;
+  gap: 3px;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--type-xs, 12px);
+}
+.org-image-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.org-mini {
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--wb-panel);
+  line-height: 18px;
 }
 .org-image-text small {
   overflow: hidden;
@@ -377,17 +439,50 @@
   border-top: 1px solid var(--wb-line);
   background: var(--wb-panel);
 }
-.org-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2, 8px);
-  align-items: center;
-}
 .org-switch {
   cursor: pointer;
 }
-.org-switch input {
-  accent-color: var(--wb-accent, currentColor);
+.org-switch input[role='switch'] {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 18px;
+  margin: 0 0 0 auto;
+  border: 1px solid var(--wb-line);
+  border-radius: 999px;
+  appearance: none;
+  background: var(--wb-well);
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.org-switch input[role='switch']::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--wb-muted);
+  content: '';
+  transition: transform 150ms ease;
+}
+.org-switch input[role='switch']:checked {
+  border-color: var(--wb-accent, currentColor);
+  background: var(--wb-accent, currentColor);
+}
+.org-switch input[role='switch']:checked::after {
+  background: #fff;
+  transform: translateX(12px);
+}
+.org-switch input[role='switch']:focus-visible {
+  outline: 2px solid var(--wb-accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .org-switch input[role='switch'],
+  .org-switch input[role='switch']::after {
+    transition: none;
+  }
 }
 .org-suggest {
   gap: 4px;
@@ -421,11 +516,9 @@
   border-radius: 2px;
   background: var(--wb-accent, currentColor);
 }
-.org-chip.is-new {
+/* A tag the workspace does not use yet: dashed accent edge, explained in its tooltip. */
+.org-chip.is-new,
+.org-mini.is-new {
   border-style: dashed;
   border-color: var(--wb-accent, currentColor);
-}
-.org-image-text b.is-new {
-  text-decoration: underline dashed var(--wb-accent, currentColor);
-  text-underline-offset: 3px;
 }

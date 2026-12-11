@@ -1,19 +1,25 @@
 // Look at the images: the local model (Studio's llama-server, through ctx.runtime) reads a small
 // copy of each image and picks tags and a collection from the workspace's own lists. The answer is
-// a JSON schema whose lists are enums, then the code cleans it: known spellings, no duplicates, no
-// tag the image already has, and at most `newTagLimit` tags the workspace does not use yet.
+// a JSON schema whose lists are enums, plus a few words for what it sees. Then the code cleans it:
+// a seen word the workspace already uses becomes that tag, no duplicates, no tag the image already
+// has, at most `newTagLimit` tags the workspace does not use yet and at most 8 tags in all.
 import type { ExtensionServerContext } from '@cozy-extensions/sdk';
 import { slugTag, tagKey } from '../shared/tags';
 import type { PlanStore } from './store';
 
 /** Long side of the copy the model reads; Qwen3-VL turns it into about 600 image tokens. */
 const IMAGE_EDGE = 768;
-const MAX_TAGS = 5;
+/** Words the model names for what it sees, main subject first. */
+const SEEN_WORDS = 6;
+/** Allowed tags the model may pick from the workspace's list. */
+const MAX_PICKED = 3;
+/** Tags one image can get from one plan, seen words and picked tags together. */
+const MAX_TAGS = 8;
 const MAX_VOCABULARY = 200;
 const MAX_COLLECTIONS = 60;
 const PROMPT_HINT = 300;
 /** Bumped when the question changes, so cached answers from an older question are not reused. */
-const QUESTION_VERSION = 4;
+const QUESTION_VERSION = 7;
 const WARM_UP_TIMEOUT = 240_000;
 const IMAGE_TIMEOUT = 120_000;
 /** Consecutive failed images that end the run instead of falling back image by image. */
@@ -64,37 +70,40 @@ export function visionVocabulary(
   };
 }
 
-export function visionSchema(vocabulary: VisionVocabulary, newTagLimit: number) {
+export function visionSchema(vocabulary: VisionVocabulary) {
   return {
     type: 'object',
-    // Name, describe, then classify: the model writes the keys in this order.
+    // Name, then pick, then classify: the model writes the keys in this order.
     properties: {
-      ...(newTagLimit > 0
-        ? {
-            newTags: {
-              type: 'array',
-              items: { type: 'string', pattern: '^[a-z][a-z0-9-]{2,23}$' },
-              // Always one: a model left free writes [] here even for a sword or a cat.
-              minItems: 1,
-              maxItems: newTagLimit,
-            },
-          }
-        : {}),
-      tags: { type: 'array', items: { enum: vocabulary.tags }, minItems: 1, maxItems: MAX_TAGS },
+      seen: {
+        type: 'array',
+        items: { type: 'string', pattern: '^[a-z][a-z0-9-]{2,23}$' },
+        // At least two: a model left free names only the subject, or nothing at all.
+        minItems: 2,
+        maxItems: SEEN_WORDS,
+      },
+      tags: { type: 'array', items: { enum: vocabulary.tags }, maxItems: MAX_PICKED },
       collection: { enum: vocabulary.collections },
     },
-    required: [...(newTagLimit > 0 ? ['newTags'] : []), 'tags', 'collection'],
+    required: ['seen', 'tags', 'collection'],
     additionalProperties: false,
   };
 }
 
-function question(image: VisionImage, vocabulary: VisionVocabulary, newTagLimit: number, guidance: string | null) {
+/** Words that name no content: never a tag, whatever the model says. */
+const EMPTY_WORDS = new Set(['background', 'foreground', 'image', 'picture', 'photo', 'scene', 'object', 'thing']);
+
+/** An imported image's "prompt" is its file name, which says nothing about what it shows. */
+const FILE_NAME = /^[^\s/\\]+\.(?:png|jpe?g|webp|gif|bmp|tiff?|avif|heic)$/i;
+
+function question(image: VisionImage, vocabulary: VisionVocabulary, guidance: string | null) {
+  const prompt = image.prompt?.trim() ?? '';
   const lines = [
-    newTagLimit > 0
-      ? `First, in newTags, name the main subject in 1 to ${newTagLimit} short words (lowercase, hyphens), such as lighthouse, dragon or teapot.`
+    `First, in seen, name 2 to ${SEEN_WORDS} things someone would search for to find this image: the main subject first, then other things in it, the place or setting, and the time of day or weather when they show. Not parts of the subject. Use short lowercase words with hyphens, such as lighthouse, dragon, teapot, harbor or snow.`,
+    `Then, in tags, pick up to ${MAX_PICKED} allowed tags that are clearly true for this image; leave out any that only might fit. Last, the collection this image fits best.`,
+    prompt && !FILE_NAME.test(prompt)
+      ? `The image was made from this prompt: "${prompt.slice(0, PROMPT_HINT)}"`
       : null,
-    `Then pick 1 to ${MAX_TAGS} allowed tags that describe what is visible, and the collection this image fits best.`,
-    image.prompt?.trim() ? `The image was made from this prompt: "${image.prompt.trim().slice(0, PROMPT_HINT)}"` : null,
     guidance ? `The user's note: ${guidance}` : null,
     `Allowed tags: ${vocabulary.tags.join(', ')}.`,
     `Collections: ${vocabulary.collections.join('; ')}.`,
@@ -103,12 +112,13 @@ function question(image: VisionImage, vocabulary: VisionVocabulary, newTagLimit:
 }
 
 const SYSTEM =
-  'You tag images for a personal image library. Pick only tags that describe what is visible in the image.';
+  'You tag images for a personal image library. Name only what is visible in the image.';
 
 /**
- * The model's answer, cleaned: allowed tags in the workspace's spelling, no duplicates, none the
- * image already has, at most 5; new tags only when the workspace has no tag with that meaning,
- * at most `newTagLimit`; the collection only when it is one of the allowed ones.
+ * The model's answer, cleaned. Seen words come first, main subject first: one the workspace already
+ * uses becomes its tag in the workspace's spelling; any other is a new tag, at most `newTagLimit`.
+ * Picked tags follow. No duplicates, none the image already has, at most 8 in all, and the
+ * collection only when it is one of the allowed ones.
  */
 export function cleanAnswer(
   raw: unknown,
@@ -129,18 +139,19 @@ export function cleanAnswer(
     taken.add(key);
     list.push(tag);
   };
-  for (const raw of strings(body.tags)) {
-    const tag = known.get(tagKey(raw));
-    if (tag) take(tag, tags, MAX_TAGS);
-  }
   const newTags: string[] = [];
-  for (const raw of strings(body.newTags)) {
+  const room = () => MAX_TAGS - tags.length - newTags.length;
+  for (const raw of strings(body.seen).slice(0, SEEN_WORDS)) {
     const tag = slugTag(raw);
-    if (!tag) continue;
+    if (!tag || EMPTY_WORDS.has(tag) || room() <= 0) continue;
     const existing = known.get(tagKey(tag));
-    // A "new" tag the workspace already has is an allowed tag in another spelling.
+    // A seen word the workspace already uses is that tag, whatever the spelling.
     if (existing) take(existing, tags, MAX_TAGS);
     else take(tag, newTags, newTagLimit);
+  }
+  for (const raw of strings(body.tags).slice(0, MAX_PICKED)) {
+    const tag = known.get(tagKey(raw));
+    if (tag && room() > 0) take(tag, tags, MAX_TAGS);
   }
   const collection =
     typeof body.collection === 'string' && vocabulary.collections.includes(body.collection)
@@ -149,9 +160,12 @@ export function cleanAnswer(
   return { tags, newTags, collection };
 }
 
-/** A 32 × 32 grey BMP: the first image request compiles the engine's shaders, so it goes first. */
+/**
+ * A grey BMP as large as the copies: the first image of a size compiles the engine's shaders, which
+ * can take a minute, so that wait belongs to "Starting the model" and not to the first image.
+ */
 function warmUpImage() {
-  const size = 32;
+  const size = IMAGE_EDGE;
   const row = size * 3;
   const pixels = row * size;
   const bytes = new Uint8Array(54 + pixels);
@@ -205,7 +219,8 @@ export async function lookAtImages(input: LookInput): Promise<{
         v: QUESTION_VERSION,
         model: chosen.id,
         image: image.id,
-        q: question(image, vocabulary, newTagLimit, guidance),
+        q: question(image, vocabulary, guidance),
+        limit: newTagLimit,
         tags: image.tags,
       }),
     );
@@ -270,9 +285,9 @@ export async function lookAtImages(input: LookInput): Promise<{
             type: 'image_url',
             image_url: { url: `data:${copy.mimeType};base64,${Buffer.from(copy.bytes).toString('base64')}` },
           },
-          { type: 'text', text: question(image, vocabulary, newTagLimit, guidance) },
+          { type: 'text', text: question(image, vocabulary, guidance) },
         ],
-        visionSchema(vocabulary, newTagLimit),
+        visionSchema(vocabulary),
         IMAGE_TIMEOUT,
         200,
       );
