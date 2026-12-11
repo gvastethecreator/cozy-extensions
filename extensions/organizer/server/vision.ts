@@ -4,7 +4,7 @@
 // a seen word the workspace already uses becomes that tag, no duplicates, no tag the image already
 // has, at most `newTagLimit` tags the workspace does not use yet and at most 8 tags in all.
 import type { ExtensionServerContext } from '@cozy-extensions/sdk';
-import { slugTag, tagKey } from '../shared/tags';
+import { singular, slugTag, tagKey } from '../shared/tags';
 import type { PlanStore } from './store';
 
 /** Long side of the copy the model reads; Qwen3-VL turns it into about 600 image tokens. */
@@ -19,7 +19,7 @@ const MAX_VOCABULARY = 200;
 const MAX_COLLECTIONS = 60;
 const PROMPT_HINT = 300;
 /** Bumped when the question changes, so cached answers from an older question are not reused. */
-const QUESTION_VERSION = 7;
+const QUESTION_VERSION = 9;
 const WARM_UP_TIMEOUT = 240_000;
 const IMAGE_TIMEOUT = 120_000;
 /** Consecutive failed images that end the run instead of falling back image by image. */
@@ -93,14 +93,34 @@ export function visionSchema(vocabulary: VisionVocabulary) {
 /** Words that name no content: never a tag, whatever the model says. */
 const EMPTY_WORDS = new Set(['background', 'foreground', 'image', 'picture', 'photo', 'scene', 'object', 'thing']);
 
+/** A color alone says little about an image. */
+const COLOR_WORDS = new Set(
+  'red orange yellow green blue purple violet pink brown black white gray grey gold golden silver teal cyan magenta beige colorful dark bright pale'.split(
+    ' ',
+  ),
+);
+/** Parts of a subject, which people do not search for. */
+const PART_WORDS = new Set(
+  'eye ear nose mouth face hair whisker head hand finger arm leg foot feet body handle blade hilt pommel crossguard grip lid cap cork stem rim'.split(
+    ' ',
+  ),
+);
+
+/** A color (green, dark-blue), a part (eyes, sword-handle, brown-hair) or filler (dark-background): never a seen tag. */
+function vagueWord(tag: string) {
+  const words = tag.split('-').map(singular);
+  const last = words.at(-1)!;
+  return words.every((word) => COLOR_WORDS.has(word)) || PART_WORDS.has(last) || EMPTY_WORDS.has(last);
+}
+
 /** An imported image's "prompt" is its file name, which says nothing about what it shows. */
 const FILE_NAME = /^[^\s/\\]+\.(?:png|jpe?g|webp|gif|bmp|tiff?|avif|heic)$/i;
 
 function question(image: VisionImage, vocabulary: VisionVocabulary, guidance: string | null) {
   const prompt = image.prompt?.trim() ?? '';
   const lines = [
-    `First, in seen, name 2 to ${SEEN_WORDS} things someone would search for to find this image: the main subject first, then other things in it, the place or setting, and the time of day or weather when they show. Not parts of the subject. Use short lowercase words with hyphens, such as lighthouse, dragon, teapot, harbor or snow.`,
-    `Then, in tags, pick up to ${MAX_PICKED} allowed tags that are clearly true for this image; leave out any that only might fit. Last, the collection this image fits best.`,
+    `First, in seen, name 2 to ${SEEN_WORDS} things someone would search for to find this image: the main subject first, then other things in it, the place or setting, and the time of day or weather when they show. Not colors, and not parts of the subject. Use short lowercase words with hyphens, such as lighthouse, dragon, teapot, harbor or snow.`,
+    `Then, in tags, pick up to ${MAX_PICKED} allowed tags that are clearly true for this image; leave out any that only might fit. A style tag such as pixel-art fits only when you can see the square pixels of that style. Last, the collection this image fits best.`,
     prompt && !FILE_NAME.test(prompt)
       ? `The image was made from this prompt: "${prompt.slice(0, PROMPT_HINT)}"`
       : null,
@@ -117,6 +137,7 @@ const SYSTEM =
 /**
  * The model's answer, cleaned. Seen words come first, main subject first: one the workspace already
  * uses becomes its tag in the workspace's spelling; any other is a new tag, at most `newTagLimit`.
+ * Filler words, colors and parts of the subject are dropped.
  * Picked tags follow. No duplicates, none the image already has, at most 8 in all, and the
  * collection only when it is one of the allowed ones.
  */
@@ -143,7 +164,7 @@ export function cleanAnswer(
   const room = () => MAX_TAGS - tags.length - newTags.length;
   for (const raw of strings(body.seen).slice(0, SEEN_WORDS)) {
     const tag = slugTag(raw);
-    if (!tag || EMPTY_WORDS.has(tag) || room() <= 0) continue;
+    if (!tag || EMPTY_WORDS.has(tag) || vagueWord(tag) || room() <= 0) continue;
     const existing = known.get(tagKey(tag));
     // A seen word the workspace already uses is that tag, whatever the spelling.
     if (existing) take(existing, tags, MAX_TAGS);
