@@ -1,6 +1,6 @@
 // Builds every extension (or the ones named on the command line) into dist/<id>/, the layout Studio
 // reads from an Extension Source: extension.json, server/ for Bun, ui/ as browser ESM, plus
-// schemas/, i18n/, runtime/ and assets/ when the extension has them.
+// schemas/, i18n/, runtime/, assets/, presets/ and models/ when the extension has them.
 //
 //   bun run build            all extensions
 //   bun run build hello      one extension, by folder name
@@ -17,7 +17,7 @@ export const UI_EXTERNALS = [
   'react-dom',
   'react-dom/client',
 ];
-const COPIED_FOLDERS = ['schemas', 'i18n', 'runtime', 'assets'];
+const COPIED_FOLDERS = ['schemas', 'i18n', 'runtime', 'assets', 'presets', 'models'];
 const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx'];
 const EXTENSIONS_DIR = path.join(REPO_ROOT, 'extensions');
 export const DIST_DIR = path.join(REPO_ROOT, 'dist');
@@ -103,6 +103,8 @@ export async function buildExtension(name: string) {
     manifest.code.ui?.entry,
     ...(manifest.code.tools ?? []).map((tool) => tool.input),
     manifest.code.runtime?.catalog,
+    ...(manifest.code.contributes?.providerPresets ?? []).map((preset) => preset.file),
+    manifest.code.contributes?.modelSets,
   ].filter((entry): entry is string => typeof entry === 'string');
   const missing = named.filter((entry) => !isSafePath(entry) || !existsSync(path.join(out, entry)));
   if (missing.length > 0) throw new Error(`${name}: the build is missing ${missing.join(', ')}`);

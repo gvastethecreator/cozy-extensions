@@ -11,6 +11,10 @@
         "typescript": "~7.0.2",
       },
     },
+    "extensions/comfyui": {
+      "name": "@cozy-extensions/comfyui",
+      "version": "1.0.0",
+    },
     "extensions/hello": {
       "name": "@cozy-extensions/hello",
       "version": "0.1.0",
@@ -20,7 +24,7 @@
     },
     "extensions/organizer": {
       "name": "@cozy-extensions/organizer",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@cozy-extensions/sdk": "workspace:*",
       },
@@ -31,6 +35,8 @@
     },
   },
   "packages": {
+    "@cozy-extensions/comfyui": ["@cozy-extensions/comfyui@workspace:extensions/comfyui"],
+
     "@cozy-extensions/hello": ["@cozy-extensions/hello@workspace:extensions/hello"],
 
     "@cozy-extensions/organizer": ["@cozy-extensions/organizer@workspace:extensions/organizer"],

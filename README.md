@@ -13,6 +13,8 @@ extensions/<name>/    one folder per extension
   server/index.ts     the server entry (optional)
   ui/index.tsx        the UI entry (optional)
   schemas/            JSON Schemas for tool arguments
+  presets/            ComfyUI provider presets (optional)
+  models/catalog.json pinned model files for those presets (optional)
 templates/workflow/   a starting point for a Create workflow extension (copy it to extensions/)
 tools/                build, pack and check
 dist/<id>/            build output, the folder layout Studio loads (not committed)
@@ -22,6 +24,8 @@ packs/                release archives and index.json (not committed)
 `extensions/hello` is a small sample: one route, one agent tool and one view.
 
 `extensions/organizer` is Cozy Organizer: it plans tags and collections for Library images, shows each plan for review, applies it through `ctx.catalog` and can undo every applied plan. It adds the `organizer_*` agent tools and a Library action.
+
+`extensions/comfyui` is ComfyUI Starters: six ComfyUI provider presets (SD 1.5 Quick, SD 1.5 Image to image, SDXL-Lightning, Z-Image Turbo, FLUX.2 klein 4B and its edit preset) with a pinned model catalog. It has no server and no UI; Studio reads its files and starts nothing.
 
 ## Studio checkout
 
@@ -53,6 +57,8 @@ bun run pack           # build, then write packs/<id>-<version>.zip and packs/in
 - **Tool errors.** Throw `new ToolError(code, message, status)` from the SDK to give the agent a lowercase error code and a 400, 404 or 409 status instead of a generic failure.
 - **Workflows.** A Create workflow (API 1.3.0) is declared in `code.contributes.workflows` with the `workflows.contribute` permission: its recipe id (`<extensionId>/<name>`), labels, tasks, a params JSON Schema, the reference limit and `mcp` (`generate` or `ui-only`). Studio lists and checks it without starting a process. For agents, the server registers `workflows: { [recipeId]: defineWorkflow({ buildSpec }) }`: `buildSpec` is pure and answers only the task, prompt, directives, quality texts and one role per reference; Studio refuses any other field and picks the provider, model and output. Start from `templates/workflow`.
 - **Create view.** From API 1.3.1 the UI registers `workflows: { [recipeId]: { View, buildSpec } }`, with the same `buildSpec` as the server from one shared file. The view gets `params`, `setParams`, `prompt`, `setPrompt`, the reference count, `isGenerating`, `generateBlock`, `generate()`, `workspaceId`, `providerId` and `language`, and draws with `createComponents(host)` (`Layout`, `Results`) and `uiComponents(host).ControlDropdown`; put each explanation in the dropdown's `tooltip`. From API 1.3.2 the picker lists every workflow of an enabled extension: `category` picks its group (`create`, `character`, `story`, `animation` or `game-assets`), `icon` one of Studio's icon keys (such as `image`, `user` or `movie`) and `card` a 4:3 image under `assets/`. Without a card the picker shows the icon. `requires` names the provider features the workflow needs (`multi_reference`, `precise_edit`, `exact_layout`, `perception_maps`) and `minInputImages`; Studio then offers it only on providers that have them.
+
+- **Provider presets.** From API 1.4.0 an extension with the `providers.presets` permission lists ComfyUI workflows in `code.contributes.providerPresets` (an id, a `presets/<id>.cozy-provider.json` file and en/es labels) and pins their model files in `code.contributes.modelSets` (`models/catalog.json`: name, ComfyUI models folder, Hugging Face URL, size, sha256, license and whether it allows commercial use). A preset file is a `.cozy-provider.json` without `id`, plus a `preset` block (id, version, task, profile, minimum VRAM, license) and `modelFiles`: for each loader input, its models folder and the accepted file names in order of preference. Studio offers each preset under Settings → Providers → From preset, checks the user's ComfyUI for the files and writes the listed name into the loader. An extension made only of presets needs no `server` or `ui`. `bun run check` runs Studio's preset and catalog parsers.
 
 ## Releases
 

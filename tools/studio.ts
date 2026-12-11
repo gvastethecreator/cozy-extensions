@@ -20,7 +20,7 @@ export function resolveStudioDir() {
   return { dir, api, isDefault: !configured };
 }
 
-/** Studio's manifest parser and API version, loaded from the same checkout. */
+/** Studio's manifest, runtime and provider preset parsers and API version, from one checkout. */
 export async function loadStudioContract() {
   const { dir } = resolveStudioDir();
   const manifest = (await import(
@@ -29,10 +29,15 @@ export async function loadStudioContract() {
   const runtime = (await import(
     path.join(dir, 'packages', 'shared', 'src', 'extensionApi', 'runtime.ts')
   )) as typeof import('#studio-extension-api');
+  const presets = (await import(
+    path.join(dir, 'packages', 'shared', 'src', 'extensionApi', 'providerPresets.ts')
+  )) as typeof import('#studio-extension-api');
   return {
     apiVersion: manifest.STUDIO_EXTENSION_API_VERSION,
     parseManifest: manifest.parseCodeExtensionManifest,
     parseRuntimeCatalog: runtime.parseRuntimeCatalog,
+    parseModelCatalog: presets.parseComfyModelCatalog,
+    parseProviderPreset: presets.parseProviderPresetFile,
     isSafePath: manifest.isSafeExtensionPath,
   };
 }

@@ -71,7 +71,9 @@ async function typecheck() {
 const problems: string[] = [];
 if (!(await typecheck())) problems.push('TypeScript reported errors');
 
-const { parseManifest, parseRuntimeCatalog } = await loadStudioContract();
+const { parseManifest, parseRuntimeCatalog, parseModelCatalog, parseProviderPreset } =
+  await loadStudioContract();
+const readJson = async (file: string): Promise<unknown> => JSON.parse(await readFile(file, 'utf8'));
 // Templates are checked like extensions, so a copied template starts valid.
 const templates = (await readdir(path.join(REPO_ROOT, 'templates'), { withFileTypes: true }))
   .filter((entry) => entry.isDirectory())
@@ -89,12 +91,28 @@ for (const folder of [
     continue;
   }
   const catalogPath = parsed.manifest.code?.runtime?.catalog;
-  if (!catalogPath) continue;
-  // The same check Studio runs before it offers a download: pinned URLs, sizes and SHA-256.
-  const catalog = parseRuntimeCatalog(
-    JSON.parse(await readFile(path.join(REPO_ROOT, folder, catalogPath), 'utf8')),
-  );
-  if (!catalog.ok) problems.push(`${folder}/${catalogPath}: ${catalog.issues.join('; ')}`);
+  if (catalogPath) {
+    // The same check Studio runs before it offers a download: pinned URLs, sizes and SHA-256.
+    const catalog = parseRuntimeCatalog(await readJson(path.join(REPO_ROOT, folder, catalogPath)));
+    if (!catalog.ok) problems.push(`${folder}/${catalogPath}: ${catalog.issues.join('; ')}`);
+  }
+  // Provider presets: the same checks Studio runs before it lists a preset in Settings.
+  const contributes = parsed.manifest.code?.contributes;
+  const modelSets = contributes?.modelSets;
+  let models = null;
+  if (modelSets) {
+    const read = parseModelCatalog(await readJson(path.join(REPO_ROOT, folder, modelSets)));
+    if (read.ok) models = read.catalog;
+    else problems.push(`${folder}/${modelSets}: ${read.issues.join('; ')}`);
+  }
+  for (const preset of contributes?.providerPresets ?? []) {
+    const read = parseProviderPreset(
+      await readJson(path.join(REPO_ROOT, folder, preset.file)),
+      preset.id,
+      models,
+    );
+    if (!read.ok) problems.push(`${folder}/${preset.file}: ${read.issues.join('; ')}`);
+  }
 }
 
 for (const file of await listTextFiles(REPO_ROOT)) {

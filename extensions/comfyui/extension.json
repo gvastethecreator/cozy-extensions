@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.comfyui",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "ComfyUI Starters",
+  "description": "Ready ComfyUI providers for six starter workflows, with pinned model files and their licenses.",
+  "code": {
+    "studioApi": "^1.4.0",
+    "permissions": [
+      "providers.presets"
+    ],
+    "contributes": {
+      "providerPresets": [
+        {
+          "id": "sd15-quick",
+          "file": "presets/sd15-quick.cozy-provider.json",
+          "labels": {
+            "en": {
+              "title": "SD 1.5 Quick",
+              "description": "The smallest real model: 512-pixel images in seconds, also on 4 GB cards."
+            },
+            "es": {
+              "title": "SD 1.5 rápido",
+              "description": "El modelo real más pequeño: imágenes de 512 píxeles en segundos, también con 4 GB."
+            }
+          }
+        },
+        {
+          "id": "sd15-img2img",
+          "file": "presets/sd15-img2img.cozy-provider.json",
+          "labels": {
+            "en": {
+              "title": "SD 1.5 Image to image",
+              "description": "Redraws your image at about 512 pixels. Describe the result, not a change."
+            },
+            "es": {
+              "title": "SD 1.5 imagen a imagen",
+              "description": "Redibuja tu imagen a unos 512 píxeles. Describe el resultado, no un cambio."
+            }
+          }
+        },
+        {
+          "id": "sdxl-lightning",
+          "file": "presets/sdxl-lightning.cozy-provider.json",
+          "labels": {
+            "en": {
+              "title": "SDXL-Lightning",
+              "description": "SDXL quality in 4 steps at 1024 pixels; works with SDXL LoRAs."
+            },
+            "es": {
+              "title": "SDXL-Lightning",
+              "description": "Calidad SDXL en 4 pasos a 1024 píxeles; sirve con LoRAs de SDXL."
+            }
+          }
+        },
+        {
+          "id": "z-image-turbo",
+          "file": "presets/z-image-turbo.cozy-provider.json",
+          "labels": {
+            "en": {
+              "title": "Z-Image Turbo",
+              "description": "The best image and lettering of the set, in 8 steps at 1024 pixels."
+            },
+            "es": {
+              "title": "Z-Image Turbo",
+              "description": "La mejor imagen y el mejor texto del grupo, en 8 pasos a 1024 píxeles."
+            }
+          }
+        },
+        {
+          "id": "flux2-klein-4b",
+          "file": "presets/flux2-klein-4b.cozy-provider.json",
+          "labels": {
+            "en": {
+              "title": "FLUX.2 klein 4B",
+              "description": "Fast 4-step images at 1024 pixels with clean text. Shares its encoder with Z-Image."
+            },
+            "es": {
+              "title": "FLUX.2 klein 4B",
+              "description": "Imágenes rápidas en 4 pasos a 1024 píxeles con texto limpio. Comparte el codificador con Z-Image."
+            }
+          }
+        },
+        {
+          "id": "flux2-klein-4b-edit",
+          "file": "presets/flux2-klein-4b-edit.cozy-provider.json",
+          "labels": {
+            "en": {
+              "title": "FLUX.2 klein 4B Edit",
+              "description": "Edits one reference image from an instruction and keeps what you do not mention."
+            },
+            "es": {
+              "title": "FLUX.2 klein 4B edición",
+              "description": "Edita una imagen de referencia con una instrucción y conserva lo que no mencionas."
+            }
+          }
+        }
+      ],
+      "modelSets": "models/catalog.json"
+    }
+  }
+}
