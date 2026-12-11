@@ -12,7 +12,7 @@ This repository is public. Read these rules before you change anything.
 
 ## The contract
 
-- The Extension API contract lives in Cozy Studio, `packages/shared/src/extensionApi`. Change it there, never with a copy here. The SDK only re-exports its types and adds `defineServer`, `defineUi` and `defineTool`.
+- The Extension API contract lives in Cozy Studio, `packages/shared/src/extensionApi`. Change it there, never with a copy here. The SDK only re-exports its types and adds `defineServer`, `defineUi`, `defineTool` and `defineWorkflow`.
 - An extension talks to Studio only through `ctx` (server) and `host` (UI). Never read Studio's database, Library folders or settings files directly.
 - Declare every permission an extension uses in `extension.json`. Studio refuses any `ctx` call outside the granted list.
 - Tool names start with the extension's `mcpToolPrefix`. `studio_`, `wizard_` and `page_` belong to Studio.

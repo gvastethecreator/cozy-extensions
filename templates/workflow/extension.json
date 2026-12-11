@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "example.workflow-template",
+  "kind": "code",
+  "version": "0.1.0",
+  "studio": ">=0.3.0",
+  "title": "Workflow Template",
+  "description": "A starting point for a Create workflow extension.",
+  "code": {
+    "studioApi": "^1.3.0",
+    "server": "server/index.js",
+    "permissions": ["workflows.contribute"],
+    "contributes": {
+      "workflows": [
+        {
+          "recipeId": "example.workflow-template/poster",
+          "labels": {
+            "en": { "title": "Poster", "description": "A poster with a chosen mood." },
+            "es": { "title": "Póster", "description": "Un póster con el ánimo elegido." }
+          },
+          "paramsVersion": 1,
+          "tasks": { "default": "image_generate", "supported": ["image_generate", "image_edit"] },
+          "parameters": "schemas/poster.params.json",
+          "references": { "max": 1 },
+          "mcp": "generate"
+        }
+      ]
+    }
+  }
+}

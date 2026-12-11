@@ -20,5 +20,11 @@
       "#studio-extensions": ["../cozy-studio/packages/shared/src/extensions.ts"]
     }
   },
-  "include": ["sdk/src/**/*", "extensions/*/server/**/*", "extensions/*/ui/**/*", "tools/**/*"]
+  "include": [
+    "sdk/src/**/*",
+    "extensions/*/server/**/*",
+    "extensions/*/ui/**/*",
+    "templates/*/server/**/*",
+    "tools/**/*"
+  ]
 }

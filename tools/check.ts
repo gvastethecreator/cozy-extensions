@@ -49,7 +49,13 @@ async function typecheck() {
             '#studio-extensions': [path.join(api, 'extensions.ts')],
           },
         },
-        include: ['../sdk/src/**/*', '../extensions/*/server/**/*', '../extensions/*/ui/**/*', '../tools/**/*'],
+        include: [
+          '../sdk/src/**/*',
+          '../extensions/*/server/**/*',
+          '../extensions/*/ui/**/*',
+          '../templates/*/server/**/*',
+          '../tools/**/*',
+        ],
       }),
     );
   }
@@ -65,22 +71,29 @@ const problems: string[] = [];
 if (!(await typecheck())) problems.push('TypeScript reported errors');
 
 const { parseManifest, parseRuntimeCatalog } = await loadStudioContract();
-for (const name of await listExtensionFolders()) {
+// Templates are checked like extensions, so a copied template starts valid.
+const templates = (await readdir(path.join(REPO_ROOT, 'templates'), { withFileTypes: true }))
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => `templates/${entry.name}`);
+for (const folder of [
+  ...(await listExtensionFolders()).map((name) => `extensions/${name}`),
+  ...templates,
+]) {
   const raw: unknown = JSON.parse(
-    await readFile(path.join(REPO_ROOT, 'extensions', name, 'extension.json'), 'utf8'),
+    await readFile(path.join(REPO_ROOT, folder, 'extension.json'), 'utf8'),
   );
   const parsed = parseManifest(raw);
   if (!parsed.ok) {
-    problems.push(`extensions/${name}/extension.json: ${parsed.issues.join('; ')}`);
+    problems.push(`${folder}/extension.json: ${parsed.issues.join('; ')}`);
     continue;
   }
   const catalogPath = parsed.manifest.code?.runtime?.catalog;
   if (!catalogPath) continue;
   // The same check Studio runs before it offers a download: pinned URLs, sizes and SHA-256.
   const catalog = parseRuntimeCatalog(
-    JSON.parse(await readFile(path.join(REPO_ROOT, 'extensions', name, catalogPath), 'utf8')),
+    JSON.parse(await readFile(path.join(REPO_ROOT, folder, catalogPath), 'utf8')),
   );
-  if (!catalog.ok) problems.push(`extensions/${name}/${catalogPath}: ${catalog.issues.join('; ')}`);
+  if (!catalog.ok) problems.push(`${folder}/${catalogPath}: ${catalog.issues.join('; ')}`);
 }
 
 for (const file of await listTextFiles(REPO_ROOT)) {

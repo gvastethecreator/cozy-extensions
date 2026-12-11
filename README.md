@@ -7,12 +7,13 @@ This repository holds the extensions, a thin SDK and the build tools. The API co
 ## Layout
 
 ```text
-sdk/                  defineServer, defineUi, defineTool and the contract types
+sdk/                  defineServer, defineUi, defineTool, defineWorkflow and the contract types
 extensions/<name>/    one folder per extension
   extension.json      the manifest Studio reads before it starts anything
   server/index.ts     the server entry (optional)
   ui/index.tsx        the UI entry (optional)
   schemas/            JSON Schemas for tool arguments
+templates/workflow/   a starting point for a Create workflow extension (copy it to extensions/)
 tools/                build, pack and check
 dist/<id>/            build output, the folder layout Studio loads (not committed)
 packs/                release archives and index.json (not committed)
@@ -50,6 +51,7 @@ bun run pack           # build, then write packs/<id>-<version>.zip and packs/in
 - **UI.** The default export of `ui/index.tsx` is `defineUi((host) => ({ views: { main } }))`. React comes from Studio's page: the build keeps `react`, `react/jsx-runtime` and `react-dom` external, so never bundle another copy. Use `host.ui` primitives and Studio's CSS tokens with styles scoped to your view's root; do not rely on Studio's utility classes.
 - **Tools.** Each tool in the manifest needs a handler with the same name, wrapped in `defineTool`. Studio checks the agent's access level before it calls the handler; the handler still validates its arguments.
 - **Tool errors.** Throw `new ToolError(code, message, status)` from the SDK to give the agent a lowercase error code and a 400, 404 or 409 status instead of a generic failure.
+- **Workflows.** A Create workflow (API 1.3.0) is declared in `code.contributes.workflows` with the `workflows.contribute` permission: its recipe id (`<extensionId>/<name>`), labels, tasks, a params JSON Schema, the reference limit and `mcp` (`generate` or `ui-only`). Studio lists and checks it without starting a process. For agents, the server registers `workflows: { [recipeId]: defineWorkflow({ buildSpec }) }`: `buildSpec` is pure and answers only the task, prompt, directives, quality texts and one role per reference; Studio refuses any other field and picks the provider, model and output. Start from `templates/workflow`.
 
 ## Releases
 
