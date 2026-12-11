@@ -556,8 +556,25 @@ function collectionKey(name: string): string {
 }
 
 /**
+ * The workspace collection a suggested name nearly matches: the same first word, and the words of
+ * one name include all the words of the other. "Environments & Worlds" lands in an existing
+ * "Environments"; "Concept Art" stays apart from "Art".
+ */
+export function nearCollection(name: string, existing: readonly string[]): string | undefined {
+  const words = collectionKey(name).split(' ').filter(Boolean);
+  if (!words.length) return undefined;
+  return existing.find((candidate) => {
+    const other = collectionKey(candidate).split(' ').filter(Boolean);
+    if (!other.length || other[0] !== words[0]) return false;
+    const [fewer, more] = other.length <= words.length ? [other, words] : [words, other];
+    return fewer.every((word) => more.includes(word));
+  });
+}
+
+/**
  * The merge pass. Per workspace it folds tags and collections by their normalized name onto the
- * workspace's existing name when there is one, else onto the most used spelling. Then it groups
+ * workspace's existing name when there is one (for collections, also a nearly equal one), else
+ * onto the most used spelling. Then it groups
  * images by collection: tags every image of a group shares become the group's tags, the rest
  * stay that image's own extras. Images with nothing to add stay unchanged.
  */
@@ -595,11 +612,13 @@ function mergeResults(
       tagKey,
     );
     const knownTags = new Set(existingTags.map(tagKey));
-    const collectionOf = canonical(
+    const existingCollections = vocabulary.existingCollectionsByWorkspace[workspaceId] ?? [];
+    const foldedCollection = canonical(
       items.flatMap((item) => (item.collection ? [item.collection] : [])),
-      vocabulary.existingCollectionsByWorkspace[workspaceId] ?? [],
+      existingCollections,
       collectionKey,
     );
+    const collectionOf = (name: string) => nearCollection(name, existingCollections) ?? foldedCollection(name);
     const byCollection = new Map<string, { collection: string; items: ImageResult[] }>();
     for (const item of items) {
       const tags = [...new Set(item.tags.map(tagName))];
@@ -787,11 +806,13 @@ async function analyze(context: PlanContext, plan: OrganizerPlan, found: Organiz
       vocabularyFor: (workspaceId) => {
         let vocabulary = vocabularies.get(workspaceId);
         if (!vocabulary) {
-          vocabulary = visionVocabulary(
-            found.existingTagsByWorkspace[workspaceId] ?? [],
-            found.existingCollectionsByWorkspace[workspaceId] ?? [],
-            FALLBACK,
-          );
+          const collections = found.existingCollectionsByWorkspace[workspaceId] ?? [];
+          // A fallback collection the workspace already has under a near name is left out, so the
+          // model does not split images between the two.
+          vocabulary = visionVocabulary(found.existingTagsByWorkspace[workspaceId] ?? [], collections, {
+            tags: FALLBACK.tags,
+            collections: FALLBACK.collections.filter((name) => !nearCollection(name, collections)),
+          });
           vocabularies.set(workspaceId, vocabulary);
         }
         return vocabulary;
