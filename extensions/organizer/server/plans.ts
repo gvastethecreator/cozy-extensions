@@ -660,34 +660,45 @@ function mergeResults(
 
 // --- Suggest: the zero-cost text heuristic ---------------------------------------------------
 
-const TOPIC_CLUSTERS: Array<{ collection: string; tag: string; pattern: RegExp }> = [
+const TOPIC_CLUSTERS: Array<{ collection: string; tag: string; hint: string; pattern: RegExp }> = [
   {
     collection: 'Characters & Portraits',
     tag: 'character',
+    hint: 'people and creatures, alone or in sheets',
     pattern:
       /\b(character|portrait|face|hero|villain|knight|mage|warrior|avatar|person|girl|boy|man|woman|creature|monster|mascot|turnaround|sheet|expression)\b/i,
   },
   {
     collection: 'Environments & Worlds',
     tag: 'environment',
+    hint: 'places, buildings and landscapes',
     pattern:
       /\b(landscape|environment|forest|city|street|room|interior|exterior|sky|mountain|dungeon|castle|temple|ocean|architecture|building|scene|backdrop|background)\b/i,
   },
   {
+    collection: 'Graphics & Layouts',
+    tag: 'graphic',
+    hint: 'posters, ornamental frames, logos and interface screens',
+    pattern: /\b(poster|logo|frame|border|emblem|icon|ui|interface|hud|menu|badge|banner|typography|layout|flyer)\b/i,
+  },
+  {
     collection: 'Items & Props',
     tag: 'props',
+    hint: 'objects, weapons, tools and vehicles, alone or in sheets',
     pattern:
-      /\b(item|prop|sword|weapon|shield|potion|artifact|chest|icon|ui|badge|tool|vehicle|ship|car|food|product|object|bottle|key)\b/i,
+      /\b(item|prop|sword|weapon|shield|potion|artifact|chest|tool|vehicle|ship|car|truck|bike|motorcycle|plane|train|boat|food|product|object|bottle|key)\b/i,
   },
   {
     collection: 'Style & Lookdev',
     tag: 'lookdev',
+    hint: 'tests of one look or style',
     pattern:
       /\b(pixel|isometric|watercolor|oil|cel|anime|comic|cyberpunk|noir|sketch|concept|clay|lowpoly|voxel|vector|minimal|retro|vaporwave)\b/i,
   },
   {
     collection: 'Lighting & Mood',
     tag: 'mood',
+    hint: 'studies of light and atmosphere',
     pattern:
       /\b(cinematic|neon|golden|sunset|night|moonlight|fog|dramatic|shadow|glow|studio|softbox|rim|bloom|volumetric)\b/i,
   },
@@ -783,10 +794,11 @@ export async function stopAnalyses() {
   await Promise.all([...analyses.values()].map((run) => run.done));
 }
 
-// The model's fallback words: lookdev names a way of working, not something it can see.
+// The model's fallback collections and what belongs in each. No fallback tags: a broad word such
+// as character or mood only repeats the collection, so the model names what it sees instead.
 const FALLBACK = {
-  tags: TOPIC_CLUSTERS.map((cluster) => cluster.tag).filter((tag) => tag !== 'lookdev'),
   collections: TOPIC_CLUSTERS.map((cluster) => cluster.collection),
+  hints: Object.fromEntries(TOPIC_CLUSTERS.map((cluster) => [cluster.collection, cluster.hint])),
 };
 
 /** The background part of a `local` plan: look at each image, then merge as Suggest does. */
@@ -810,8 +822,8 @@ async function analyze(context: PlanContext, plan: OrganizerPlan, found: Organiz
           // A fallback collection the workspace already has under a near name is left out, so the
           // model does not split images between the two.
           vocabulary = visionVocabulary(found.existingTagsByWorkspace[workspaceId] ?? [], collections, {
-            tags: FALLBACK.tags,
             collections: FALLBACK.collections.filter((name) => !nearCollection(name, collections)),
+            hints: FALLBACK.hints,
           });
           vocabularies.set(workspaceId, vocabulary);
         }

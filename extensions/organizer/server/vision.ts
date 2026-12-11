@@ -2,7 +2,9 @@
 // copy of each image and picks tags and a collection from the workspace's own lists. The answer is
 // a JSON schema whose lists are enums, plus a few words for what it sees. Then the code cleans it:
 // a seen word the workspace already uses becomes that tag, no duplicates, no tag the image already
-// has, at most `newTagLimit` tags the workspace does not use yet and at most 8 tags in all.
+// has, none that repeats the collection, at most `newTagLimit` tags the workspace does not use yet
+// and at most 8 tags in all. A nearly empty image is not asked about and gets nothing.
+import { inflateSync } from 'node:zlib';
 import type { ExtensionServerContext } from '@cozy-extensions/sdk';
 import { singular, slugTag, tagKey } from '../shared/tags';
 import type { PlanStore } from './store';
@@ -15,11 +17,13 @@ const SEEN_WORDS = 6;
 const MAX_PICKED = 3;
 /** Tags one image can get from one plan, seen words and picked tags together. */
 const MAX_TAGS = 8;
+/** Formats of a sheet that shows one subject several times; the answer's first tag when it is one. */
+const SHEETS = ['turnaround', 'sprite-sheet', 'expression-sheet'] as const;
 const MAX_VOCABULARY = 200;
 const MAX_COLLECTIONS = 60;
 const PROMPT_HINT = 300;
 /** Bumped when the question changes, so cached answers from an older question are not reused. */
-const QUESTION_VERSION = 10;
+const QUESTION_VERSION = 11;
 const WARM_UP_TIMEOUT = 240_000;
 const IMAGE_TIMEOUT = 120_000;
 /** Consecutive failed images that end the run instead of falling back image by image. */
@@ -35,6 +39,8 @@ export interface VisionImage {
 export interface VisionVocabulary {
   tags: string[];
   collections: string[];
+  /** What belongs in a fallback collection, shown to the model next to its name. */
+  hints: Record<string, string>;
 }
 
 export interface VisionAnswer {
@@ -43,11 +49,14 @@ export interface VisionAnswer {
   collection: string | null;
 }
 
-/** The workspace's lists for the model: its tags first, then the fallback words, capped. */
+/**
+ * The workspace's lists for the model: only its own tags (a workspace without tags gets only the
+ * words for what the model sees), and its collections, then the fallback ones, capped.
+ */
 export function visionVocabulary(
   existingTags: readonly string[],
   existingCollections: readonly string[],
-  fallback: { tags: readonly string[]; collections: readonly string[] },
+  fallback: { collections: readonly string[]; hints: Record<string, string> },
 ): VisionVocabulary {
   const unique = (values: readonly string[], max: number) => {
     const seen = new Set<string>();
@@ -61,21 +70,28 @@ export function visionVocabulary(
     }
     return out;
   };
+  const collections = unique(
+    [...existingCollections.slice(0, MAX_COLLECTIONS), ...fallback.collections],
+    MAX_COLLECTIONS + 10,
+  );
   return {
-    tags: unique([...existingTags.slice(0, MAX_VOCABULARY), ...fallback.tags], MAX_VOCABULARY + 10),
-    collections: unique(
-      [...existingCollections.slice(0, MAX_COLLECTIONS), ...fallback.collections],
-      MAX_COLLECTIONS + 10,
+    tags: unique(existingTags, MAX_VOCABULARY),
+    collections,
+    hints: Object.fromEntries(
+      Object.entries(fallback.hints).filter(([name]) => collections.includes(name)),
     ),
   };
 }
 
 export function visionSchema(vocabulary: VisionVocabulary) {
+  const picks = vocabulary.tags.length > 0;
   return {
     type: 'object',
-    // Name, then classify, then pick: the model writes the keys in this order. The collection
+    // Sheet, name, then classify, then pick: the model writes the keys in this order. The collection
     // comes before the picked tags so a weak pick (character on an object) cannot pull it along.
     properties: {
+      // Its own field: asked as a line of the question, the model rarely named a sheet's format.
+      sheet: { enum: ['none', ...SHEETS] },
       seen: {
         type: 'array',
         items: { type: 'string', pattern: '^[a-z][a-z0-9-]{2,23}$' },
@@ -84,15 +100,25 @@ export function visionSchema(vocabulary: VisionVocabulary) {
         maxItems: SEEN_WORDS,
       },
       collection: { enum: vocabulary.collections },
-      tags: { type: 'array', items: { enum: vocabulary.tags }, maxItems: MAX_PICKED },
+      ...(picks ? { tags: { type: 'array', items: { enum: vocabulary.tags }, maxItems: MAX_PICKED } } : {}),
     },
-    required: ['seen', 'collection', 'tags'],
+    required: picks ? ['sheet', 'seen', 'collection', 'tags'] : ['sheet', 'seen', 'collection'],
     additionalProperties: false,
   };
 }
 
 /** Words that name no content: never a tag, whatever the model says. */
-const EMPTY_WORDS = new Set(['background', 'foreground', 'image', 'picture', 'photo', 'scene', 'object', 'thing']);
+const EMPTY_WORDS = new Set([
+  'background',
+  'foreground',
+  'image',
+  'picture',
+  'photo',
+  'scene',
+  'object',
+  'thing',
+  'mood',
+]);
 
 /** A color alone says little about an image. */
 const COLOR_WORDS = new Set(
@@ -114,20 +140,36 @@ function vagueWord(tag: string) {
   return words.every((word) => COLOR_WORDS.has(word)) || PART_WORDS.has(last) || EMPTY_WORDS.has(last);
 }
 
+/** A tag whose every word is in the collection's name (character in Characters & Portraits) adds nothing. */
+function repeatsCollection(tag: string, collection: string | null) {
+  if (!collection) return false;
+  const words = new Set(collection.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(singular));
+  return tag
+    .toLowerCase()
+    .split('-')
+    .every((word) => words.has(singular(word)));
+}
+
 /** An imported image's "prompt" is its file name, which says nothing about what it shows. */
 const FILE_NAME = /^[^\s/\\]+\.(?:png|jpe?g|webp|gif|bmp|tiff?|avif|heic)$/i;
 
 function question(image: VisionImage, vocabulary: VisionVocabulary, guidance: string | null) {
   const prompt = image.prompt?.trim() ?? '';
+  const picks = vocabulary.tags.length > 0;
   const lines = [
-    `First, in seen, name 2 to ${SEEN_WORDS} things someone would search for to find this image: the main subject first, then other things in it, the place or setting, and the time of day or weather when they show. Not colors, and not parts of the subject. Use short lowercase words with hyphens, such as lighthouse, dragon, teapot, harbor or snow.`,
-    `Then, the collection this image fits best. Last, in tags, pick up to ${MAX_PICKED} allowed tags that are clearly true for this image; leave out any that only might fit. A style tag such as pixel-art fits only when you can see the square pixels of that style.`,
+    'First, in sheet, say whether the image repeats one subject side by side: turnaround (the same figure from several sides), sprite-sheet (several sprites, poses or views of one thing), expression-sheet (several faces of one character), or none (the usual case: a single figure, a scene or a design, even when a shape appears twice).',
+    `Next, in seen, name 2 to ${SEEN_WORDS} things someone would search for to find this image: the main subject first, then other things in it, the place or setting, and the time of day or weather when they show. Not colors, not clothing, and not parts of the subject. Use short lowercase words with hyphens, such as lighthouse, dragon, teapot, harbor or snow.`,
+    picks
+      ? `Then, the collection this image fits best. Last, in tags, pick up to ${MAX_PICKED} allowed tags that are clearly true for this image; leave out any that only might fit. A style tag such as pixel-art fits only when you can see the square pixels of that style.`
+      : 'Then, the collection this image fits best.',
     prompt && !FILE_NAME.test(prompt)
       ? `The image was made from this prompt: "${prompt.slice(0, PROMPT_HINT)}"`
       : null,
     guidance ? `The user's note: ${guidance}` : null,
-    `Allowed tags: ${vocabulary.tags.join(', ')}.`,
-    `Collections: ${vocabulary.collections.join('; ')}.`,
+    picks ? `Allowed tags: ${vocabulary.tags.join(', ')}.` : null,
+    `Collections: ${vocabulary.collections
+      .map((name) => (vocabulary.hints[name] ? `${name} (${vocabulary.hints[name]})` : name))
+      .join('; ')}.`,
   ];
   return lines.filter(Boolean).join('\n');
 }
@@ -139,8 +181,8 @@ const SYSTEM =
  * The model's answer, cleaned. Seen words come first, main subject first: one the workspace already
  * uses becomes its tag in the workspace's spelling; any other is a new tag, at most `newTagLimit`.
  * Filler words, colors and parts of the subject are dropped.
- * Picked tags follow. No duplicates, none the image already has, at most 8 in all, and the
- * collection only when it is one of the allowed ones.
+ * Picked tags follow. No duplicates, none the image already has, none that repeats the collection,
+ * at most 8 in all, and the collection only when it is one of the allowed ones.
  */
 export function cleanAnswer(
   raw: unknown,
@@ -153,17 +195,22 @@ export function cleanAnswer(
   const has = new Set(imageTags.map(tagKey));
   const strings = (value: unknown) =>
     Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+  const collection =
+    typeof body.collection === 'string' && vocabulary.collections.includes(body.collection)
+      ? body.collection
+      : null;
   const tags: string[] = [];
   const taken = new Set<string>();
   const take = (tag: string, list: string[], max: number) => {
     const key = tagKey(tag);
-    if (taken.has(key) || has.has(key) || list.length >= max) return;
+    if (taken.has(key) || has.has(key) || list.length >= max || repeatsCollection(tag, collection)) return;
     taken.add(key);
     list.push(tag);
   };
   const newTags: string[] = [];
   const room = () => MAX_TAGS - tags.length - newTags.length;
-  for (const raw of strings(body.seen).slice(0, SEEN_WORDS)) {
+  const sheet = SHEETS.find((format) => format === body.sheet);
+  for (const raw of [...(sheet ? [sheet] : []), ...strings(body.seen).slice(0, SEEN_WORDS)]) {
     const tag = slugTag(raw);
     if (!tag || EMPTY_WORDS.has(tag) || vagueWord(tag) || room() <= 0) continue;
     const existing = known.get(tagKey(tag));
@@ -175,11 +222,71 @@ export function cleanAnswer(
     const tag = known.get(tagKey(raw));
     if (tag && room() > 0) take(tag, tags, MAX_TAGS);
   }
-  const collection =
-    typeof body.collection === 'string' && vocabulary.collections.includes(body.collection)
-      ? body.collection
-      : null;
   return { tags, newTags, collection };
+}
+
+/** Grey spread (standard deviation, 0 to 255) under which a 32-pixel version counts as nearly empty. */
+const EMPTY_SPREAD = 8;
+
+/** The grey level of each pixel of an 8-bit, non-interlaced PNG; null for any other kind. */
+function pngGrey(png: Uint8Array): number[] | null {
+  const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
+  const width = view.getUint32(16);
+  const height = view.getUint32(20);
+  const channels = ({ 0: 1, 2: 3, 4: 2, 6: 4 } as Record<number, number>)[png[25]!];
+  if (png[24] !== 8 || !channels || png[28] !== 0) return null;
+  const parts: Uint8Array[] = [];
+  for (let at = 8; at + 8 <= png.length; ) {
+    const length = view.getUint32(at);
+    if (String.fromCharCode(...png.subarray(at + 4, at + 8)) === 'IDAT')
+      parts.push(png.subarray(at + 8, at + 8 + length));
+    at += 12 + length;
+  }
+  const data = inflateSync(Buffer.concat(parts));
+  const stride = width * channels;
+  const pixels = new Uint8Array(stride * height);
+  for (let y = 0; y < height; y += 1) {
+    const filter = data[y * (stride + 1)];
+    const row = y * stride;
+    for (let x = 0; x < stride; x += 1) {
+      const raw = data[y * (stride + 1) + 1 + x]!;
+      const a = x >= channels ? pixels[row + x - channels]! : 0;
+      const b = y > 0 ? pixels[row - stride + x]! : 0;
+      const c = x >= channels && y > 0 ? pixels[row - stride + x - channels]! : 0;
+      const p = a + b - c;
+      const paeth =
+        Math.abs(p - a) <= Math.abs(p - b) && Math.abs(p - a) <= Math.abs(p - c)
+          ? a
+          : Math.abs(p - b) <= Math.abs(p - c)
+            ? b
+            : c;
+      const predicted = [0, a, b, (a + b) >> 1, paeth][filter ?? 0] ?? 0;
+      pixels[row + x] = (raw + predicted) & 0xff;
+    }
+  }
+  const grey: number[] = [];
+  for (let at = 0; at < pixels.length; at += channels)
+    grey.push(channels >= 3 ? (pixels[at]! + pixels[at + 1]! + pixels[at + 2]!) / 3 : pixels[at]!);
+  return grey;
+}
+
+/**
+ * Whether a copy shows almost nothing (blank panels, one flat color): its 32-pixel version barely
+ * varies. Asked about, the model reads tiny text or guesses, so such an image gets no tags. Any
+ * failure counts as not empty.
+ */
+async function nearlyEmpty(bytes: Uint8Array) {
+  if (typeof Bun.Image !== 'function') return false;
+  try {
+    const png = await new Bun.Image(bytes).resize(32, 32, { fit: 'inside' }).png({ compressionLevel: 0 }).bytes();
+    const grey = pngGrey(png);
+    if (!grey?.length) return false;
+    const mean = grey.reduce((sum, value) => sum + value, 0) / grey.length;
+    const spread = Math.sqrt(grey.reduce((sum, value) => sum + (value - mean) ** 2, 0) / grey.length);
+    return spread < EMPTY_SPREAD;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -298,6 +405,13 @@ export async function lookAtImages(input: LookInput): Promise<{
       const copy = await catalog.imageBytes(image.id, { maxEdge: IMAGE_EDGE });
       if (!copy) {
         answers.set(image.id, null);
+        continue;
+      }
+      // eslint-disable-next-line no-await-in-loop -- one image at a time on one engine.
+      if (await nearlyEmpty(copy.bytes)) {
+        const nothing: VisionAnswer = { tags: [], newTags: [], collection: null };
+        store.saveAnswer(keyOf(image), JSON.stringify(nothing));
+        answers.set(image.id, nothing);
         continue;
       }
       // eslint-disable-next-line no-await-in-loop -- one image at a time on one engine.
