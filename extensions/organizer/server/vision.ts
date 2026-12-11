@@ -19,7 +19,7 @@ const MAX_VOCABULARY = 200;
 const MAX_COLLECTIONS = 60;
 const PROMPT_HINT = 300;
 /** Bumped when the question changes, so cached answers from an older question are not reused. */
-const QUESTION_VERSION = 9;
+const QUESTION_VERSION = 10;
 const WARM_UP_TIMEOUT = 240_000;
 const IMAGE_TIMEOUT = 120_000;
 /** Consecutive failed images that end the run instead of falling back image by image. */
@@ -73,7 +73,8 @@ export function visionVocabulary(
 export function visionSchema(vocabulary: VisionVocabulary) {
   return {
     type: 'object',
-    // Name, then pick, then classify: the model writes the keys in this order.
+    // Name, then classify, then pick: the model writes the keys in this order. The collection
+    // comes before the picked tags so a weak pick (character on an object) cannot pull it along.
     properties: {
       seen: {
         type: 'array',
@@ -82,10 +83,10 @@ export function visionSchema(vocabulary: VisionVocabulary) {
         minItems: 2,
         maxItems: SEEN_WORDS,
       },
-      tags: { type: 'array', items: { enum: vocabulary.tags }, maxItems: MAX_PICKED },
       collection: { enum: vocabulary.collections },
+      tags: { type: 'array', items: { enum: vocabulary.tags }, maxItems: MAX_PICKED },
     },
-    required: ['seen', 'tags', 'collection'],
+    required: ['seen', 'collection', 'tags'],
     additionalProperties: false,
   };
 }
@@ -120,7 +121,7 @@ function question(image: VisionImage, vocabulary: VisionVocabulary, guidance: st
   const prompt = image.prompt?.trim() ?? '';
   const lines = [
     `First, in seen, name 2 to ${SEEN_WORDS} things someone would search for to find this image: the main subject first, then other things in it, the place or setting, and the time of day or weather when they show. Not colors, and not parts of the subject. Use short lowercase words with hyphens, such as lighthouse, dragon, teapot, harbor or snow.`,
-    `Then, in tags, pick up to ${MAX_PICKED} allowed tags that are clearly true for this image; leave out any that only might fit. A style tag such as pixel-art fits only when you can see the square pixels of that style. Last, the collection this image fits best.`,
+    `Then, the collection this image fits best. Last, in tags, pick up to ${MAX_PICKED} allowed tags that are clearly true for this image; leave out any that only might fit. A style tag such as pixel-art fits only when you can see the square pixels of that style.`,
     prompt && !FILE_NAME.test(prompt)
       ? `The image was made from this prompt: "${prompt.slice(0, PROMPT_HINT)}"`
       : null,
