@@ -2,19 +2,31 @@
   "schemaVersion": 1,
   "id": "cozy.asset-pack",
   "kind": "code",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "studio": ">=0.3.0",
   "title": "Asset Pack",
-  "description": "Plan a set of icons and props. Generate one selected subject at a time.",
+  "description": "Generate one item at a time. Review Library images and export PNGs, contact sheets and app icons.",
   "code": {
-    "studioApi": "^1.8.0",
+    "studioApi": "^1.11.0",
     "server": "server/index.js",
     "ui": {
       "entry": "ui/index.js",
       "mode": "module"
     },
     "permissions": [
-      "workflows.contribute"
+      "workflows.contribute",
+      "catalog.read",
+      "images.process",
+      "storage"
+    ],
+    "mcpToolPrefix": "assetpack_",
+    "tools": [
+      {
+        "name": "assetpack_prepare",
+        "access": "organize",
+        "description": "Propose 1–24 ordered Library image IDs in one workspace for Asset Pack. In its Export panel the user loads the selection, reviews the pixels, chooses the platform icon and downloads the ZIP. No generation or Library changes.",
+        "input": "schemas/prepare.json"
+      }
     ],
     "contributes": {
       "workflows": [

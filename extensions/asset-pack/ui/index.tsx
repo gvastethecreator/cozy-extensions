@@ -3,6 +3,7 @@ import { defineUi, type ExtensionWorkflowViewProps } from '@cozy-extensions/sdk'
 import { createComponents, uiComponents } from '@cozy-extensions/sdk/react';
 import schema from '../schemas/asset-pack.params.json';
 import { assetPack, framing, RECIPE_ID, type Pack } from '../shared/assetPack';
+import ExportPanel from './ExportPanel';
 import en from './en.json';
 import es from './es.json';
 import css from './assetPack.css' with { type: 'text' };
@@ -24,7 +25,10 @@ export default defineUi((host) => {
   const { ControlDropdown, Button } = uiComponents(host);
   const { t } = host;
 
-  function View({ params, setParams, references, aspectRatio, outputBackground, prompt }: ExtensionWorkflowViewProps) {
+  function View({
+    params, setParams, references, aspectRatio, outputBackground, prompt, workspaceId,
+  }: ExtensionWorkflowViewProps) {
+    const [exporting, setExporting] = useState(false);
     const pack = params as unknown as Pack;
     const { subjects, selected, size, margin } = pack;
     const { inner, diameter, bottom, pivot } = framing(pack);
@@ -82,6 +86,14 @@ export default defineUi((host) => {
     const controls = (
       <>
         <style>{css}</style>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={!workspaceId && !exporting}
+          onClick={() => setExporting(!exporting)}
+        >
+          {t(exporting ? 'backPlan' : 'export')}
+        </Button>
         {picker('use')}
         {picker('size')}
         {picker('margin')}
@@ -98,7 +110,9 @@ export default defineUi((host) => {
     return (
       <Layout controls={controls} editorLabel={t('title')}>
         <div className="asset-pack-editor">
-          <div className="asset-pack-content">
+          {exporting && workspaceId ? (
+            <ExportPanel key={workspaceId} host={host} pack={pack} workspaceId={workspaceId} />
+          ) : <div className="asset-pack-content">
             <section className="asset-pack-list" aria-label={t('subjects')}>
               <header><strong>{t('subjects')}</strong><span>{subjects.length} / {fields.subjects.maxItems}</span></header>
               <p>{t(subjects.length ? 'share' : 'single')}</p>
@@ -168,7 +182,7 @@ export default defineUi((host) => {
               <p>{guides && diameter > 0 && t('safeHint') + ' '}{t(aspectRatio === '1:1' ? 'notQA' : 'reframe')}</p>
               <p>{t('output', { ratio: aspectRatio, background: t(outputBackground === 'transparent' ? 'alpha' : 'opaque') })}</p>
             </section>
-          </div>
+          </div>}
         </div>
       </Layout>
     );

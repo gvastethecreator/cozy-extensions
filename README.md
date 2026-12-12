@@ -38,16 +38,25 @@ Four more Create workflows are available on demand with Extension API 1.8.0. Eac
 
 Camera View requires `three` and `@types/three` 0.187.0 installed in the Studio checkout at build time. Its UI includes Three.js, with the MIT license in `assets/THREE-LICENSE.txt`.
 
-Two additional workflows use Extension API 1.8.0 and request only `workflows.contribute`. Both are optional downloads. Each generation covers one selected item, so you can review the result before starting the next one.
+Two more workflows are available on demand. Each generation covers one selected item, so you can review the result before starting the next one. Parallax Backgrounds uses API 1.8.0 and requests only `workflows.contribute`.
 
 | Extension | Recipe id | In Create |
 | --- | --- | --- |
-| `extensions/asset-pack` | `asset-pack` | List icons, props or pickups. Choose a subject, set the margins and pivot, and use a reference to keep the set consistent. |
+| `extensions/asset-pack` | `asset-pack` | Plan icons or props with shared framing. Select Library images in the current workspace, check margins and export the set as a ZIP. |
 | `extensions/parallax` | `parallax-backgrounds` | Plan full-size layers, preview their relative motion and download the layer plan. Choose a layer to generate. The built-in Parallax 2.5D tool remains available for splitting an existing image. |
 
 For agents, `recipeParams.selected` counts from zero in both workflows. In Asset Pack it picks one entry from `subjects`. Leave that list empty to use the main prompt for a single asset. In Parallax Backgrounds the main prompt describes the whole scene. Layer zero is opaque. Set `outputBackground: "transparent"` for every layer above it. The downloaded plan includes the scene prompt and layer settings.
 
 The guides describe the intended output. Check the generated images for clear margins, transparency and visible seams before using them in a game.
+
+### Asset Pack export
+
+Asset Pack 1.1 requires Studio Extension API 1.11. Its permissions are `workflows.contribute`, `catalog.read`, `images.process` and `storage` (required by the image API). Choose **Export from Library** in the editor, select up to 24 images in order and choose one thumbnail as the platform icon. Review the measured pixels, set the background color, then prepare and download the ZIP. Export runs locally and leaves the Library unchanged.
+
+- Static PNG, JPEG and WebP sources can have up to 4,194,304 pixels and 32 MiB each. The ZIP is limited to 64 MiB. A changed or missing source requires a fresh selection.
+- Each square PNG uses the chosen cell size. A visible subject surrounded by transparent pixels can be fitted to the 2–4 px margin and checked for 1–95% coverage. `pack.json` records the pivot, geometry and checks. Contact sheets show the set over checkerboard, black and white.
+- Each ZIP includes an opaque Play icon at 512 px, PWA `any` icons at 192 and 512 px, and one ICO containing 16, 24, 32, 48 and 256 px images. For an isolated icon, it also includes PWA `maskable` icons inside the 80% safe circle and Android foreground and background layers at 432 px with a 264 px safe circle (66 of 108 dp). Opaque or edge-touching sources keep their full frame and skip those mask exports.
+- With Organize access, `assetpack_prepare` accepts `workspaceId` and ordered `imageIds`. Open **Export from Library** and choose **Load agent selection** with an empty selection within five minutes. The latest proposal for that workspace lasts only while the extension server stays open. The user reviews and downloads the files.
 
 `extensions/timeline` adds Timeline Frame on demand with Extension API 1.9.0. It requests `workflows.contribute` and `catalog.read` to show the workspace’s frame history. Select a previous frame in the film strip or use the arrow keys. Studio keeps the first frame as an identity and style reference. **Start** returns to that frame. The built-in view resumes when the extension is off.
 
