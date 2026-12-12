@@ -148,6 +148,8 @@ export function runService(ctx: ExtensionServerContext, store: Store, files: Ret
             typeof params.dispatchId === 'string' &&
             /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/.test(params.dispatchId) &&
             !run.superseded?.includes(params.dispatchId) &&
+            run.contract.motionPreset === params.motionPreset &&
+            run.contract.motionView === params.motionView &&
             run.contract.variantsPerFrame === params.outputCount &&
             run.contract.aspectRatio === params.aspectRatio &&
             run.contract.imageSize === params.imageSize &&

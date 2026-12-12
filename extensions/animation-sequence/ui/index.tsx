@@ -16,6 +16,8 @@ import { usePrompt, useRuns } from './useRuns';
 import { Settings } from './Controls';
 import { Attach } from './Attach';
 import { Preview } from './Preview';
+import { MotionPlan } from './MotionPlan';
+import { getMotionPreset } from '../../shared/motion';
 import en from './en.json';
 import es from './es.json';
 import css from './sequence.css' with { type: 'text' };
@@ -59,6 +61,8 @@ export default defineUi((host) => {
       [params, prompt, outputBackground],
     );
     const contract = active?.contract ?? draft;
+    const motion = getMotionPreset(contract.motionPreset);
+    const lang = props.language === 'es' ? 'es' : 'en';
     const plan = useMemo(() => active?.framePlan ?? createAnimationSequenceFramePlan(draft), [active, draft]);
     const selected = selectFrame(plan, params.frameId);
     const frame = active?.frames.find((f) => f.id === selected.id);
@@ -130,7 +134,9 @@ export default defineUi((host) => {
     function create() {
       void perform(async () => {
         const { dimensions, ...settings } = draft;
-        const run = await api.create({ ...settings, title: t('title', { n: draft.frameCount }) });
+        const name = getMotionPreset(draft.motionPreset)?.name[lang];
+        const title = t('title', { n: draft.frameCount });
+        const run = await api.create({ ...settings, title: name ? name + ' · ' + title : title });
         if (!scope.current || latest.current.runId !== params.runId) return null;
         update(run);
         select(run.id, run.framePlan.frames[0].id);
@@ -229,7 +235,11 @@ export default defineUi((host) => {
             {active && (
               <>
                 <strong>{active.title}</strong>
-                <span>{t(active.status === 'draft' ? 'draftStatus' : active.status)}</span>
+                <span>
+                  {motion && active.status === 'qa_passed'
+                    ? t('technicalPass')
+                    : t(active.status === 'draft' ? 'draftStatus' : active.status)}
+                </span>
                 <p>
                   {t(contract.method)} · {t(contract.continuity)} · {contract.aspectRatio} ·{' '}
                   {contract.imageSize}
@@ -259,11 +269,11 @@ export default defineUi((host) => {
                   disabled={busy || unavailable}
                   onClick={() => mutate(() => api.qa(id), 'checked')}
                 >
-                  {t('check')}
+                  {t(motion ? 'technicalCheck' : 'check')}
                 </Button>
                 {active.qa && (
                   <div role="status">
-                    <strong>{t(active.qa.ok ? 'passed' : 'issues')}</strong>
+                    <strong>{t(active.qa.ok ? (motion ? 'technicalPass' : 'passed') : 'issues')}</strong>
                     {active.qa.issues.map((s, i) => (
                       <p key={i}>{s}</p>
                     ))}
@@ -331,9 +341,14 @@ export default defineUi((host) => {
                 )}
               </div>
               {unavailable && <p role="alert">{t('loadError')}</p>}
+              {motion && contract.motionView && (
+                <MotionPlan motion={motion} view={contract.motionView} lang={lang} t={t} />
+              )}
               <div className="as-stage">
                 <Preview
                   key={id}
+                  motion={motion}
+                  lang={lang}
                   t={t}
                   api={api}
                   run={active}
@@ -348,8 +363,33 @@ export default defineUi((host) => {
                     <span>{t(selected.strategy)}</span>
                   </div>
                   <p>
-                    {t('order', { n: selected.generationOrder + 1 })} · {t(selected.semanticPhase)}
+                    {t('order', { n: selected.generationOrder + 1 })} ·{' '}
+                    {motion ? motion.poses[selected.index][lang] : t(selected.semanticPhase)}
                   </p>
+                  {motion && (
+                    <div className="as-roles">
+                      <p>{t('mechanics')}</p>
+                      {selected.referenceFrameIds.map((id) => {
+                        const ref = plan.frames.find((item) => item.id === id);
+                        if (!ref) return null;
+                        const state = active?.frames.find((item) => item.id === id);
+                        return (
+                          <p key={id}>
+                            {t(
+                              ref.index === 0
+                                ? 'identityRef'
+                                : ref.index < selected.index
+                                  ? 'previousRef'
+                                  : 'nextRef',
+                              { n: ref.ordinal },
+                            )}{' '}
+                            · {t(accepted(state) ? 'availableRef' : 'plannedRef')}
+                          </p>
+                        );
+                      })}
+                      <p>{t('targetRef')}</p>
+                    </div>
+                  )}
                   <label>
                     {t('framePrompt')}
                     <textarea

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { getMotionPreset, motionPresets, motionViews } from '../../shared/motion';
 import type { ExtensionUiHost, ExtensionWorkflowViewProps } from '@cozy-extensions/sdk';
 import { uiComponents } from '@cozy-extensions/sdk/react';
 import {
@@ -64,6 +65,8 @@ export function Settings({
   const { t } = host;
   const { params, prompt, setParams } = props;
   const patch = (key: string, value: unknown) => setParams({ ...params, [key]: value });
+  const motion = getMotionPreset(contract.motionPreset);
+  const lang = props.language === 'es' ? 'es' : 'en';
   const picker = (
     key: 'aspectRatio' | 'imageSize' | 'method' | 'continuity' | 'background',
     options: readonly string[],
@@ -85,22 +88,63 @@ export function Settings({
       </Button>
       {!prompt.trim() && <p role="status">{t('needPrompt')}</p>}
       <fieldset className="as-settings" disabled={busy}>
-        <div className="as-pair">
-          <NumberInput
-            label={t('frames')}
-            min={2}
-            max={48}
-            value={contract.frameCount}
-            commit={(n) => patch('frameCount', n)}
-          />
-          <NumberInput
-            label={t('fps')}
-            min={1}
-            max={30}
-            value={contract.fps}
-            commit={(n) => patch('fps', n)}
-          />
-        </div>
+        <label>
+          {t('motionPreset')}
+          <select
+            value={motion?.id ?? ''}
+            onChange={(e) => {
+              const next = { ...params };
+              delete next.motionView;
+              if (e.currentTarget.value) next.motionPreset = e.currentTarget.value;
+              else delete next.motionPreset;
+              setParams(next);
+            }}
+          >
+            <option value="">{t('freeMotion')}</option>
+            {motionPresets.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name[lang]}
+              </option>
+            ))}
+          </select>
+        </label>
+        {motion ? (
+          <>
+            {motion.views.length > 1 && (
+              <label>
+                {t('motionView')}
+                <select
+                  value={contract.motionView}
+                  onChange={(e) => patch('motionView', e.currentTarget.value)}
+                >
+                  {motion.views.map((view) => (
+                    <option value={view} key={view}>
+                      {motionViews[view][lang]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <p>{t('presetNote')}</p>
+          </>
+        ) : (
+          <div className="as-pair">
+            <NumberInput
+              label={t('frames')}
+              min={2}
+              max={48}
+              value={contract.frameCount}
+              commit={(n) => patch('frameCount', n)}
+            />
+            <NumberInput
+              label={t('fps')}
+              min={1}
+              max={30}
+              value={contract.fps}
+              commit={(n) => patch('fps', n)}
+            />
+          </div>
+        )}
         {(['identityAnchor', 'motionDriver'] as const).map((key) => (
           <label key={key}>
             {t(key)}
@@ -114,8 +158,8 @@ export function Settings({
         ))}
         {picker('aspectRatio', ANIMATION_SEQUENCE_ASPECT_RATIOS)}
         {picker('imageSize', ['1K', '2K', '4K'])}
-        {picker('method', ANIMATION_SEQUENCE_METHODS)}
-        {picker('continuity', ANIMATION_SEQUENCE_CONTINUITY)}
+        {!motion && picker('method', ANIMATION_SEQUENCE_METHODS)}
+        {!motion && picker('continuity', ANIMATION_SEQUENCE_CONTINUITY)}
         <NumberInput
           label={t('variants')}
           min={1}
@@ -123,16 +167,17 @@ export function Settings({
           value={contract.variantsPerFrame}
           commit={(n) => patch('variantsPerFrame', n)}
         />
-        {(['cyclic', 'pinEdges', 'styleLock'] as const).map((key) => (
-          <label className="as-toggle" key={key}>
-            <input
-              type="checkbox"
-              checked={contract[key]}
-              onChange={(e) => patch(key, e.currentTarget.checked)}
-            />
-            {t(key)}
-          </label>
-        ))}
+        {!motion &&
+          (['cyclic', 'pinEdges', 'styleLock'] as const).map((key) => (
+            <label className="as-toggle" key={key}>
+              <input
+                type="checkbox"
+                checked={contract[key]}
+                onChange={(e) => patch(key, e.currentTarget.checked)}
+              />
+              {t(key)}
+            </label>
+          ))}
         {props.outputBackground === 'transparent' ? (
           <p>{t('transparent')}</p>
         ) : (

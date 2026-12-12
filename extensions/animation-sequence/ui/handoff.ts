@@ -25,13 +25,17 @@ export function references(
   );
   const order = correction ? [frame.id, ...required] : required;
   const images: string[] = [];
+  const attached: string[] = [];
   const missing: string[] = [];
   for (const id of order) {
     const state = frames.find((item) => item.id === id);
     if (!accepted(state)) missing.push(id);
-    else if (!images.includes(state!.catalogImageId!)) images.push(state!.catalogImageId!);
+    else if (!images.includes(state!.catalogImageId!)) {
+      images.push(state!.catalogImageId!);
+      if (id !== frame.id) attached.push(id);
+    }
   }
-  return { required, images, missing };
+  return { required, images, attached, missing };
 }
 
 export function prepareHandoff(run: Run, frame: Frame, prompt: string, correctionMode: boolean) {
@@ -48,6 +52,10 @@ export function prepareHandoff(run: Run, frame: Frame, prompt: string, correctio
       frameId: frame.id,
       runItemId: frame.id,
       dispatchId: crypto.randomUUID(),
+      ...(contract.motionPreset && {
+        motionPreset: contract.motionPreset,
+        motionView: contract.motionView,
+      }),
       prompt: contract.prompt,
       identityAnchor: contract.identityAnchor,
       motionDriver: contract.motionDriver,
@@ -68,7 +76,7 @@ export function prepareHandoff(run: Run, frame: Frame, prompt: string, correctio
       generationOrder: frame.generationOrder,
       semanticPhase: frame.semanticPhase,
       referenceFrameIds: frame.referenceFrameIds,
-      executableReferenceFrameIds: refs.required,
+      executableReferenceFrameIds: contract.motionPreset ? refs.attached : refs.required,
       unresolvedReferenceFrameIds: refs.missing,
       correctionMode,
       task: correctionMode ? 'image_edit' : 'image_generate',

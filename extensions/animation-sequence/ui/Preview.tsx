@@ -4,6 +4,7 @@ import type { AnimationSequenceRunView as Run, AnimationSequenceFramePlan as Pla
 import { NumberInput } from './Controls';
 import { accepted } from './handoff';
 import type { Api } from './api';
+import { MotionReview, type MotionProps } from './MotionPlan';
 
 type ImageProps = { url: string; label: string; fallback: string };
 function Picture({ url, label, fallback }: ImageProps) {
@@ -13,6 +14,8 @@ function Picture({ url, label, fallback }: ImageProps) {
 }
 
 export function Preview({
+  motion,
+  lang,
   t,
   api,
   run,
@@ -22,6 +25,8 @@ export function Preview({
   busy,
 }: {
   t: ExtensionUiHost['t'];
+  lang: MotionProps['lang'];
+  motion?: MotionProps['motion'];
   api: Api;
   run: Run | null;
   plan: Plan;
@@ -149,7 +154,9 @@ export function Preview({
               {image ? (
                 <Picture url={image} label="" fallback={t('unavailable')} />
               ) : (
-                <span className="as-placeholder">{t(item.semanticPhase)}</span>
+                <span className={motion ? 'as-placeholder as-pose' : 'as-placeholder'}>
+                  {motion ? motion.poses[i][lang] : t(item.semanticPhase)}
+                </span>
               )}
               <strong>
                 {item.ordinal} · {t(item.strategy)}
@@ -159,6 +166,19 @@ export function Preview({
           );
         })}
       </div>
+      {motion && (
+        <MotionReview
+          key={JSON.stringify([
+            motion.id,
+            run?.id,
+            run?.frames.map((f) => [f.id, f.catalogImageId, f.updatedAt, f.status]),
+          ])}
+          motion={motion}
+          lang={lang}
+          t={t}
+          ready={!!run && run.frames.every((f) => f.status === 'generated' && !!f.catalogImageId)}
+        />
+      )}
     </section>
   );
 }

@@ -1,3 +1,5 @@
+import { getMotionPreset, motionViews, type MotionPreset, type MotionView } from '../../shared/motion';
+
 export const ANIMATION_SEQUENCE_METHODS = ['recursive', 'sequential'] as const;
 
 export type AnimationSequenceMethod = (typeof ANIMATION_SEQUENCE_METHODS)[number];
@@ -64,6 +66,8 @@ export interface AnimationSequenceDimensions {
 }
 
 export interface AnimationSequenceContract {
+  motionPreset?: string;
+  motionView?: MotionView;
   prompt: string;
   identityAnchor: string;
   motionDriver: string;
@@ -201,6 +205,8 @@ export interface AnimationSequenceRunView extends Omit<AnimationSequenceRun, 'pa
 }
 
 export interface CreateAnimationSequenceRunRequest {
+  motionPreset?: string;
+  motionView?: MotionView;
   workspaceId?: string;
   title?: string;
   prompt?: string;
@@ -333,6 +339,32 @@ function createRecursiveGenerationPlan(count: number) {
   return { order, brackets };
 }
 
+// Pose dependencies use the closest already planned frames on either side.
+function posePlan(motion: MotionPreset) {
+  const order = motion.order.map((n) => n - 1);
+  const brackets = new Map<number, number[]>();
+  const planned: number[] = [];
+  for (const frame of order) {
+    const before = planned.filter((n) => n < frame);
+    const after = planned.filter((n) => n > frame);
+    brackets.set(frame, [
+      ...(before.length ? [Math.max(...before)] : []),
+      ...(after.length ? [Math.min(...after)] : []),
+    ]);
+    planned.push(frame);
+  }
+  return { order, brackets };
+}
+
+export function poseInstruction(contract: AnimationSequenceContract, index: number) {
+  const motion = getMotionPreset(contract.motionPreset);
+  if (!motion || !contract.motionView) return '';
+  return [
+    motion.name.en + ' · ' + motionViews[contract.motionView].en + ' · ' + motion.poses[index].en + '.',
+    ...motion.checks.map((check) => check.en),
+  ].join(' ');
+}
+
 // A cyclic sequence returns to frame 1 after the last frame, so the last frame stops short of 1.00.
 function getFrameProgress(contract: Pick<AnimationSequenceContract, 'frameCount' | 'cyclic'>, index: number) {
   if (contract.frameCount <= 1) return 0;
@@ -358,7 +390,7 @@ function createFramePrompt(contract: AnimationSequenceContract, index: number) {
     `Base motion prompt: ${contract.prompt}`,
     `Identity anchor: ${contract.identityAnchor}`,
     `Motion driver: ${contract.motionDriver}`,
-    `Semantic phase: ${semanticPhase}.`,
+    contract.motionPreset ? poseInstruction(contract, index) : `Semantic phase: ${semanticPhase}.`,
     `Sequence progress: ${progress.toFixed(2)}.`,
     `Method: ${contract.method}.`,
     loopHint,
@@ -387,7 +419,7 @@ function createSemanticPhase(
 function createReferenceFrameIds(
   contract: AnimationSequenceContract,
   index: number,
-  brackets: ReadonlyMap<number, [number, number]>,
+  brackets: ReadonlyMap<number, number[]>,
 ) {
   if (index === 0) return [];
   const neighbours = contract.method === 'sequential' ? [index - 1] : (brackets.get(index) ?? []);
@@ -410,8 +442,13 @@ export function createAnimationSequenceContract(
   const aspectRatio = isAnimationSequenceAspectRatio(aspectRatioValue) ? aspectRatioValue : '1:1';
   const imageSize = input.imageSize === '2K' || input.imageSize === '4K' ? input.imageSize : '1K';
   const [width, height] = frameSize(aspectRatio, imageSize);
+  const motion = getMotionPreset(input.motionPreset);
 
   return {
+    ...(motion && {
+      motionPreset: motion.id,
+      motionView: motion.views.find((view) => view === input.motionView) ?? motion.views[0],
+    }),
     prompt: readString(input, 'prompt', DEFAULT_PROMPT),
     identityAnchor: readString(
       input,
@@ -419,16 +456,20 @@ export function createAnimationSequenceContract(
       'Preserve the primary subject, silhouette, proportions, palette, and defining details.',
     ),
     motionDriver: readString(input, 'motionDriver', readString(input, 'prompt', DEFAULT_PROMPT)),
-    frameCount: clampInt(readNumber(input, 'frameCount', 8), 2, 48),
-    fps: clampInt(readNumber(input, 'fps', 12), 1, 30),
+    frameCount: motion?.order.length ?? clampInt(readNumber(input, 'frameCount', 8), 2, 48),
+    fps: motion?.fps ?? clampInt(readNumber(input, 'fps', 12), 1, 30),
     aspectRatio,
     imageSize,
     dimensions: { width, height },
-    method: isAnimationSequenceMethod(methodValue) ? methodValue : 'recursive',
-    cyclic: readBoolean(input, 'cyclic', true),
-    pinEdges: readBoolean(input, 'pinEdges', true),
-    continuity: isAnimationSequenceContinuity(continuityValue) ? continuityValue : 'balanced',
-    styleLock: readBoolean(input, 'styleLock', true),
+    method: motion ? 'recursive' : isAnimationSequenceMethod(methodValue) ? methodValue : 'recursive',
+    cyclic: motion?.loop ?? readBoolean(input, 'cyclic', true),
+    pinEdges: motion ? true : readBoolean(input, 'pinEdges', true),
+    continuity: motion
+      ? 'strict'
+      : isAnimationSequenceContinuity(continuityValue)
+        ? continuityValue
+        : 'balanced',
+    styleLock: motion ? true : readBoolean(input, 'styleLock', true),
     background: isAnimationSequenceBackground(backgroundValue) ? backgroundValue : 'preserve',
     matteColor: readString(input, 'matteColor', '#0b0f14'),
     variantsPerFrame: clampInt(readNumber(input, 'variantsPerFrame', 1), 1, 4),
@@ -439,8 +480,10 @@ export function createAnimationSequenceContract(
 export function createAnimationSequenceFramePlan(
   contract: AnimationSequenceContract,
 ): AnimationSequenceFramePlan {
-  const { order, brackets } =
-    contract.method === 'recursive'
+  const motion = getMotionPreset(contract.motionPreset);
+  const { order, brackets } = motion
+    ? posePlan(motion)
+    : contract.method === 'recursive'
       ? createRecursiveGenerationPlan(contract.frameCount)
       : {
           order: Array.from({ length: contract.frameCount }, (_, index) => index),
@@ -454,8 +497,9 @@ export function createAnimationSequenceFramePlan(
     frameCount: contract.frameCount,
     generationOrder: order.map(createAnimationSequenceFrameId),
     frames: Array.from({ length: contract.frameCount }, (_, index) => {
-      const isKeyframe =
-        index === 0 || (contract.method === 'recursive' && index === contract.frameCount - 1);
+      const isKeyframe = motion
+        ? order.indexOf(index) < motion.keys
+        : index === 0 || (contract.method === 'recursive' && index === contract.frameCount - 1);
       return {
         id: createAnimationSequenceFrameId(index),
         index,

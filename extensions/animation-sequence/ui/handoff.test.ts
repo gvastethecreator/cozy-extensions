@@ -60,3 +60,19 @@ test('restores a valid selection and sends only earlier references with a fresh 
   run.frames[0].catalogImageId = null;
   expect(prepareHandoff(run, middle, 'Motion', false)).toBeNull();
 });
+
+test('walk plans keys ahead of playback and brackets transitions with earlier drawing steps', () => {
+  const contract = createAnimationSequenceContract({
+    motionPreset: 'sideview-walk',
+    frameCount: 9,
+    fps: 11,
+    cyclic: false,
+  });
+  const plan = createAnimationSequenceFramePlan(contract);
+  expect([contract.frameCount, contract.fps, contract.cyclic]).toEqual([6, 6, true]);
+  expect(plan.generationOrder.map((id) => selectFrame(plan, id).ordinal)).toEqual([1, 6, 4, 2, 3, 5]);
+  expect(plan.frames.filter((f) => f.isKeyframe).map((f) => f.ordinal)).toEqual([1, 4, 6]);
+  const third = plan.frames[2];
+  expect(third.referenceFrameIds).toEqual([plan.frames[0].id, plan.frames[1].id, plan.frames[3].id]);
+  expect(plan.frames[3].prompt).toContain('Right heel ahead');
+});

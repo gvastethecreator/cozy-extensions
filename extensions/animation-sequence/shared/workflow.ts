@@ -1,5 +1,9 @@
 import type { ExtensionWorkflowDefinition } from '@cozy-extensions/sdk';
-import { createAnimationSequenceContract, createAnimationSequenceFramePlan } from './contract';
+import {
+  createAnimationSequenceContract,
+  createAnimationSequenceFramePlan,
+  poseInstruction,
+} from './contract';
 
 export const RECIPE_ID = 'animation-sequence';
 
@@ -31,6 +35,17 @@ export const buildSpec: ExtensionWorkflowDefinition['buildSpec'] = ({
     plan.frames[0];
   const correcting = params.correctionMode === true;
   if (correcting && references.length === 0) throw new Error('Select a frame to correct.');
+  const pose = poseInstruction(contract, frame.index);
+  const referenceInstruction = (index: number) => {
+    if (pose && Array.isArray(params.executableReferenceFrameIds)) {
+      const id = params.executableReferenceFrameIds[correcting ? index - 1 : index];
+      const ref = plan.frames.find((item) => item.id === id);
+      if (ref?.index === 0) return 'Identity anchor. Match proportions, palette and framing.';
+      if (ref && ref.index < frame.index) return 'Earlier pose. Continue from this position.';
+      if (ref && ref.index > frame.index) return 'Later pose. Lead into this position.';
+    }
+    return 'Frame or reference of this animation. Keep identity, palette, and camera continuous.';
+  };
   const sections = [
     {
       title: 'Objective',
@@ -67,14 +82,16 @@ export const buildSpec: ExtensionWorkflowDefinition['buildSpec'] = ({
       title: 'Frame Target',
       directives: [
         directive('Strategy', frame.strategy),
-        directive('Semantic Phase', frame.semanticPhase),
+        pose ? directive('Pose and continuity', pose) : directive('Semantic Phase', frame.semanticPhase),
         directive(
           'References',
-          createAnimationSequenceReferenceDirective(
-            Array.isArray(params.executableReferenceFrameIds)
-              ? params.executableReferenceFrameIds.map(String)
-              : frame.referenceFrameIds,
-          ),
+          pose
+            ? 'Use the motion instruction for mechanics. Match the first pose for identity. Earlier and later poses guide the transition when attached.'
+            : createAnimationSequenceReferenceDirective(
+                Array.isArray(params.executableReferenceFrameIds)
+                  ? params.executableReferenceFrameIds.map(String)
+                  : frame.referenceFrameIds,
+              ),
         ),
       ],
     },
@@ -106,8 +123,7 @@ export const buildSpec: ExtensionWorkflowDefinition['buildSpec'] = ({
           }
         : {
             role: 'reference',
-            instruction:
-              'Frame or reference of this animation. Keep identity, palette, and camera continuous.',
+            instruction: referenceInstruction(index),
           },
     ),
   };

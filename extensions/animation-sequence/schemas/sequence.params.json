@@ -1,6 +1,14 @@
 {
   "type": "object",
   "properties": {
+    "motionPreset": {
+      "type": "string",
+      "enum": ["sideview-walk", "sideview-run", "idle-breath", "responsive-jump", "combat-strike", "vfx-sequence"]
+    },
+    "motionView": {
+      "type": "string",
+      "enum": ["side-right", "front", "back", "overhead", "screen", "world"]
+    },
     "runId": {
       "type": "string"
     },
