@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.parallax-backgrounds",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "Parallax Backgrounds",
+  "description": "Plan a layered scene and generate one full-canvas layer at a time.",
+  "code": {
+    "studioApi": "^1.8.0",
+    "server": "server/index.js",
+    "ui": {
+      "entry": "ui/index.js",
+      "mode": "module"
+    },
+    "permissions": [
+      "workflows.contribute"
+    ],
+    "contributes": {
+      "workflows": [
+        {
+          "recipeId": "parallax-backgrounds",
+          "labels": {
+            "en": {
+              "title": "Parallax Backgrounds",
+              "description": "Plan a layered scene and generate one full-canvas layer at a time."
+            },
+            "es": {
+              "title": "Fondos por capas",
+              "description": "Planifica una escena y genera sus capas una por una en el mismo lienzo."
+            }
+          },
+          "paramsVersion": 1,
+          "variation": "none",
+          "category": "create",
+          "icon": "layers",
+          "tasks": {
+            "default": "image_generate",
+            "supported": [
+              "image_generate"
+            ]
+          },
+          "requires": {
+            "features": [
+              "exact_layout"
+            ]
+          },
+          "parameters": "schemas/parallax.params.json",
+          "references": {
+            "max": 4
+          },
+          "output": {
+            "fidelity": "standard",
+            "sheetFill": true
+          },
+          "mcp": "generate"
+        }
+      ]
+    }
+  }
+}

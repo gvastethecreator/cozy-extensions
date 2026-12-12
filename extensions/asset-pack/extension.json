@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.asset-pack",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "Asset Pack",
+  "description": "Plan a set of icons and props. Generate one selected subject at a time.",
+  "code": {
+    "studioApi": "^1.8.0",
+    "server": "server/index.js",
+    "ui": {
+      "entry": "ui/index.js",
+      "mode": "module"
+    },
+    "permissions": [
+      "workflows.contribute"
+    ],
+    "contributes": {
+      "workflows": [
+        {
+          "recipeId": "asset-pack",
+          "labels": {
+            "en": {
+              "title": "Asset Pack",
+              "description": "Plan icons and props with shared framing. Generate the selected item."
+            },
+            "es": {
+              "title": "Recursos e iconos",
+              "description": "Planifica iconos y objetos con el mismo encuadre. Genera el elemento seleccionado."
+            }
+          },
+          "paramsVersion": 1,
+          "variation": "details",
+          "category": "game-assets",
+          "icon": "grid",
+          "tasks": {
+            "default": "image_generate",
+            "supported": [
+              "image_generate"
+            ]
+          },
+          "parameters": "schemas/asset-pack.params.json",
+          "references": {
+            "max": 1
+          },
+          "mcp": "generate"
+        }
+      ]
+    }
+  }
+}

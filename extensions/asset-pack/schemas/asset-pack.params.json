@@ -1,0 +1,78 @@
+{
+  "type": "object",
+  "properties": {
+    "subjects": {
+      "type": "array",
+      "maxItems": 24,
+      "items": {
+        "type": "string",
+        "maxLength": 120
+      },
+      "default": [],
+      "description": "One subject per entry. Leave empty to use the Studio prompt as a single subject."
+    },
+    "selected": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 23,
+      "default": 0,
+      "description": "Zero-based index of the only subject to generate."
+    },
+    "use": {
+      "type": "string",
+      "enum": [
+        "inventory",
+        "app",
+        "ability",
+        "prop",
+        "pickup"
+      ],
+      "default": "inventory"
+    },
+    "size": {
+      "type": "integer",
+      "enum": [
+        32,
+        48,
+        64,
+        96,
+        128,
+        192,
+        256,
+        432,
+        512,
+        1024
+      ],
+      "default": 128,
+      "description": "Target square cell in pixels. The output resolution follows Studio."
+    },
+    "margin": {
+      "type": "integer",
+      "enum": [
+        2,
+        3,
+        4
+      ],
+      "default": 2
+    },
+    "pivot": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "center",
+        "bottom"
+      ],
+      "default": "auto"
+    },
+    "safeZone": {
+      "type": "string",
+      "enum": [
+        "none",
+        "android",
+        "maskable"
+      ],
+      "default": "none"
+    }
+  },
+  "additionalProperties": false
+}

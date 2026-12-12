@@ -38,6 +38,17 @@ Four more Create workflows are available on demand with Extension API 1.8.0. Eac
 
 Camera View requires `three` and `@types/three` 0.187.0 installed in the Studio checkout at build time. Its UI includes Three.js, with the MIT license in `assets/THREE-LICENSE.txt`.
 
+Two additional workflows use Extension API 1.8.0 and request only `workflows.contribute`. Both are optional downloads. Each generation covers one selected item, so you can review the result before starting the next one.
+
+| Extension | Recipe id | In Create |
+| --- | --- | --- |
+| `extensions/asset-pack` | `asset-pack` | List icons, props or pickups. Choose a subject, set the margins and pivot, and use a reference to keep the set consistent. |
+| `extensions/parallax` | `parallax-backgrounds` | Plan full-size layers, preview their relative motion and download the layer plan. Choose a layer to generate. The built-in Parallax 2.5D tool remains available for splitting an existing image. |
+
+For agents, `recipeParams.selected` counts from zero in both workflows. In Asset Pack it picks one entry from `subjects`. Leave that list empty to use the main prompt for a single asset. In Parallax Backgrounds the main prompt describes the whole scene. Layer zero is opaque. Set `outputBackground: "transparent"` for every layer above it. The downloaded plan includes the scene prompt and layer settings.
+
+The guides describe the intended output. Check the generated images for clear margins, transparency and visible seams before using them in a game.
+
 Agents can inspect the controls with `studio_recipes`, then use the recipe id with `studio_plan_generation` or `studio_generate`. Run `bun test extensions/sprite-sheet extensions/remaster extensions/cinematic extensions/camera` for the workflow definitions. The card images come from Studio's `assets/workflow-cards`.
 
 `extensions/organizer` is Cozy Organizer: it plans tags and collections for Library images, shows each plan for review, applies it through `ctx.catalog` and can undo every applied plan. It adds the `organizer_*` agent tools and a Library action.

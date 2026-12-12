@@ -1,0 +1,146 @@
+{
+  "type": "object",
+  "properties": {
+    "selected": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0
+    },
+    "horizon_y": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.45
+    },
+    "focal_safe_zone": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "additionalProperties": false,
+      "default": {
+        "x": 0.3,
+        "y": 0.3,
+        "width": 0.4,
+        "height": 0.5
+      }
+    },
+    "layers": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "sky",
+              "far",
+              "mid",
+              "near",
+              "foreground",
+              "fog",
+              "lighting"
+            ]
+          },
+          "depth": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "parallax_x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "parallax_y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "repeat_x": {
+            "type": "boolean"
+          },
+          "brief": {
+            "type": "string",
+            "maxLength": 480
+          },
+          "blend_mode": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "screen",
+              "multiply",
+              "add"
+            ]
+          }
+        },
+        "required": [
+          "role",
+          "depth",
+          "parallax_x",
+          "parallax_y",
+          "repeat_x"
+        ],
+        "additionalProperties": false
+      },
+      "default": [
+        {
+          "role": "sky",
+          "depth": 0,
+          "parallax_x": 0.05,
+          "parallax_y": 0,
+          "repeat_x": true
+        },
+        {
+          "role": "far",
+          "depth": 0.3,
+          "parallax_x": 0.25,
+          "parallax_y": 0.1,
+          "repeat_x": true
+        },
+        {
+          "role": "mid",
+          "depth": 0.6,
+          "parallax_x": 0.55,
+          "parallax_y": 0.25,
+          "repeat_x": true
+        },
+        {
+          "role": "foreground",
+          "depth": 1,
+          "parallax_x": 1,
+          "parallax_y": 0.5,
+          "repeat_x": true
+        }
+      ]
+    }
+  },
+  "additionalProperties": false
+}
