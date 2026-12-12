@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import JSZip from 'jszip';
+import type { CodeExtensionManifest } from '#studio-extension-api';
 import type { ExtensionReleaseEntry, ExtensionReleaseSignature } from '#studio-extensions';
 import { buildExtension, listExtensionFolders } from './build';
 import { REPO_ROOT, resolveStudioDir } from './studio';
@@ -14,6 +15,8 @@ import { REPO_ROOT, resolveStudioDir } from './studio';
 /** Studio's name for the sha256 list inside a code extension archive. */
 const CHECKSUMS_FILE = 'sha256sums.json';
 const PACKS_DIR = path.join(REPO_ROOT, 'packs');
+// Release policy lives here, outside the extension's own manifest (ADR 0019).
+const DEFAULT_WORKFLOWS = new Set(['cozy.character-sheet']);
 /** A fixed timestamp keeps the archive bytes the same for the same files. */
 const FIXED_DATE = new Date('2026-01-01T00:00:00Z');
 
@@ -57,9 +60,9 @@ async function packExtension(name: string, sign: boolean): Promise<ExtensionRele
     compression: 'DEFLATE',
     platform: 'UNIX',
   });
-  const manifest = JSON.parse(await readFile(path.join(built.out, 'extension.json'), 'utf8')) as {
-    title: string;
-  };
+  const manifest: CodeExtensionManifest = JSON.parse(
+    await readFile(path.join(built.out, 'extension.json'), 'utf8'),
+  );
   const archiveName = `${built.id}-${built.version}.zip`;
   await writeFile(path.join(PACKS_DIR, archiveName), archive);
   const entry: ExtensionReleaseEntry = {
@@ -72,6 +75,15 @@ async function packExtension(name: string, sign: boolean): Promise<ExtensionRele
     bytes: archive.byteLength,
     kind: 'code',
   };
+  if (DEFAULT_WORKFLOWS.has(built.id)) {
+    const workflows = manifest.code.contributes?.workflows;
+    if (!workflows?.length) throw new Error(`${built.id} has no workflows to offer`);
+    entry.default = true;
+    entry.workflowOffer = {
+      recipeIds: workflows.map(({ recipeId }) => recipeId),
+      permissions: manifest.code.permissions,
+    };
+  }
   if (sign) {
     if (!signer) throw new Error('Signing is not set up yet; releases are checked by sha256 until a signer is set up.');
     entry.signature = await signer(entry);

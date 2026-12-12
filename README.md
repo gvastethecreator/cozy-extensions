@@ -80,6 +80,8 @@ bun run pack           # build, then write packs/<id>-<version>.zip and packs/in
 
 `bun run pack` writes one zip per extension with a forward-slash `sha256sums.json` inside, and an `index.json` in Studio's release index format. A release publishes each zip as a GitHub release asset under the entry's `tag`, and the matching `index.json` at the repository root. Studio checks the archive's sha256 against the index, then every file against the list inside.
 
+The release list in `tools/pack.ts` selects the workflows to offer on first run. For each one, the index includes `default: true` and a `workflowOffer` with the recipe IDs and permissions from the built manifest. Studio checks those fields before installation. New installations start with these workflows off. Only the user can enable them.
+
 Release signing (Ed25519) is reserved: the index has a `signature` field and `pack` has a `--sign` hook, which refuses until signing is set up. Never commit signing keys.
 
 ## License
