@@ -90,6 +90,46 @@
       "license": "Apache-2.0",
       "licenseUrl": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-fp8",
       "commercial": true
+    },
+    {
+      "name": "z_image_turbo_nvfp4.safetensors",
+      "directory": "diffusion_models",
+      "url": "https://huggingface.co/Comfy-Org/Z-Image-Turbo/resolve/6fc90a3b1b653e935a0d175e260736de25b84df5/split_files/diffusion_models/z_image_turbo_nvfp4.safetensors",
+      "size": 4509509600,
+      "sha256": "a553c889dbcb910de4c98293237573219a37007c1074a3f04576646a088bd5c8",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://huggingface.co/Comfy-Org/Z-Image-Turbo",
+      "commercial": true
+    },
+    {
+      "name": "flux-2-klein-4b-nvfp4.safetensors",
+      "directory": "diffusion_models",
+      "url": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-nvfp4/resolve/1db2b2f776c24b76f1122e5f69ab1949fc620068/flux-2-klein-4b-nvfp4.safetensors",
+      "size": 2460413488,
+      "sha256": "d8c5007b6a3bbbdfd38538bbcef5101a55dfde81894f58d2e3c8701cdef3542b",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-nvfp4",
+      "commercial": true
+    },
+    {
+      "name": "z-image-turbo-Q4_K_M.gguf",
+      "directory": "diffusion_models",
+      "url": "https://huggingface.co/unsloth/Z-Image-Turbo-GGUF/resolve/b40f712c569ecfff42f2307dcc43399ae1d71318/z-image-turbo-Q4_K_M.gguf",
+      "size": 3850130496,
+      "sha256": "4ab6bceb1f0b82c9e725f123848018eac662a6fc1d467c019e13e701afb7b55c",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://huggingface.co/unsloth/Z-Image-Turbo-GGUF",
+      "commercial": true
+    },
+    {
+      "name": "flux-2-klein-4b-Q4_K_M.gguf",
+      "directory": "diffusion_models",
+      "url": "https://huggingface.co/unsloth/FLUX.2-klein-4B-GGUF/resolve/a09d5bb51ac4000ccd9643d10e9db3ed14200508/flux-2-klein-4b-Q4_K_M.gguf",
+      "size": 2604311104,
+      "sha256": "0b25d143c8469b342bc5af3bce92b783bf6b0636d285f7b2f75e38af63af9a15",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://huggingface.co/unsloth/FLUX.2-klein-4B-GGUF",
+      "commercial": true
     }
   ]
 }

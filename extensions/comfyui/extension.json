@@ -5,7 +5,7 @@
   "version": "1.1.0",
   "studio": ">=0.3.0",
   "title": "ComfyUI Starters",
-  "description": "Six starter workflows with pinned model files and licenses. Start and stop local ComfyUI from Studio.",
+  "description": "Starter workflows with pinned model files, licenses and low-VRAM variants. Start and stop local ComfyUI from Studio.",
   "code": {
     "studioApi": "^1.6.0",
     "server": "server/index.js",
@@ -121,6 +121,62 @@
             "es": {
               "title": "FLUX.2 klein 4B edición",
               "description": "Edita una imagen de referencia con una instrucción y conserva lo que no mencionas."
+            }
+          }
+        },
+        {
+          "id": "z-image-turbo-nvfp4",
+          "file": "presets/z-image-turbo-nvfp4.cozy-provider.json",
+          "labels": {
+            "en": {
+              "title": "Z-Image Turbo NVFP4",
+              "description": "Uses core ComfyUI nodes. GPUs without native NVFP4 support may run more slowly."
+            },
+            "es": {
+              "title": "Z-Image Turbo NVFP4",
+              "description": "Usa nodos de ComfyUI. Las GPU sin soporte nativo para NVFP4 pueden tardar más."
+            }
+          }
+        },
+        {
+          "id": "flux2-klein-4b-nvfp4",
+          "file": "presets/flux2-klein-4b-nvfp4.cozy-provider.json",
+          "labels": {
+            "en": {
+              "title": "FLUX.2 klein 4B NVFP4",
+              "description": "Uses core ComfyUI nodes. GPUs without native NVFP4 support may run more slowly."
+            },
+            "es": {
+              "title": "FLUX.2 klein 4B NVFP4",
+              "description": "Usa nodos de ComfyUI. Las GPU sin soporte nativo para NVFP4 pueden tardar más."
+            }
+          }
+        },
+        {
+          "id": "z-image-turbo-gguf",
+          "file": "presets/z-image-turbo-gguf.cozy-provider.json",
+          "labels": {
+            "en": {
+              "title": "Z-Image Turbo GGUF Q4_K_M",
+              "description": "Requires ComfyUI-GGUF for the diffusion model. Uses the standard Qwen text encoder loader."
+            },
+            "es": {
+              "title": "Z-Image Turbo GGUF Q4_K_M",
+              "description": "Requiere ComfyUI-GGUF para el modelo de difusión. Usa el cargador estándar para el codificador Qwen."
+            }
+          }
+        },
+        {
+          "id": "flux2-klein-4b-gguf",
+          "file": "presets/flux2-klein-4b-gguf.cozy-provider.json",
+          "labels": {
+            "en": {
+              "title": "FLUX.2 klein 4B GGUF Q4_K_M",
+              "description": "Requires ComfyUI-GGUF for the diffusion model. Uses the standard Qwen text encoder loader."
+            },
+            "es": {
+              "title": "FLUX.2 klein 4B GGUF Q4_K_M",
+              "description": "Requiere ComfyUI-GGUF para el modelo de difusión. Usa el cargador estándar para el codificador Qwen."
             }
           }
         }

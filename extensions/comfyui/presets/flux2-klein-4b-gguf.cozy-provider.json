@@ -1,0 +1,261 @@
+{
+  "preset": {
+    "id": "flux2-klein-4b-gguf",
+    "version": 1,
+    "task": "image_generation",
+    "profile": "low-vram",
+    "minVramGb": 0,
+    "license": "Apache-2.0",
+    "licenseUrl": "https://huggingface.co/unsloth/FLUX.2-klein-4B-GGUF",
+    "commercial": true
+  },
+  "schemaVersion": 1,
+  "kind": "comfy-workflow",
+  "label": "FLUX.2 klein 4B GGUF Q4_K_M",
+  "baseUrl": "http://127.0.0.1:8188",
+  "auth": {
+    "type": "none"
+  },
+  "nodeMap": {
+    "prompt": "5.text",
+    "seed": "20.noise_seed",
+    "width": "40.width",
+    "height": "40.height"
+  },
+  "outputNode": "10",
+  "controls": [
+    {
+      "key": "diffusion_model",
+      "ref": "1.unet_name",
+      "label": "Diffusion model",
+      "type": "choice",
+      "default": "flux-2-klein-4b-Q4_K_M.gguf"
+    },
+    {
+      "key": "steps",
+      "ref": "22.steps",
+      "label": "Steps",
+      "type": "number",
+      "default": 4
+    },
+    {
+      "key": "sampler",
+      "ref": "21.sampler_name",
+      "label": "Sampler",
+      "type": "choice",
+      "default": "euler"
+    }
+  ],
+  "capabilities": {
+    "maxOutputCount": 1,
+    "imageSizes": [
+      "1K"
+    ],
+    "aspectRatios": [
+      "1:1",
+      "3:4",
+      "4:3",
+      "2:3",
+      "3:2",
+      "9:16",
+      "16:9"
+    ]
+  },
+  "limits": {
+    "concurrency": 1,
+    "timeoutSeconds": 600
+  },
+  "modelFiles": [
+    {
+      "ref": "1.unet_name",
+      "directory": "diffusion_models",
+      "files": [
+        "flux-2-klein-4b-Q4_K_M.gguf"
+      ]
+    },
+    {
+      "ref": "2.clip_name",
+      "directory": "text_encoders",
+      "files": [
+        "qwen_3_4b_fp8_mixed.safetensors",
+        "qwen_3_4b.safetensors"
+      ]
+    },
+    {
+      "ref": "3.vae_name",
+      "directory": "vae",
+      "files": [
+        "flux2-vae.safetensors"
+      ]
+    }
+  ],
+  "workflow": {
+    "1": {
+      "class_type": "UnetLoaderGGUF",
+      "inputs": {
+        "unet_name": "flux-2-klein-4b-Q4_K_M.gguf"
+      }
+    },
+    "2": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen_3_4b_fp8_mixed.safetensors",
+        "type": "flux2",
+        "device": "default"
+      }
+    },
+    "3": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "flux2-vae.safetensors"
+      }
+    },
+    "5": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "text": "",
+        "clip": [
+          "2",
+          0
+        ]
+      }
+    },
+    "6": {
+      "class_type": "ConditioningZeroOut",
+      "inputs": {
+        "conditioning": [
+          "5",
+          0
+        ]
+      }
+    },
+    "7": {
+      "class_type": "EmptyFlux2LatentImage",
+      "inputs": {
+        "width": [
+          "41",
+          0
+        ],
+        "height": [
+          "41",
+          1
+        ],
+        "batch_size": 1
+      }
+    },
+    "9": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "24",
+          0
+        ],
+        "vae": [
+          "3",
+          0
+        ]
+      }
+    },
+    "10": {
+      "class_type": "PreviewImage",
+      "inputs": {
+        "images": [
+          "9",
+          0
+        ]
+      }
+    },
+    "20": {
+      "class_type": "RandomNoise",
+      "inputs": {
+        "noise_seed": 1
+      }
+    },
+    "21": {
+      "class_type": "KSamplerSelect",
+      "inputs": {
+        "sampler_name": "euler"
+      }
+    },
+    "22": {
+      "class_type": "Flux2Scheduler",
+      "inputs": {
+        "steps": 4,
+        "width": [
+          "41",
+          0
+        ],
+        "height": [
+          "41",
+          1
+        ]
+      }
+    },
+    "23": {
+      "class_type": "CFGGuider",
+      "inputs": {
+        "model": [
+          "1",
+          0
+        ],
+        "positive": [
+          "5",
+          0
+        ],
+        "negative": [
+          "6",
+          0
+        ],
+        "cfg": 1
+      }
+    },
+    "24": {
+      "class_type": "SamplerCustomAdvanced",
+      "inputs": {
+        "noise": [
+          "20",
+          0
+        ],
+        "guider": [
+          "23",
+          0
+        ],
+        "sampler": [
+          "21",
+          0
+        ],
+        "sigmas": [
+          "22",
+          0
+        ],
+        "latent_image": [
+          "7",
+          0
+        ]
+      }
+    },
+    "40": {
+      "class_type": "EmptyImage",
+      "inputs": {
+        "width": 1024,
+        "height": 1024,
+        "batch_size": 1,
+        "color": 0
+      }
+    },
+    "41": {
+      "class_type": "GetImageSize",
+      "inputs": {
+        "image": [
+          "40",
+          0
+        ]
+      }
+    }
+  },
+  "requires": {
+    "customNodes": [
+      "UnetLoaderGGUF"
+    ]
+  }
+}
