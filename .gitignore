@@ -47,6 +47,8 @@ Thumbs.db
 !/extensions/visual-perception/assets/segmentation-icon.webp
 !/extensions/visual-perception/assets/shader-sheet-card.webp
 !/extensions/visual-perception/assets/shader-sheet-icon.webp
+!/extensions/character-lab/assets/character-lab-control-atlas.webp
+!/extensions/character-lab/assets/character-lab-option-atlas.webp
 *.gif
 *.avif
 *.gguf

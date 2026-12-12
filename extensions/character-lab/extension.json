@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.character-lab",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "Character Lab",
+  "description": "Create character poses, sprite sheets, scenes, variations and transformations.",
+  "code": {
+    "studioApi": "^1.16.0",
+    "server": "server/index.js",
+    "ui": {
+      "entry": "ui/index.js",
+      "mode": "module"
+    },
+    "permissions": [
+      "workflows.contribute"
+    ],
+    "contributes": {
+      "workflows": [
+        {
+          "recipeId": "character-lab",
+          "aliases": [
+            "character-poses",
+            "character-sprites",
+            "character-scenes",
+            "character-variants",
+            "character-transforms"
+          ],
+          "labels": {
+            "en": {
+              "title": "Character Lab",
+              "description": "Create character poses, sprite sheets, scenes, variations and transformations."
+            },
+            "es": {
+              "title": "Laboratorio de personajes",
+              "description": "Crea poses, hojas de sprites, escenas, variantes y transformaciones de personajes."
+            }
+          },
+          "paramsVersion": 1,
+          "variation": "details",
+          "category": "characters",
+          "icon": "user",
+          "tasks": {
+            "default": "image_generate",
+            "supported": [
+              "image_generate",
+              "image_edit",
+              "sprite_sheet"
+            ]
+          },
+          "parameters": "schemas/lab.params.json",
+          "references": {
+            "max": 4
+          },
+          "output": {
+            "fidelity": "standard"
+          },
+          "mcp": "generate",
+          "composer": {
+            "sourceFirst": true
+          }
+        }
+      ]
+    }
+  }
+}

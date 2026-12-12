@@ -1,0 +1,75 @@
+{
+  "type": "object",
+  "properties": {
+    "mode": {
+      "type": "string",
+      "enum": [
+        "poses",
+        "spritesheets",
+        "scenes",
+        "special",
+        "effects",
+        "motion",
+        "profile"
+      ]
+    },
+    "actionId": {
+      "type": "string"
+    },
+    "actionLabel": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string"
+    },
+    "actionPrompt": {
+      "type": "string"
+    },
+    "task": {
+      "type": "string"
+    },
+    "mediaType": {
+      "type": "string"
+    },
+    "capability": {
+      "type": "string"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "additionalPrompt": {
+      "type": "string"
+    },
+    "style": {
+      "type": "string"
+    },
+    "clothing": {
+      "type": "string"
+    },
+    "bodyType": {
+      "type": "string"
+    },
+    "expression": {
+      "type": "string"
+    },
+    "backgroundColor": {
+      "type": "string"
+    },
+    "labAspectRatio": {
+      "type": "string"
+    },
+    "frames": {
+      "type": "number"
+    },
+    "referencesCount": {
+      "type": "number"
+    },
+    "hasSource": {
+      "type": "boolean"
+    },
+    "isCouplesPose": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false
+}

@@ -69,6 +69,18 @@ The official, on-demand Animation Sequence workflow (Extension API 1.14) uses th
 
 Permissions are `workflows.contribute`, `workflows.runs`, `storage`, `catalog.read`, `images.process` and `outputs.capture`. Generation is available in Create only. With Write access, the `animation_capture` tool accepts `operation: "outputs.capture"`, the exact exported GIF filename in `file` and its associated `jobId`. Studio verifies the output and the job. Repeating the same capture returns the existing receipt.
 
+### Character Lab
+
+The on-demand Character Lab workflow (`cozy.character-lab`, Extension API 1.16) needs only `workflows.contribute`. Open the Lab or go straight to poses, sprites, scenes, variants or transformations. Each workspace keeps a shared subject and up to four images. Each mode remembers its own prompt and controls. Transformations require a source image. Video and analysis actions stay unavailable.
+
+Review a single action or up to eight distinct actions in Studio. A group requests one image per action before wildcard expansion. Changing the source, references, workspace, provider or mode cancels the review. For MCP, use `studio_generate` with recipe `character-lab`, an available `recipeParams.actionId` such as `poses:front` and the complete prompt. The first image supplies the character identity. Further images supply references or the other characters in a group pose.
+
+The package includes the two WebP atlases and their frame coordinates. Keep the original artwork outside Git and the extension folder. To reproduce the atlases, point the following command at a local folder containing `mannequin-v1-512/` and `option-icons-v1/` and choose a new output folder outside the sources. It uses the Studio checkout's Sharp and prints both SHA-256 digests. Compare them with the shipped assets before replacing anything.
+
+```sh
+bun run tools/character-lab-icons.ts <sources> <new-output-directory>
+```
+
 ### Sprite Atlas
 
 The official Sprite Atlas workflow (`cozy.sprite-atlas`, Extension API 1.15) is available on demand. Studio checks its source and backs up eligible runs before copying them to extension storage. A missing reference or an export outside a run can prevent the transfer. The built-in workflow keeps its own records when you disable the extension.
