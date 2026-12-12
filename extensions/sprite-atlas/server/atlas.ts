@@ -99,6 +99,7 @@ export function atlasFiles(ctx: ExtensionServerContext, store: Store, files: Ret
         frame_layout.push({
           id: row.id,
           fps: spec.fps,
+          ...(spec.motionPreset && { motionPreset: spec.motionPreset }),
           loop: spec.loop,
           ...(!fixture && n?.normalized
             ? { normalized: true, sourceSize: n.sourceSize, fit: n.fit, kernel: n.kernel }

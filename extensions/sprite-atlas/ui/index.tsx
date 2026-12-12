@@ -14,6 +14,7 @@ import { canCompose, prepareRow } from './handoff';
 import { DraftSettings, DraftPreview } from './Draft';
 import { Rows, RowEditor } from './Rows';
 import { Output } from './Output';
+import { Grid } from './Grid';
 import en from './en.json';
 import es from './es.json';
 import css from './atlas.css' with { type: 'text' };
@@ -50,6 +51,7 @@ export default defineUi((host) => {
     });
     const variants = typeof params.variantsPerRow === 'number' ? params.variantsPerRow : 1;
     const [working, work] = useState(false);
+    const [grid, showGrid] = useState(false);
     const [notice, report] = useState<{ key: string; error?: boolean } | null>(null);
     const [offer, saveOffer] = useState<SpriteAtlasComposeResult | null>(null);
     const last = useRef(params);
@@ -139,9 +141,13 @@ export default defineUi((host) => {
         return result ? 'saved' : 'cancelled';
       }, 'saveFailed');
     }
+    if (grid) return <Grid host={host} api={api} close={() => showGrid(false)} />;
     const controls = (
       <div className="sa-controls sa-stack">
         <style>{css}</style>
+        <button type="button" onClick={() => showGrid(true)} disabled={busy}>
+          {t('grid')}
+        </button>
         <div className="sa-heading">
           <strong>{t('recent')}</strong>
           <button
@@ -245,7 +251,7 @@ export default defineUi((host) => {
           {notice && <p role={notice.error ? 'alert' : 'status'}>{t(notice.key)}</p>}
           {unavailable && <p role="alert">{t('loadError')}</p>}
           {!id ? (
-            <DraftPreview host={host} contract={draft} />
+            <DraftPreview host={host} contract={draft} props={props} />
           ) : !active ? (
             <p>{t(unavailable ? 'unavailable' : 'loading')}</p>
           ) : !row ? (
@@ -261,6 +267,7 @@ export default defineUi((host) => {
               <Rows run={active} row={row} select={(r) => select(id, r)} busy={busy} t={t} />
               <div className="sa-stage">
                 <RowEditor
+                  lang={props.language === 'es' ? 'es' : 'en'}
                   key={row.id + ':' + row.updatedAt}
                   host={host}
                   api={api}

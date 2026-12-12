@@ -1,6 +1,11 @@
 {
   "type": "object",
   "properties": {
+    "motionByRow": {
+      "type": "array",
+      "maxItems": 64,
+      "items": { "type": "string", "enum": ["free", "sideview-walk", "sideview-run", "idle-breath", "responsive-jump", "combat-strike", "vfx-sequence"] }
+    },
     "presetId": {
       "type": "string"
     },

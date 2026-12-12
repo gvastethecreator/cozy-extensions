@@ -1,5 +1,11 @@
 import { expect, test } from 'bun:test';
-import { createSpriteAtlasContract, requiresIdleAnchor, type SpriteAtlasRunView } from '../shared/contract';
+import {
+  createSpriteAtlasContract,
+  createSpriteAtlasContractParams,
+  motionInstruction,
+  requiresIdleAnchor,
+  type SpriteAtlasRunView,
+} from '../shared/contract';
 import { canCompose, canReview, prepareRow } from './handoff';
 
 test('uses the saved contract and live idle anchor, and keeps fixture review separate', () => {
@@ -48,4 +54,22 @@ test('uses the saved contract and live idle anchor, and keeps fixture review sep
   expect(requiresIdleAnchor(directional, 'walk-left')).toBe(true);
   expect(requiresIdleAnchor({ ...contract, rows: contract.rows.slice(1) }, 'run')).toBe(false);
   expect(requiresIdleAnchor(createSpriteAtlasContract({ presetId: 'texture-pack' }), 'stone')).toBe(false);
+});
+
+test('stores motion by temporal row and requests chronological cells in the original view', () => {
+  const presetId = 'topdown-character';
+  const base = createSpriteAtlasContract({ presetId });
+  const input = base.rows.map((r) => (r.id === 'walk-down' ? 'sideview-walk' : 'free'));
+  const stored = createSpriteAtlasContract({ presetId, motionByRow: input });
+  const rebuilt = createSpriteAtlasContract(createSpriteAtlasContractParams(stored));
+  expect(rebuilt).toEqual(stored);
+  const row = rebuilt.rows.find((r) => r.id === 'walk-down')!;
+  expect(row).toMatchObject({ motionPreset: 'sideview-walk', frames: 6, fps: 6, loop: true });
+  const prompt = motionInstruction(row, rebuilt.camera);
+  expect(prompt).toContain('topdown camera, facing down');
+  expect(prompt).toMatch(/1\. Left heel.*2\. Load.*3\. Lift.*4\. Right heel/);
+  expect(createSpriteAtlasContractParams(base)).not.toHaveProperty('motionByRow');
+  expect(createSpriteAtlasContract({ presetId: 'texture-pack', motionByRow: input })).toEqual(
+    createSpriteAtlasContract({ presetId: 'texture-pack' }),
+  );
 });

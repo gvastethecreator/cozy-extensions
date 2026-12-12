@@ -75,7 +75,11 @@ The official Sprite Atlas workflow (`cozy.sprite-atlas`, Extension API 1.15) is 
 
 Choose a preset and cell size. Generate a strip through Studio's review or attach an image from the same workspace. Start animation rows with an idle strip. The first usable variant fills a row. Sync recovers jobs from that run. Studio preserves the original PNG, JPEG or WebP bytes before the extension normalizes the strip. Only uniform padding above and below the artwork can be removed. Slots keep their left-to-right order.
 
+In a new animation atlas, you can choose Walk, Run, Idle, Jump, Strike or Visual effect for each motion row. Idle rows allow breathing to preserve the identity anchor. A plan sets the cell count, frame rate and loop for that row. Free restores the preset. The strip always runs left to right in playback order, with the original camera and facing. Start playback manually, pause or step through the poses to review them.
+
 Compose regular rows into a PNG atlas and a JSON manifest, then run technical checks and review the artwork separately. Test images stay separate from the composed atlas. A newly composed atlas can be saved to the Library after confirmation when the run has an eligible completed job. Downloading the PNG and manifest works independently of that approval.
+
+Choose **Reorder sheet** for an existing regular grid without gaps or margins. Use 1–64 rows and columns, 2–256 pieces total and up to 4,194,304 pixels. Select a piece, add comma-separated tags and move it by button or destination number. Restoring the original order preserves the tags. Download `sprite-grid.zip` before leaving this view. It contains `atlas.png` and `manifest.json` with each piece’s original cell ID, tags, source and destination coordinates. The original image stays intact.
 
 The extension requires `workflows.contribute`, `workflows.runs`, `storage`, `catalog.read`, `images.process` and `outputs.capture`. Generation is available through Create. With Write access, `atlas_capture` accepts `operation: "outputs.capture"`, the exact PNG filename in `file` and its associated `jobId`. Repeating a capture returns its existing receipt.
 

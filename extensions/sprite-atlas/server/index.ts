@@ -3,6 +3,7 @@ import { RECIPE_ID, buildSpec } from '../shared/workflow';
 import { check, hasAtlas, storage, view } from './store';
 import { rowFiles, supported } from './rows';
 import { atlasFiles, framePath } from './atlas';
+import { gridFiles } from './grid';
 import { isSpriteAtlasBlockedReasonKind } from '../shared/contract';
 import { runService } from './runs';
 
@@ -24,6 +25,7 @@ export default defineServer((ctx) => {
   const store = storage(ctx);
   const files = rowFiles(ctx, store);
   const atlas = atlasFiles(ctx, store, files);
+  const grid = gridFiles(ctx, store, files);
   const { runs, edit, reconcile, jobs } = runService(ctx, store, files);
   // A job id and a file must come from the same export. Studio separately checks
   // the user's action, process lifetime, content digest, job ownership and workspace.
@@ -37,6 +39,16 @@ export default defineServer((ctx) => {
       workspaceId && (await ctx.catalog.workspaces()).some((ws) => ws.id === workspaceId),
       'Choose an available workspace.',
     );
+    if (kind === 'grid') {
+      if (request.method === 'GET' && id === 'source' && action && parts.length === 3)
+        return edit(() =>
+          grid(workspaceId, 'source', { catalogImageId: action, sourceHash: url.searchParams.get('v') }),
+        );
+      check(request.method === 'POST' && parts.length === 2 && (id === 'inspect' || id === 'export'));
+      const input = await body(request);
+      check(input.workspaceId === undefined || input.workspaceId === workspaceId);
+      return edit(() => grid(workspaceId, id, input));
+    }
     if (request.method === 'GET' && kind === 'images') {
       if (!id) {
         const page = await ctx.catalog.page({

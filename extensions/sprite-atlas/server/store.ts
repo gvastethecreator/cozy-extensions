@@ -5,6 +5,7 @@ import { ToolError, type ExtensionServerContext } from '@cozy-extensions/sdk';
 import {
   atlasDimensions,
   createSpriteAtlasContract,
+  motionInstruction,
   type SpriteAtlasRun as Run,
   type SpriteAtlasRowState as Row,
   type SpriteAtlasRunView,
@@ -58,6 +59,7 @@ function createRowPrompt(run: Run, row: Row, basePrompt: string) {
     `Row: ${row.id}`,
     `Action: ${rowSpec?.action || row.id}`,
     `Frames: ${row.frames}`,
+    ...(rowSpec?.motionPreset ? [motionInstruction(rowSpec, contract.camera)] : []),
     `Base prompt: ${basePrompt || run.title}`,
     `Preset: ${contract.presetId}`,
     `Asset kind: ${contract.assetKind}`,

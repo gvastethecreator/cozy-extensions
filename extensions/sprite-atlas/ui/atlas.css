@@ -62,6 +62,23 @@
 .sa-gray {background:#888}
 .sa-black {background:#000}
 .sa-checker {background:repeating-conic-gradient(#aaa 0 25%,#ddd 0 50%) 0 0 / 16px 16px}
+.sa-film {width:100%;max-height:190px;overflow:hidden}
+.sa-player .sa-film img {display:block;max-width:none;height:auto;max-height:none;image-rendering:pixelated}
+.sa-plan label {align-items:stretch;flex-direction:column}
+.sa-editor .sa-plan label select {width:100%;font-size:12px}
+.sa-editor .sa-poses {padding:6px}
+.sa-poses :is(ol,ul) {padding-inline-start:18px;list-style:revert}
+.sa-poses li {margin-block:4px}
+.sa-poses li strong {color:var(--wb-accent-ink)}
+.sa-grid-size {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sa-grid-size input,.sa-piece-controls input {width:100%;padding:8px;color:var(--wb-ink);background:var(--wb-well);border:1px solid var(--wb-line);border-radius:var(--wb-radius)}
+.sa-piece-controls label:first-child {flex:1 1 174px}
+.sa-piece-controls label:first-child input {flex:1 1 120px}
+.sa-grid-scroll {overflow:auto;min-height:112px;max-height:60vh}
+.sa-piece-grid {display:grid;gap:6px;padding:4px}
+.sa-piece-grid button {display:grid;align-content:start;text-align:left;overflow-wrap:anywhere;gap:6px}
+.sa-piece-grid button canvas {width:100%;height:clamp(62px,14vh,146px);image-rendering:pixelated;object-fit:contain;background:var(--wb-well);border-radius:var(--wb-radius)}
+.sa-piece-grid span {font-size:12px}
 @container atlas (max-width:660px) {
   .sa-stage {grid-template-columns:minmax(0,1fr)}
 }

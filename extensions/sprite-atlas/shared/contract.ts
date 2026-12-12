@@ -1,3 +1,5 @@
+import { getMotionPreset, type MotionPreset } from '../../shared/motion';
+
 export const SPRITE_ATLAS_PRESET_IDS = [
   'codex-pet',
   'platformer-character',
@@ -81,6 +83,7 @@ export interface SpriteAtlasCellSpec {
 }
 
 export interface SpriteAtlasRowSpec {
+  motionPreset?: string;
   id: string;
   frames: number;
   fps: number;
@@ -650,6 +653,7 @@ export const SPRITE_ATLAS_PRESET_DEFINITIONS = {
 } satisfies Record<SpriteAtlasPresetId, SpriteAtlasPresetDefinition>;
 
 export interface CreateSpriteAtlasRunRequest {
+  motionByRow?: string[];
   workspaceId?: string;
   title?: string;
   presetId?: SpriteAtlasPresetId;
@@ -745,6 +749,28 @@ export function createSpriteAtlasPresetSummaries(): SpriteAtlasPresetSummary[] {
   });
 }
 
+export function allowedMotion(rowId: string, motion: MotionPreset) {
+  return !isSpriteAtlasIdleRow(rowId) || motion.id === 'idle-breath';
+}
+
+// A strip keeps the atlas projection. Left and right refer to the character's body.
+export function rowFacing(id: string) {
+  const side = id.split('-').at(-1);
+  return side && ['up', 'down', 'left', 'right', 'ne', 'nw', 'se', 'sw'].includes(side) ? side : null;
+}
+
+export function motionInstruction(row: SpriteAtlasRowSpec, camera: string) {
+  const motion = getMotionPreset(row.motionPreset);
+  if (!motion) return '';
+  const facing = rowFacing(row.id);
+  return [
+    `Use the ${camera} camera${facing ? ', facing ' + facing : ''} in every pose. Left and right are anatomical. Keep this view and the same scale throughout.`,
+    `Place cells left to right in playback order at ${row.fps} fps. ${row.loop ? 'Join the final pose to the first.' : 'Play once.'}`,
+    motion.poses.map((pose, i) => `${i + 1}. ${pose.en}`).join('; '),
+    ...motion.checks.map((check) => check.en),
+  ].join(' ');
+}
+
 export function createSpriteAtlasContract(
   params: Record<string, unknown> | null | undefined = {},
 ): SpriteAtlasContract {
@@ -799,16 +825,24 @@ export function createSpriteAtlasContract(
       safeMarginX: Math.max(0, Math.round(readNumber(input, 'safeMarginX', preset.cell.safeMarginX))),
       safeMarginY: Math.max(0, Math.round(readNumber(input, 'safeMarginY', preset.cell.safeMarginY))),
     },
-    rows: preset.rows.map((presetRow) => ({
-      id: presetRow.id,
-      frames: Math.max(1, Math.round(presetRow.frames)),
-      fps: Math.max(1, Math.round(presetRow.fps ?? 8)),
-      loop: presetRow.loop ?? true,
-      action: presetRow.action ?? '',
-      mirrorPair: presetRow.mirrorPair ?? null,
-      repeatMode: presetRow.repeatMode ?? null,
-      tileRole: presetRow.tileRole ?? null,
-    })),
+    rows: preset.rows.map((presetRow, index) => {
+      const selected =
+        frameSemantics === 'temporal' && Array.isArray(input.motionByRow)
+          ? getMotionPreset(input.motionByRow[index])
+          : undefined;
+      const motion = selected && allowedMotion(presetRow.id, selected) ? selected : undefined;
+      return {
+        id: presetRow.id,
+        ...(motion && { motionPreset: motion.id }),
+        frames: motion?.poses.length ?? Math.max(1, Math.round(presetRow.frames)),
+        fps: motion?.fps ?? Math.max(1, Math.round(presetRow.fps ?? 8)),
+        loop: motion?.loop ?? presetRow.loop ?? true,
+        action: motion?.name.en ?? presetRow.action ?? '',
+        mirrorPair: presetRow.mirrorPair ?? null,
+        repeatMode: presetRow.repeatMode ?? null,
+        tileRole: presetRow.tileRole ?? null,
+      };
+    }),
     qaMode: isQaMode(qaModeValue) ? qaModeValue : 'standard',
   };
 }
@@ -817,6 +851,9 @@ export function createSpriteAtlasContract(
 export function createSpriteAtlasContractParams(contract: SpriteAtlasContract) {
   return {
     presetId: contract.presetId,
+    ...(contract.rows.some((row) => row.motionPreset) && {
+      motionByRow: contract.rows.map((row) => row.motionPreset ?? 'free'),
+    }),
     stylePreset: contract.stylePreset,
     customStyle: contract.customStyle ?? '',
     frameBudget: contract.frameBudget,

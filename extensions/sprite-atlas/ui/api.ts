@@ -1,5 +1,6 @@
 import type { ExtensionUiHost } from '@cozy-extensions/sdk';
 import type { Page } from '../../shared/Attach';
+import type { GridInfo, GridPiece } from '../shared/grid';
 import type {
   CreateSpriteAtlasRunRequest,
   ImportSpriteAtlasRowRequest,
@@ -29,6 +30,22 @@ export function atlasApi(host: ExtensionUiHost, workspaceId: string) {
       body: JSON.stringify(body),
     });
   return {
+    inspect: (catalogImageId: string, columns: number, rows: number) =>
+      post<GridInfo>('grid/inspect', { catalogImageId, columns, rows }),
+    source: (catalogImageId: string, hash: string) =>
+      host.api.url(scope('grid/source/' + encodeURIComponent(catalogImageId), { v: hash })),
+    exportGrid: (
+      catalogImageId: string,
+      sourceHash: string,
+      columns: number,
+      rows: number,
+      pieces: GridPiece[],
+    ) =>
+      host.api.fetch(scope('grid/export'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ catalogImageId, sourceHash, columns, rows, pieces }),
+      }),
     list: () => host.api.json<{ runs: Run[] }>(scope('runs')),
     get: (id: string) => host.api.json<Run>(scope(run(id))),
     prompt: (id: string, row: string) =>
@@ -46,12 +63,16 @@ export function atlasApi(host: ExtensionUiHost, workspaceId: string) {
     async download(record: Run, kind: 'atlas' | 'manifest' | 'fixture') {
       const res = await host.api.fetch(file(record, kind));
       if (!res.ok) throw new Error();
-      const anchor = document.createElement('a');
-      anchor.download = kind + (kind === 'manifest' ? '.json' : '.png');
-      anchor.href = URL.createObjectURL(await res.blob());
-      anchor.click();
-      setTimeout(() => URL.revokeObjectURL(anchor.href), 1000);
+      downloadBlob(await res.blob(), kind + (kind === 'manifest' ? '.json' : '.png'));
     },
   };
 }
 export type Api = ReturnType<typeof atlasApi>;
+
+export function downloadBlob(blob: Blob, name: string) {
+  const anchor = document.createElement('a');
+  anchor.download = name;
+  anchor.href = URL.createObjectURL(blob);
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(anchor.href), 1000);
+}

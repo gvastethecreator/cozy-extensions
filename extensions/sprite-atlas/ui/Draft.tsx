@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PlanSelector, PoseGuide } from './Motion';
 import { uiComponents } from '@cozy-extensions/sdk/react';
 import type { ExtensionUiHost, ExtensionWorkflowViewProps } from '@cozy-extensions/sdk';
 import {
@@ -62,7 +63,9 @@ export function DraftSettings({
               aria-pressed={p.id === contract.presetId}
               onClick={() => {
                 const next = createSpriteAtlasContract({ presetId: p.id });
-                setParams({ ...params, presetId: p.id, stylePreset: next.stylePreset });
+                const nextParams = { ...params };
+                if (p.id !== contract.presetId) delete nextParams.motionByRow;
+                setParams({ ...nextParams, presetId: p.id, stylePreset: next.stylePreset });
               }}
             >
               <strong>{t('preset.' + p.id)}</strong>
@@ -101,7 +104,15 @@ export function DraftSettings({
   );
 }
 
-export function DraftPreview({ host, contract }: { host: ExtensionUiHost; contract: SpriteAtlasContract }) {
+export function DraftPreview({
+  host,
+  contract,
+  props,
+}: {
+  host: ExtensionUiHost;
+  contract: SpriteAtlasContract;
+  props: ExtensionWorkflowViewProps;
+}) {
   const { t } = host;
   const { width, height } = atlasDimensions(contract);
   return (
@@ -125,7 +136,9 @@ export function DraftPreview({ host, contract }: { host: ExtensionUiHost; contra
       <p>
         {t(contract.frameSemantics)} · {t(contract.extractionMode)} · {t('camera.' + contract.camera)}
       </p>
-      <p>{t('planHint')}</p>
+      <p>
+        {t('planHint')} {contract.frameSemantics === 'temporal' && t('motionHint')}
+      </p>
       <div className="sa-plan">
         {contract.rows.map((r) => (
           <div key={r.id}>
@@ -138,6 +151,10 @@ export function DraftPreview({ host, contract }: { host: ExtensionUiHost; contra
                 <i key={i} />
               ))}
             </div>
+            {contract.frameSemantics === 'temporal' && (
+              <PlanSelector contract={contract} props={props} row={r} t={t} />
+            )}
+            <PoseGuide row={r} t={t} lang={props.language === 'es' ? 'es' : 'en'} />
           </div>
         ))}
       </div>

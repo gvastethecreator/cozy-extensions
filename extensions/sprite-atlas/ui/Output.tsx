@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { usePlayback } from './Motion';
 import type { ExtensionUiHost } from '@cozy-extensions/sdk';
 import type { SpriteAtlasRunView as Run, SpriteAtlasRowView as Row } from '../shared/contract';
 import { canReview } from './handoff';
@@ -62,7 +63,6 @@ export function Output({
               {t('manifest')}
             </button>
           </div>
-          <RowPlayer key={row.id} api={api} run={run} row={row} t={t} matte={matte} />
           {repeat && (
             <div className={'sa-matte sa-' + matte}>
               <Picture src={api.url(run, 'repeat', row.id)} alt={t('repeat')} fallback={t('previewError')} />
@@ -71,6 +71,9 @@ export function Output({
         </div>
       ) : (
         <p>{t('notComposed')}</p>
+      )}
+      {(hasAtlas || (row.hasStrip && run.contract.frameSemantics === 'temporal')) && (
+        <RowPlayer key={row.id + ':' + row.updatedAt} api={api} run={run} row={row} t={t} matte={matte} />
       )}
       <div className="sa-report">
         <strong>{t('technical')}</strong>
@@ -130,21 +133,52 @@ function RowPlayer({
   t: ExtensionUiHost['t'];
   matte: string;
 }) {
-  const [frame, seek] = useState(0);
+  const spec = run.contract.rows.find((r) => r.id === row.id)!;
+  const temporal = run.contract.frameSemantics === 'temporal';
+  const { frame, setFrame: seek, container, playing, toggle } = usePlayback(spec);
   const label = t('frame', { n: frame + 1, total: row.frames });
   return (
-    <div className="sa-player">
+    <div className="sa-player" ref={container}>
       <div className={'sa-matte sa-' + matte}>
-        <Picture
-          src={api.url(run, 'frame', row.id, frame)}
-          alt={row.id + ' · ' + label}
-          fallback={t('previewError')}
-        />
+        {temporal ? (
+          <div
+            className="sa-film"
+            style={{
+              aspectRatio: run.contract.cell.width + '/' + run.contract.cell.height,
+              maxWidth: (190 * run.contract.cell.width) / run.contract.cell.height,
+            }}
+          >
+            <img
+              src={api.url(run, 'strip', row.id)}
+              alt={row.id + ' · ' + label}
+              style={{
+                width: row.frames * 100 + '%',
+                transform: 'translateX(' + (-100 * frame) / row.frames + '%)',
+              }}
+            />
+          </div>
+        ) : (
+          <Picture
+            src={api.url(run, 'frame', row.id, frame)}
+            alt={row.id + ' · ' + label}
+            fallback={t('previewError')}
+          />
+        )}
       </div>
       <div className="sa-stack">
         <span>
           {row.id} · {label}
         </span>
+        {temporal && (
+          <div className="sa-bar">
+            <button type="button" onClick={toggle}>
+              {t(playing ? 'pause' : 'play')}
+            </button>
+            <span>
+              {spec.fps} FPS · {t(spec.loop ? 'loop' : 'once')}
+            </span>
+          </div>
+        )}
         <input
           type="range"
           min={1}

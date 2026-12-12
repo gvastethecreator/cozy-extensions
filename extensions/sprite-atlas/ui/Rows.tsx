@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PoseGuide } from './Motion';
 import type { ExtensionUiHost } from '@cozy-extensions/sdk';
 import { uiComponents } from '@cozy-extensions/sdk/react';
 import { Attach } from '../../shared/Attach';
@@ -81,6 +82,7 @@ export function Rows({
 }
 
 export function RowEditor({
+  lang,
   run,
   row,
   host,
@@ -96,6 +98,7 @@ export function RowEditor({
   run: Run;
   row: Row;
   host: ExtensionUiHost;
+  lang: 'en' | 'es';
   api: Api;
   busy: boolean;
   generateBlock?: string | null;
@@ -136,7 +139,7 @@ export function RowEditor({
             alt={t('guide') + ' · ' + row.id}
             fallback={t('previewError')}
           />
-          <p>{spec?.action}</p>
+          {spec?.motionPreset ? <PoseGuide row={spec} t={t} lang={lang} /> : <p>{spec?.action}</p>}
         </>
       ) : tab === 'prompt' ? (
         <>

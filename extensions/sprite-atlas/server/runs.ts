@@ -183,7 +183,9 @@ export function runService(ctx: ExtensionServerContext, store: Store, files: Ret
             !run.rows.some((other) => other !== row && other.dispatch?.dispatchId === params.dispatchId) &&
             task === 'sprite_sheet',
         );
-        for (const [key, value] of Object.entries(createSpriteAtlasContractParams(run.contract)))
+        const stored = createSpriteAtlasContractParams(run.contract);
+        if (!stored.motionByRow) check(params.motionByRow === undefined);
+        for (const [key, value] of Object.entries(stored))
           check(JSON.stringify(params[key]) === JSON.stringify(value));
         if (requiresIdleAnchor(run.contract, row.id)) {
           const anchor = run.rows.find((r) => r.id === run.anchor?.rowId);

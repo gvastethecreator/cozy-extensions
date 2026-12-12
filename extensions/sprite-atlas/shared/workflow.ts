@@ -1,5 +1,5 @@
 import type { ExtensionWorkflowDefinition } from '@cozy-extensions/sdk';
-import { createSpriteAtlasContract } from './contract';
+import { createSpriteAtlasContract, motionInstruction } from './contract';
 export const RECIPE_ID = 'sprite-atlas';
 function directive(label: string, value: string) {
   return { label, value };
@@ -47,6 +47,7 @@ function buildSpriteAtlasDirectives(params: Record<string, unknown>) {
         directive('Camera', contract.camera),
         directive('Style', contract.customStyle || contract.stylePreset),
         directive('Row', row ? describeSpriteAtlasRow(row) : ''),
+        ...(row?.motionPreset ? [directive('Playback', motionInstruction(row, contract.camera))] : []),
         directive(
           'Rows',
           row

@@ -8,10 +8,12 @@ export function Attach({
   api,
   onAttach,
   busy,
+  note,
 }: {
   host: ExtensionUiHost;
   api: { images(cursor: string): Promise<Page> };
   onAttach: (id: string) => void;
+  note?: string;
   busy: boolean;
 }) {
   const { t } = host;
@@ -38,7 +40,7 @@ export function Attach({
   }, [api, stack]);
   return (
     <div className="as-gallery">
-      <p>{t('attachNote')}</p>
+      <p>{note ?? t('attachNote')}</p>
       {failed ? (
         <p role="alert">{t('loadError')}</p>
       ) : !data ? (
