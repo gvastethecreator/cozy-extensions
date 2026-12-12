@@ -27,7 +27,9 @@ packs/                release archives and index.json (not committed)
 
 `extensions/comfyui` is ComfyUI Starters. It ships six starter presets (SD 1.5 Quick, SD 1.5 Image to image, SDXL-Lightning, Z-Image Turbo, FLUX.2 klein 4B and its edit preset) and four low-VRAM variants with a pinned model catalog. Studio reads these files without starting a process.
 
-Z-Image Turbo and FLUX.2 klein 4B each have two experimental text-to-image variants. NVFP4 uses core ComfyUI nodes and may run more slowly on GPUs that emulate it. GGUF Q4_K_M needs the `UnetLoaderGGUF` node from [ComfyUI-GGUF](https://github.com/city96/ComfyUI-GGUF). Both keep the standard Qwen encoder and VAE loaders. The four variants have not been tested on hardware. Their `minVramGb` is 0 until measured. File sizes describe disk use. A matching file name on an existing server does not verify that file’s hash or license.
+Z-Image Turbo and FLUX.2 klein 4B each have two experimental text-to-image variants. NVFP4 uses core ComfyUI nodes and may run more slowly on GPUs that emulate it. GGUF Q4_K_M needs the `UnetLoaderGGUF` node from [ComfyUI-GGUF](https://github.com/city96/ComfyUI-GGUF). Both keep the standard Qwen encoder and VAE loaders.
+
+Each variant generated one 1024 × 1024 image in a local test. The minimum VRAM requirement remains unknown (`minVramGb: 0`). File sizes describe disk use. A matching file name on an existing server does not verify that file’s hash or license.
 
 Version 1.1.0 needs Extension API 1.6.0. Updating from 1.0.0 asks for the new `comfy.launch` permission. In Settings → Extensions, choose a detected install, set the idle time for new servers and click Start. Approve that install in Studio when prompted, then start it again. Comfy Desktop needs a click on Launch in its own window. Revoking the grant cancels a pending start and prevents future starts. A running server stays available until stopped, idle or the extension is disabled. Studio stops only the servers it started.
 
