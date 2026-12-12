@@ -2,19 +2,22 @@
   "schemaVersion": 1,
   "id": "cozy.parallax-backgrounds",
   "kind": "code",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "studio": ">=0.3.0",
   "title": "Parallax Backgrounds",
-  "description": "Plan a layered scene and generate one full-canvas layer at a time.",
+  "description": "Plan a layered scene. Export full-size Library layers, a composite and a scrolling GIF.",
   "code": {
-    "studioApi": "^1.8.0",
+    "studioApi": "^1.11.0",
     "server": "server/index.js",
     "ui": {
       "entry": "ui/index.js",
       "mode": "module"
     },
     "permissions": [
-      "workflows.contribute"
+      "workflows.contribute",
+      "catalog.read",
+      "images.process",
+      "storage"
     ],
     "contributes": {
       "workflows": [
@@ -56,6 +59,15 @@
           "mcp": "generate"
         }
       ]
-    }
+    },
+    "mcpToolPrefix": "parallax_",
+    "tools": [
+      {
+        "name": "parallax_prepare",
+        "access": "organize",
+        "description": "Propose ordered Library images for a parallax plan in one workspace. Supply one image per layer, back to front. The user loads and reviews the selection and downloads the ZIP. No generation or Library changes.",
+        "input": "schemas/prepare.json"
+      }
+    ]
   }
 }

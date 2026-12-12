@@ -38,16 +38,25 @@ Four more Create workflows are available on demand with Extension API 1.8.0. Eac
 
 Camera View requires `three` and `@types/three` 0.187.0 installed in the Studio checkout at build time. Its UI includes Three.js, with the MIT license in `assets/THREE-LICENSE.txt`.
 
-Two more workflows are available on demand. Each generation covers one selected item, so you can review the result before starting the next one. Parallax Backgrounds uses API 1.8.0 and requests only `workflows.contribute`.
+Two more workflows are available on demand. Each generation covers one selected item, so you can review the result before starting the next one. Both require Extension API 1.11.0 and request `workflows.contribute`, `catalog.read`, `images.process` and `storage`.
 
 | Extension | Recipe id | In Create |
 | --- | --- | --- |
 | `extensions/asset-pack` | `asset-pack` | Plan icons or props with shared framing. Select Library images in the current workspace, check margins and export the set as a ZIP. |
-| `extensions/parallax` | `parallax-backgrounds` | Plan full-size layers, preview their relative motion and download the layer plan. Choose a layer to generate. The built-in Parallax 2.5D tool remains available for splitting an existing image. |
+| `extensions/parallax` | `parallax-backgrounds` | Plan full-size layers, review the seams and export a stack with a composite and scrolling GIF. The built-in Parallax 2.5D tool remains available for splitting an existing image. |
 
 For agents, `recipeParams.selected` counts from zero in both workflows. In Asset Pack it picks one entry from `subjects`. Leave that list empty to use the main prompt for a single asset. In Parallax Backgrounds the main prompt describes the whole scene. Layer zero is opaque. Set `outputBackground: "transparent"` for every layer above it. The downloaded plan includes the scene prompt and layer settings.
 
 The guides describe the intended output. Check the generated images for clear margins, transparency and visible seams before using them in a game.
+
+### Parallax Backgrounds export
+
+Choose **Export from Library**. Select each layer from back to front and assign an image from the active workspace. The first image defines the canvas and must be opaque. Every overlay must match its exact dimensions and have both visible pixels and transparency. The camera slider previews a central crop. **Full frame** restores the complete still. Returning to the plan clears the image selection.
+
+- Depth and both motion factors must stay level or increase. For each repeating layer, the mean absolute difference across all RGBA values in the outer columns must be at most 0.03 on a 0–1 scale. The report uses the larger measurement from the source and the rendered layer.
+- Prepare the ZIP to recheck the sources. It contains one full-size PNG per layer, `manifest.json` with layer order, blend modes and seam measurements, `composite.png` and a 20-frame `scroll.gif` preview at 10 fps. The ZIP excludes prompts and Library identifiers.
+- Use 2–16 distinct static PNG, JPEG or WebP images. Limits are 32 MiB and 4,194,304 pixels per image, 16,777,216 pixels across the selection and 64 MiB for the ZIP.
+- With Organize access, `parallax_prepare` takes `workspaceId` and one ordered `imageId` per layer in `imageIds`. Within five minutes, choose **Load agent selection** in an empty export panel. The latest proposal for that workspace stays in memory until expiry or server restart. Review and download in the editor.
 
 ### Asset Pack export
 

@@ -1,4 +1,5 @@
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
+import ExportLayers from './ExportLayers';
 import { defineUi, type ExtensionWorkflowViewProps } from '@cozy-extensions/sdk';
 import { createComponents, uiComponents } from '@cozy-extensions/sdk/react';
 import schema from '../schemas/parallax.params.json';
@@ -49,7 +50,8 @@ export default defineUi((host) => {
   const { t } = host;
   const options = (values: string[]) => values.map((value) => ({ value, label: t(value) }));
 
-  function View({ params, setParams, prompt, aspectRatio, outputBackground, references }: ExtensionWorkflowViewProps) {
+  function View({ params, setParams, prompt, aspectRatio, outputBackground, references, workspaceId }: ExtensionWorkflowViewProps) {
+    const [exporting, setExporting] = useState(false);
     const plan = params as Plan;
     const { layers, selected, focal_safe_zone: zone } = plan;
     const layer = layers[selected];
@@ -73,6 +75,9 @@ export default defineUi((host) => {
     }
     const controls = layer && (
       <div className="pb-controls">
+        <Button type="button" variant="secondary" disabled={!workspaceId && !exporting} onClick={() => setExporting(!exporting)}>
+          {t(exporting ? 'back' : 'export')}
+        </Button>
         <div className="pb-heading">
           <strong>{t('count', { index: selected + 1, total: layers.length })}</strong>
           <span>{t(selected ? 'transparent' : 'opaque')}</span>
@@ -95,9 +100,9 @@ export default defineUi((host) => {
           options={options(fields.blend_mode.enum)} onSelect={(blend_mode) => edit({ blend_mode })} />}
         <div className="pb-actions">
           <Button variant="secondary" size="sm" type="button" onClick={insert}
-            disabled={layers.length >= schema.properties.layers.maxItems}>{t('insert')}</Button>
+            disabled={exporting || layers.length >= schema.properties.layers.maxItems}>{t('insert')}</Button>
           <Button variant="ghost" size="sm" type="button" onClick={remove}
-            disabled={layers.length <= schema.properties.layers.minItems}>{t('remove')}</Button>
+            disabled={exporting || layers.length <= schema.properties.layers.minItems}>{t('remove')}</Button>
         </div>
         <details>
           <summary>{t('view')}</summary>
@@ -124,6 +129,8 @@ export default defineUi((host) => {
       <Layout controls={controls} editorLabel={t('editor')}>
         <style>{css}</style>
         <div className="pb-editor">
+          {exporting && workspaceId ? <ExportLayers host={host} plan={plan} workspace={workspaceId}
+            key={workspaceId + ':' + layers.length} choose={(selected) => update({ selected })} /> : <>
           <div className="pb-heading">
             <strong>{t('order')}</strong>
             <span>{aspectRatio}</span>
@@ -146,6 +153,7 @@ export default defineUi((host) => {
               <p>{t('seams')}</p>
             </details>
           )}
+          </>}
         </div>
       </Layout>
     );
