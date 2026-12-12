@@ -5,8 +5,8 @@
     "task": "image_generation",
     "profile": "classic",
     "minVramGb": 10,
-    "license": "OpenRAIL++",
-    "licenseUrl": "https://huggingface.co/ByteDance/SDXL-Lightning",
+    "license": "CreativeML Open RAIL++-M",
+    "licenseUrl": "https://huggingface.co/ByteDance/SDXL-Lightning/blob/main/LICENSE.md",
     "commercial": true
   },
   "schemaVersion": 1,

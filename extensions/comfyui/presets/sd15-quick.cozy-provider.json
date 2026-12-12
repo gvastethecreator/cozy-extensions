@@ -6,7 +6,7 @@
     "profile": "tiny",
     "minVramGb": 4,
     "license": "CreativeML-OpenRAIL-M",
-    "licenseUrl": "https://huggingface.co/spaces/CompVis/stable-diffusion-license",
+    "licenseUrl": "https://github.com/CompVis/stable-diffusion/blob/main/LICENSE",
     "commercial": true
   },
   "schemaVersion": 1,
