@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["imageId", "mode"],
+  "properties": {
+    "imageId": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "mode": { "type": "string", "enum": ["color", "model"] },
+    "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+    "tolerance": { "type": "integer", "minimum": 0, "maximum": 255 }
+  }
+}

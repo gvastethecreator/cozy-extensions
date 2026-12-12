@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.cutout",
+  "kind": "code",
+  "version": "0.1.0",
+  "studio": ">=0.3.0",
+  "title": "Cutout",
+  "description": "Remove a background by color or with a local WebGPU model. Preview and export a transparent PNG with Studio or Aseprite JSON.",
+  "code": {
+    "studioApi": "^1.7.0",
+    "server": "server/index.js",
+    "ui": { "entry": "ui/index.js", "mode": "module" },
+    "permissions": ["catalog.read"],
+    "mcpToolPrefix": "cutout_",
+    "tools": [
+      {
+        "name": "cutout_status",
+        "access": "read",
+        "description": "Check the active Cutout view and local model availability. Pass a jobId to check a recent request. A preview still needs manual export.",
+        "input": "schemas/status.json"
+      },
+      {
+        "name": "cutout_enqueue",
+        "access": "organize",
+        "description": "Queue a Library image in the open Cutout view. For color, supply color (#RRGGBB) and tolerance (0–255). Model mode requires an already verified model and WebGPU. The user reviews and runs the request. Never writes to the Library.",
+        "input": "schemas/enqueue.json"
+      }
+    ],
+    "contributes": {
+      "rail": {
+        "icon": "sparkles",
+        "labels": { "en": "Cutout", "es": "Recorte" }
+      },
+      "libraryActions": ["cutout"]
+    }
+  }
+}

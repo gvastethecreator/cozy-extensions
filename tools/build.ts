@@ -7,7 +7,7 @@
 import { cp, mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { REPO_ROOT, loadStudioContract } from './studio';
+import { REPO_ROOT, loadStudioContract, resolveStudioDir } from './studio';
 
 /** React comes from Studio's page; the host maps these specifiers to its own copy. */
 export const UI_EXTERNALS = [
@@ -104,6 +104,10 @@ export async function buildExtension(name: string) {
   for (const copied of COPIED_FOLDERS) {
     const from = path.join(folder, copied);
     if (existsSync(from)) await cp(from, path.join(out, copied), { recursive: true });
+  }
+  if (manifest.id === 'cozy.cutout') {
+    const { copyCutoutEngine } = await import('../extensions/cutout/build');
+    await copyCutoutEngine(resolveStudioDir().dir, out);
   }
   await cp(path.join(folder, 'extension.json'), path.join(out, 'extension.json'));
 

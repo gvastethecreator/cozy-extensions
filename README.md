@@ -23,6 +23,8 @@ packs/                release archives and index.json (not committed)
 
 `extensions/hello` is a small sample: one route, one agent tool and one view.
 
+[`extensions/cutout`](extensions/cutout/README.md) removes backgrounds by color or with a user-selected local WebGPU model. It adds a Library action, a review queue for agent requests and manual PNG, Studio JSON and Aseprite JSON exports. Its build needs Studio’s installed `onnxruntime-web` 1.23.2. Model weights are excluded.
+
 `extensions/character-sheet` adds Character Sheet to Create and supports `studio_plan_generation` and `studio_generate` with `recipeId: "character"`. It uses Extension API 1.7.0 and needs only `workflows.contribute`. While enabled, it takes the place of the built-in workflow and reads the same saved settings. Turning it off restores the built-in workflow.
 
 `extensions/organizer` is Cozy Organizer: it plans tags and collections for Library images, shows each plan for review, applies it through `ctx.catalog` and can undo every applied plan. It adds the `organizer_*` agent tools and a Library action.
