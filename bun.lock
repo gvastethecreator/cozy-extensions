@@ -11,6 +11,13 @@
         "typescript": "~7.0.2",
       },
     },
+    "extensions/character-sheet": {
+      "name": "@cozy-extensions/character-sheet",
+      "version": "1.0.0",
+      "dependencies": {
+        "@cozy-extensions/sdk": "workspace:*",
+      },
+    },
     "extensions/comfyui": {
       "name": "@cozy-extensions/comfyui",
       "version": "1.1.0",
@@ -38,6 +45,8 @@
     },
   },
   "packages": {
+    "@cozy-extensions/character-sheet": ["@cozy-extensions/character-sheet@workspace:extensions/character-sheet"],
+
     "@cozy-extensions/comfyui": ["@cozy-extensions/comfyui@workspace:extensions/comfyui"],
 
     "@cozy-extensions/hello": ["@cozy-extensions/hello@workspace:extensions/hello"],

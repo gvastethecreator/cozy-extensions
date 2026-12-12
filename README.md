@@ -23,6 +23,8 @@ packs/                release archives and index.json (not committed)
 
 `extensions/hello` is a small sample: one route, one agent tool and one view.
 
+`extensions/character-sheet` adds Character Sheet to Create and supports `studio_plan_generation` and `studio_generate` with `recipeId: "character"`. It uses Extension API 1.7.0 and needs only `workflows.contribute`. While enabled, it takes the place of the built-in workflow and reads the same saved settings. Turning it off restores the built-in workflow.
+
 `extensions/organizer` is Cozy Organizer: it plans tags and collections for Library images, shows each plan for review, applies it through `ctx.catalog` and can undo every applied plan. It adds the `organizer_*` agent tools and a Library action.
 
 Organizer 0.3.0 needs Extension API 1.5.0. Updating requires approval for `wildcards.read`. With a local image tagger set up, switch on **Use wildcard lists for tags** in Organizer and select lists in priority order. This option starts off. Turning it off keeps your selections. Workspace tags come first. Literal list phrases fill any remaining slots up to 200 tags, with spaces converted to hyphens. Templates and nested references are excluded. List tags new to the workspace count toward **New tags per image**. At zero, the tagger reads no entries.

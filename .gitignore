@@ -32,6 +32,7 @@ Thumbs.db
 *.jpg
 *.jpeg
 *.webp
+!/extensions/character-sheet/assets/character.webp
 *.gif
 *.avif
 *.gguf

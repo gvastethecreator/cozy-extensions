@@ -1,0 +1,68 @@
+{
+  "type": "object",
+  "properties": {
+    "layout": {
+      "type": "string",
+      "enum": [
+        "Classic Turnaround",
+        "Isometric Sheet",
+        "Dynamic Sheet",
+        "Expression Sheet",
+        "Wireframe Sheet",
+        "Anatomy Sheet",
+        "Clothing Layers"
+      ],
+      "default": "Classic Turnaround"
+    },
+    "style": {
+      "type": "string",
+      "enum": [
+        "Preserve Source Style",
+        "Concept Art (Digital)",
+        "Anime (90s Retro)",
+        "Anime (Painterly Fantasy)",
+        "Anime (Modern Luminous)",
+        "Comic Book (Western)",
+        "Graphic Novel (Noir)",
+        "3D Render (Feature Animation)",
+        "3D Render (Next-Gen Engine)",
+        "Fantasy Oil Painting",
+        "Watercolor Illustration",
+        "Pencil Sketch",
+        "Technical Blueprint",
+        "Vector Art (Flat)",
+        "Pixel Art (High Bit)",
+        "Cyberpunk Neon"
+      ],
+      "default": "Preserve Source Style"
+    },
+    "shot": {
+      "type": "string",
+      "enum": [
+        "Full Body",
+        "Knee Up",
+        "Upper Body",
+        "Portrait (Headshot)",
+        "Macro Details"
+      ],
+      "default": "Full Body"
+    },
+    "focus": {
+      "type": "string",
+      "enum": [
+        "General Design",
+        "Facial Features",
+        "Outfit & Cloth",
+        "Anatomy/Muscle",
+        "Weapons/Gear",
+        "Hair & Accessories"
+      ],
+      "default": "General Design"
+    },
+    "hasReference": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "additionalProperties": false
+}

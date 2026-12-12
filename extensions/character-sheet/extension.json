@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.character-sheet",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "Character Sheet",
+  "description": "Generate character reference sheets with layout, shot, and style controls.",
+  "code": {
+    "studioApi": "^1.7.0",
+    "server": "server/index.js",
+    "ui": { "entry": "ui/index.js", "mode": "module" },
+    "permissions": ["workflows.contribute"],
+    "contributes": {
+      "workflows": [
+        {
+          "recipeId": "character",
+          "labels": {
+            "en": { "title": "Character Sheet", "description": "Create a consistent character reference sheet." },
+            "es": { "title": "Hoja de personaje", "description": "Crea una hoja de referencia con un diseño de personaje coherente." }
+          },
+          "paramsVersion": 1,
+          "category": "character",
+          "icon": "user",
+          "card": "assets/character.webp",
+          "tasks": { "default": "image_generate", "supported": ["image_generate", "image_edit"] },
+          "requires": { "features": ["multi_reference"] },
+          "parameters": "schemas/character.params.json",
+          "references": { "max": 4 },
+          "output": { "fidelity": "standard" },
+          "mcp": "generate"
+        }
+      ]
+    }
+  }
+}

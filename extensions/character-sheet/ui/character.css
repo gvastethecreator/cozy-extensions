@@ -1,0 +1,32 @@
+.character-sheet-framing {
+  display: grid;
+  gap: var(--space-1);
+  padding-inline: var(--space-1);
+  font-size: var(--wbp-label);
+  color: var(--wb-muted);
+}
+.character-sheet-framing strong {
+  color: var(--wb-ink);
+  font-weight: 600;
+}
+.character-sheet-advanced {
+  min-width: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--wb-ink) 3%, transparent);
+}
+.character-sheet-advanced > summary {
+  padding: var(--space-3);
+  font-size: var(--wbp-label);
+  color: var(--wb-muted);
+  cursor: pointer;
+}
+.character-sheet-advanced > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+.character-sheet-advanced button {
+  width: 100%;
+  min-width: 0;
+}

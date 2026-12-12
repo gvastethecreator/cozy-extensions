@@ -1,0 +1,54 @@
+import { expect, test } from 'bun:test';
+import { character } from '../shared/character';
+import schema from '../schemas/character.params.json';
+
+const defaults = Object.fromEntries(
+  Object.entries(schema.properties).map(([key, field]) => [key, field.default]),
+);
+
+test('sheet instructions follow the layout, framing, style and attached identity', async () => {
+  const input = {
+    recipeId: 'character',
+    task: null,
+    prompt: 'A courier',
+    negativePrompt: null,
+    params: defaults,
+    references: [],
+  };
+  const original = await character.buildSpec(input);
+  expect(original.task).toBe('image_generate');
+  expect(original.directives.sections[1].directives.at(-1)?.label).toBe('Background');
+  const cutout = await character.buildSpec({ ...input, outputBackground: 'transparent' });
+  expect(cutout.directives.sections[1].directives.some(({ label }) => label === 'Background')).toBe(false);
+  expect(original.directives.sections[0].directives[0].value).toContain('turnaround reference sheet');
+  expect(original.directives.sections[2].directives).toEqual([
+    { label: 'Style Instruction', value: 'Choose one cohesive art style that fits the prompt and keep it identical in every view.' },
+  ]);
+
+  const edit = await character.buildSpec({
+    ...input,
+    task: 'image_edit',
+    params: {
+      ...defaults,
+      layout: 'Dynamic Sheet',
+      focus: 'Facial Features',
+      shot: 'Knee Up',
+      style: 'Concept Art (Digital)',
+      hasReference: true,
+    },
+    references: [{ id: 'example.identity' }, { id: 'example.details' }],
+  });
+  expect(edit.task).toBe('image_edit');
+  expect(edit.references).toEqual([
+    { role: 'reference', instruction: 'Identity source for the character on the sheet.' },
+    { role: 'reference', instruction: 'Extra detail reference for the same character.' },
+  ]);
+  const [objective, sheet, art] = edit.directives.sections;
+  expect(objective.directives[0].value).toContain('main, full-body dynamic action pose');
+  expect(sheet.directives).toEqual([
+    { label: 'Layout', value: 'Dynamic Sheet' },
+    { label: 'Shot Framing', value: 'Knee Up. Use this crop for every view.' },
+    { label: 'Design Focus', value: 'Give extra detail to Facial Features.' },
+  ]);
+  expect(art.directives[1].value).toContain('CONCEPT ART (DIGITAL)');
+});

@@ -1,0 +1,9 @@
+{
+  "name": "@cozy-extensions/character-sheet",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@cozy-extensions/sdk": "workspace:*"
+  }
+}
