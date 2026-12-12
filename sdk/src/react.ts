@@ -23,6 +23,8 @@ export interface ExtensionCreateComponents {
   Layout: FC<{ controls?: ReactNode; children?: ReactNode; editorLabel?: string }>;
   /** API 1.8.0. Studio draws the first reference and owns removal. */
   ReferencePreview: FC<{ removeLabel: string }>;
+  /** API 1.9.0. Without a frame id Studio shows the current reference. */
+  FrameImage: FC<{ frameId?: string; alt: string; className?: string; thumbnail?: boolean }>;
   /** Create's results for the current workspace. */
   Results: FC;
 }

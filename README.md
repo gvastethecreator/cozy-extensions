@@ -49,7 +49,9 @@ For agents, `recipeParams.selected` counts from zero in both workflows. In Asset
 
 The guides describe the intended output. Check the generated images for clear margins, transparency and visible seams before using them in a game.
 
-Agents can inspect the controls with `studio_recipes`, then use the recipe id with `studio_plan_generation` or `studio_generate`. Run `bun test extensions/sprite-sheet extensions/remaster extensions/cinematic extensions/camera` for the workflow definitions. The card images come from Studio's `assets/workflow-cards`.
+`extensions/timeline` adds Timeline Frame on demand with Extension API 1.9.0. It requests `workflows.contribute` and `catalog.read` to show the workspace’s frame history. Select a previous frame in the film strip or use the arrow keys. Studio keeps the first frame as an identity and style reference. **Start** returns to that frame. The built-in view resumes when the extension is off.
+
+Agents can inspect the controls with `studio_recipes`, then use the recipe id with `studio_plan_generation` or `studio_generate`. Run `bun test extensions/sprite-sheet extensions/remaster extensions/cinematic extensions/camera extensions/timeline` for the workflow definitions. The card images come from Studio's `assets/workflow-cards`.
 
 `extensions/organizer` is Cozy Organizer: it plans tags and collections for Library images, shows each plan for review, applies it through `ctx.catalog` and can undo every applied plan. It adds the `organizer_*` agent tools and a Library action.
 

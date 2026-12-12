@@ -37,6 +37,7 @@ Thumbs.db
 !/extensions/remaster/assets/remaster.webp
 !/extensions/cinematic/assets/cinematic.webp
 !/extensions/camera/assets/camera.webp
+!/extensions/timeline/assets/timeline.webp
 *.gif
 *.avif
 *.gguf

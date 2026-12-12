@@ -1,0 +1,78 @@
+{
+  "type": "object",
+  "properties": {
+    "nextIndex": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "default": 1
+    },
+    "sequenceId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "sourceFrameId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "forward",
+        "backward"
+      ],
+      "default": "forward"
+    },
+    "timeDeltaValue": {
+      "type": "string"
+    },
+    "timeDeltaLabel": {
+      "type": "string",
+      "enum": [
+        "Split Second",
+        "Seconds",
+        "Minutes",
+        "Hours",
+        "Years"
+      ],
+      "default": "Seconds"
+    },
+    "cameraMode": {
+      "type": "string",
+      "enum": [
+        "locked",
+        "dynamic"
+      ],
+      "default": "locked"
+    },
+    "motionAmount": {
+      "type": "string",
+      "enum": [
+        "Static",
+        "Subtle",
+        "Cinematic",
+        "High Action"
+      ],
+      "default": "Subtle"
+    },
+    "lightingMode": {
+      "type": "string",
+      "enum": [
+        "Locked",
+        "Evolving",
+        "Flickering"
+      ],
+      "default": "Locked"
+    },
+    "isAnchored": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "additionalProperties": false
+}

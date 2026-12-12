@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.timeline",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "Timeline Frame",
+  "description": "Create the frame before or after a shot.",
+  "code": {
+    "studioApi": "^1.9.0",
+    "server": "server/index.js",
+    "ui": {
+      "entry": "ui/index.js",
+      "mode": "module"
+    },
+    "permissions": [
+      "workflows.contribute",
+      "catalog.read"
+    ],
+    "contributes": {
+      "workflows": [
+        {
+          "recipeId": "timeline",
+          "labels": {
+            "en": {
+              "title": "Timeline Frame",
+              "description": "Create the frame before or after a shot."
+            },
+            "es": {
+              "title": "Fotograma de línea de tiempo",
+              "description": "Crea los fotogramas anteriores y posteriores a un plano."
+            }
+          },
+          "paramsVersion": 1,
+          "variation": "none",
+          "category": "story",
+          "icon": "clock",
+          "card": "assets/timeline.webp",
+          "tasks": {
+            "default": "image_generate",
+            "supported": [
+              "image_generate",
+              "image_edit"
+            ]
+          },
+          "requires": {
+            "features": [
+              "multi_reference"
+            ]
+          },
+          "parameters": "schemas/timeline.params.json",
+          "references": {
+            "max": 4
+          },
+          "output": {
+            "fidelity": "standard"
+          },
+          "mcp": "generate",
+          "composer": {
+            "sequence": true
+          }
+        }
+      ]
+    }
+  }
+}
