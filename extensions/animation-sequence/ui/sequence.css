@@ -1,0 +1,78 @@
+.as-editor, .as-controls {
+  color: var(--wb-ink);
+  font-size: var(--wbp-label);
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.as-editor { container: sequence / inline-size; height:100%; width:100%; overflow:auto; padding:14px; }
+.as-editor > *, .as-controls > * { flex:none; min-width:0; }
+.as-editor p, .as-controls p, .as-editor span { color:var(--wb-muted); }
+.as-editor .as-warning, .as-editor [role=alert], .as-controls [role=alert] { color:var(--wb-warning); }
+:is(.as-editor,.as-controls) :focus-visible { outline:2px solid var(--wb-accent-ink); outline-offset:2px; }
+:is(.as-editor,.as-controls) :is(textarea, select, input:not([type=checkbox],[type=range])) {
+  display:block;
+  width:100%;
+  min-width:0;
+  padding:8px;
+  margin-top:4px;
+  background:var(--wb-well);
+  border-radius:var(--wb-radius);
+  border:1px solid var(--wb-line);
+  color:var(--wb-ink);
+  resize:vertical;
+}
+.as-controls select { cursor:pointer; }
+.as-controls input[type=color] { max-width:52px; height:40px; cursor:pointer; }
+:is(.as-editor,.as-controls) :is(input[type=checkbox],input[type=range]) { accent-color:var(--signal); cursor:pointer; }
+.as-settings, .as-panel, .as-preview, .as-gallery {display:flex;flex-direction:column;gap:10px;min-width:0}
+.as-controls details { padding: 10px; border:1px solid var(--wb-line); border-radius:var(--wb-radius); }
+.as-controls summary { cursor:pointer; }
+.as-controls details > * + * { display:block; margin-top:8px; }
+.as-pair { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
+.as-toggle, .as-heading, .as-bar { display:flex; flex-wrap:wrap; align-items:center;gap:8px;min-width:0; }
+.as-heading { justify-content:space-between; }
+.as-heading strong {font-size:14px}
+.as-stage {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(265px,1fr);gap:16px;align-items:start}
+.as-panel, .as-feedback {padding:14px;background:var(--wb-panel);border:1px solid var(--wb-line);border-radius:var(--wb-radius)}
+.as-panel textarea { font-size:13px; line-height:1.5; }
+.as-screen {
+  display:grid;
+  place-items:center;
+  border-radius:var(--wb-radius);
+  background:var(--wb-well);
+  height:clamp(162px,25dvh,260px);
+  overflow:hidden;
+}
+.as-screen img { width:100%; height:100%; min-height:0; object-fit:contain; }
+.as-bar input[type=range] {flex:1;min-width:96px}
+.as-bar .as-number {display:flex;align-items:center;gap:6px}
+.as-editor .as-bar .as-number input { width:58px; margin:0; padding:6px; }
+.as-editor button, .as-controls button, .as-controls .as-download {white-space:normal; height:auto; cursor:pointer}
+.as-editor button:disabled, .as-controls button:disabled {cursor:default;opacity:.7}
+.as-controls .as-heading button, .as-editor .as-heading button, .as-bar button, .as-options button, .as-tiles button, .as-controls .as-download {
+  border:1px solid var(--wb-line);
+  background:var(--wb-panel);
+  padding:7px 10px;
+  border-radius:var(--wb-radius);
+  min-height:34px;
+  text-align:center;
+}
+.as-controls .as-download {background:var(--wb-ink);color:var(--wb-panel);font-weight:600}
+:is(.as-controls,.as-editor) button:enabled:hover { border-color:var(--wb-muted) }
+.as-editor button[aria-pressed=true] { border-color:var(--wb-accent-ink); background:var(--wb-segment-selected) }
+.as-options, .as-tiles {display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;padding:3px}
+.as-options {max-height:240px;overflow:auto}
+.as-options button, .as-tiles button {padding:6px;display:flex;flex-direction:column;gap:3px;text-align:left;min-width:0;font-size:12px}
+.as-options img, .as-tiles img, .as-placeholder { width:100%;height:58px;object-fit:contain;border-radius:calc(var(--wb-radius) / 2);background:var(--wb-well); }
+.as-placeholder {display:grid;place-items:center;letter-spacing:.02em}
+@container sequence (max-width:660px) {
+  .as-stage {grid-template-columns:minmax(0,1fr)}
+  .as-tiles {max-height:246px; overflow:auto}
+}
+@media (prefers-reduced-motion:reduce) {
+  .as-editor *, .as-controls * { transition:none; animation:none; }
+}

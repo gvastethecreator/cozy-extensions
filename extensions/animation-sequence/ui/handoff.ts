@@ -1,0 +1,78 @@
+import {
+  type AnimationSequenceFramePlan,
+  type AnimationSequenceRunView as Run,
+  type AnimationSequenceFramePlanItem as Frame,
+  type AnimationSequenceFrameView as State,
+} from '../shared/contract';
+
+export function selectFrame(plan: AnimationSequenceFramePlan, id: unknown) {
+  return plan.frames.find((item) => item.id === id) ?? plan.frames[0];
+}
+
+export function accepted(frame?: State) {
+  return !!frame?.catalogImageId && (frame.status === 'generated' || frame.status === 'correcting');
+}
+
+// An in-between can only depend on earlier steps of the generation plan, never a future neighbour.
+export function references(
+  plan: AnimationSequenceFramePlan,
+  frame: Frame,
+  frames: State[],
+  correction: boolean,
+) {
+  const required = frame.referenceFrameIds.filter((id) =>
+    plan.frames.some((candidate) => candidate.id === id && candidate.generationOrder < frame.generationOrder),
+  );
+  const order = correction ? [frame.id, ...required] : required;
+  const images: string[] = [];
+  const missing: string[] = [];
+  for (const id of order) {
+    const state = frames.find((item) => item.id === id);
+    if (!accepted(state)) missing.push(id);
+    else if (!images.includes(state!.catalogImageId!)) images.push(state!.catalogImageId!);
+  }
+  return { required, images, missing };
+}
+
+export function prepareHandoff(run: Run, frame: Frame, prompt: string, correctionMode: boolean) {
+  const { contract } = run;
+  const refs = references(run.framePlan, frame, run.frames, correctionMode);
+  if (!prompt.trim() || refs.missing.length) return null;
+  return {
+    runId: run.id,
+    prompt,
+    referenceImageIds: refs.images,
+    variants: contract.variantsPerFrame,
+    params: {
+      runId: run.id,
+      frameId: frame.id,
+      runItemId: frame.id,
+      dispatchId: crypto.randomUUID(),
+      prompt: contract.prompt,
+      identityAnchor: contract.identityAnchor,
+      motionDriver: contract.motionDriver,
+      frameCount: contract.frameCount,
+      fps: contract.fps,
+      aspectRatio: contract.aspectRatio,
+      imageSize: contract.imageSize,
+      method: contract.method,
+      cyclic: contract.cyclic,
+      pinEdges: contract.pinEdges,
+      continuity: contract.continuity,
+      styleLock: contract.styleLock,
+      background: contract.background,
+      matteColor: contract.matteColor,
+      variantsPerFrame: contract.variantsPerFrame,
+      frameIndex: frame.index,
+      frameOrdinal: frame.ordinal,
+      generationOrder: frame.generationOrder,
+      semanticPhase: frame.semanticPhase,
+      referenceFrameIds: frame.referenceFrameIds,
+      executableReferenceFrameIds: refs.required,
+      unresolvedReferenceFrameIds: refs.missing,
+      correctionMode,
+      task: correctionMode ? 'image_edit' : 'image_generate',
+      outputCount: contract.variantsPerFrame,
+    },
+  };
+}

@@ -58,6 +58,16 @@ Choose **Export from Library**. Select each layer from back to front and assign 
 - Use 2–16 distinct static PNG, JPEG or WebP images. Limits are 32 MiB and 4,194,304 pixels per image, 16,777,216 pixels across the selection and 64 MiB for the ZIP.
 - With Organize access, `parallax_prepare` takes `workspaceId` and one ordered `imageId` per layer in `imageIds`. Within five minutes, choose **Load agent selection** in an empty export panel. The latest proposal for that workspace stays in memory until expiry or server restart. Review and download in the editor.
 
+### Animation Sequence
+
+The official, on-demand Animation Sequence workflow (Extension API 1.14) uses the built-in recipe ID, `animation-sequence`. When you enable it, Studio checks the installation and copies eligible sequences into extension storage after making a backup. An unresolved reference or a conflict leaves the built-in workflow in charge. Existing jobs keep their original owner. If you disable the extension, the built-in workflow resumes from its own records.
+
+- Plan 2–48 frames in order or by filling the gaps between keyframes. The initial plan has eight frames at 12 fps. Choose a frame to generate or correct. Studio shows the references, prompt, provider and variant count for approval on each request. For a correction, the current frame is the first input. You can also attach a PNG, JPEG or WebP from the current workspace.
+- Sync checks the sequence's own jobs after a restart. Only the active handoff can supply a frame. A manual replacement takes precedence over late variants. A different aspect ratio blocks the frame.
+- Export keeps the source frames. Eight square 1024 × 1024 frames fit at full size. If the sequence exceeds 8,388,608 pixels across all frames, the button shows the exact smaller GIF dimensions for approval. Download the GIF directly or run the checks for missing images and incorrect dimensions. Saving a copy to the Library requires a completed job with a live image in this sequence and a separate Studio confirmation. Export again after the file authorization expires or Studio restarts.
+
+Permissions are `workflows.contribute`, `workflows.runs`, `storage`, `catalog.read`, `images.process` and `outputs.capture`. Generation is available in Create only. With Write access, the `animation_capture` tool accepts `operation: "outputs.capture"`, the exact exported GIF filename in `file` and its associated `jobId`. Studio verifies the output and the job. Repeating the same capture returns the existing receipt.
+
 ### Asset Pack export
 
 Asset Pack 1.1 requires Studio Extension API 1.11. Its permissions are `workflows.contribute`, `catalog.read`, `images.process` and `storage` (required by the image API). Choose **Export from Library** in the editor, select up to 24 images in order and choose one thumbnail as the platform icon. Review the measured pixels, set the background color, then prepare and download the ZIP. Export runs locally and leaves the Library unchanged.

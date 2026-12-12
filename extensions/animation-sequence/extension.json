@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.animation-sequence",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "Animation Sequence",
+  "description": "Plan frames, generate and correct individual poses, and export a GIF.",
+  "code": {
+    "studioApi": "^1.14.0",
+    "server": "server/index.js",
+    "ui": {
+      "entry": "ui/index.js",
+      "mode": "module"
+    },
+    "permissions": [
+      "workflows.contribute",
+      "workflows.runs",
+      "storage",
+      "catalog.read",
+      "images.process",
+      "outputs.capture"
+    ],
+    "mcpToolPrefix": "animation_",
+    "tools": [
+      {
+        "name": "animation_capture",
+        "access": "write",
+        "runAction": "outputs.capture",
+        "description": "Save a freshly exported GIF to the Library for a completed job in the same sequence. Requires the exact export filename and job ID.",
+        "input": "schemas/capture.json"
+      }
+    ],
+    "contributes": {
+      "workflows": [
+        {
+          "recipeId": "animation-sequence",
+          "labels": {
+            "en": {
+              "title": "Animation Sequence",
+              "description": "Plan frames, generate and correct individual poses, and export a GIF."
+            },
+            "es": {
+              "title": "Secuencia de animación",
+              "description": "Planifica los fotogramas, genera y corrige cada pose y exporta un GIF."
+            }
+          },
+          "category": "animation",
+          "icon": "play",
+          "paramsVersion": 1,
+          "variation": "none",
+          "tasks": {
+            "default": "image_generate",
+            "supported": [
+              "image_generate",
+              "image_edit"
+            ]
+          },
+          "runs": {
+            "paramsKey": "runId"
+          },
+          "parameters": "schemas/sequence.params.json",
+          "references": {
+            "max": 4
+          },
+          "output": {
+            "fidelity": "source"
+          },
+          "mcp": "ui-only"
+        }
+      ]
+    }
+  }
+}

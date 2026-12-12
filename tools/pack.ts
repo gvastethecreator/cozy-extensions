@@ -26,6 +26,7 @@ const WORKFLOW_OFFERS = new Map([
   ['cozy.visual-perception', 'on-demand'],
   ['cozy.asset-pack', 'on-demand'],
   ['cozy.parallax-backgrounds', 'on-demand'],
+  ['cozy.animation-sequence', 'on-demand'],
 ]);
 /** A fixed timestamp keeps the archive bytes the same for the same files. */
 const FIXED_DATE = new Date('2026-01-01T00:00:00Z');

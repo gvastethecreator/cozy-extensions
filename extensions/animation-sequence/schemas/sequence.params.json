@@ -1,0 +1,157 @@
+{
+  "type": "object",
+  "properties": {
+    "runId": {
+      "type": "string"
+    },
+    "frameId": {
+      "type": "string"
+    },
+    "runItemId": {
+      "type": "string"
+    },
+    "dispatchId": {
+      "type": "string"
+    },
+    "prompt": {
+      "type": "string"
+    },
+    "identityAnchor": {
+      "type": "string"
+    },
+    "motionDriver": {
+      "type": "string"
+    },
+    "frameCount": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 48
+    },
+    "fps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30
+    },
+    "aspectRatio": {
+      "type": "string",
+      "enum": [
+        "1:1",
+        "16:9",
+        "9:16",
+        "4:3",
+        "3:4"
+      ]
+    },
+    "imageSize": {
+      "type": "string",
+      "enum": [
+        "1K",
+        "2K",
+        "4K"
+      ]
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "recursive",
+        "sequential"
+      ]
+    },
+    "cyclic": {
+      "type": "boolean"
+    },
+    "pinEdges": {
+      "type": "boolean"
+    },
+    "continuity": {
+      "type": "string",
+      "enum": [
+        "loose",
+        "balanced",
+        "strict"
+      ]
+    },
+    "styleLock": {
+      "type": "boolean"
+    },
+    "background": {
+      "type": "string",
+      "enum": [
+        "preserve",
+        "solid",
+        "transparent"
+      ]
+    },
+    "matteColor": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "variantsPerFrame": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "frameIndex": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 47
+    },
+    "frameOrdinal": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 48
+    },
+    "generationOrder": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 47
+    },
+    "semanticPhase": {
+      "type": "string",
+      "enum": [
+        "start",
+        "anticipation",
+        "action",
+        "settle",
+        "loop-return"
+      ]
+    },
+    "referenceFrameIds": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "string"
+      }
+    },
+    "executableReferenceFrameIds": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "string"
+      }
+    },
+    "unresolvedReferenceFrameIds": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "string"
+      }
+    },
+    "correctionMode": {
+      "type": "boolean"
+    },
+    "task": {
+      "type": "string",
+      "enum": [
+        "image_edit",
+        "image_generate"
+      ]
+    },
+    "outputCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    }
+  },
+  "additionalProperties": false
+}
