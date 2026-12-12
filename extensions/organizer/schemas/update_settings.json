@@ -6,6 +6,16 @@
       "minimum": 0,
       "maximum": 10,
       "description": "The most new tags (outside the workspace's existing tags) the local tagger may suggest per image. 0 keeps it to existing tags. Default 2."
+    },
+    "useWildcardLists": {
+      "type": "boolean",
+      "description": "Use selected wildcard lists for local vision tagging. Off by default. Turning it off preserves the selection."
+    },
+    "wildcardListIds": {
+      "type": "array",
+      "items": { "type": "string" },
+      "maxItems": 200,
+      "description": "Replace the selection with source:path ids from organizer_get_settings in priority order. An empty list clears the selection."
     }
   },
   "additionalProperties": false

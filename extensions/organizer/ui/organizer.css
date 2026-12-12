@@ -146,6 +146,31 @@
 .org-tagger {
   gap: 2px;
 }
+.org-vocabulary {
+  padding-block: var(--space-2, 8px);
+}
+.org-list-options {
+  display: grid;
+  max-height: 10rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.org-list-options .org-check {
+  min-height: 32px;
+  padding: 4px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.org-list-options .org-check:focus-within,
+.org-list-options .org-check:hover {
+  background: var(--wb-well);
+}
+.org-list-options input {
+  flex: none;
+}
+.org-list-options small {
+  color: var(--wb-muted);
+}
 .org-info {
   display: inline-grid;
   flex: none;

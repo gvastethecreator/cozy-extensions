@@ -35,10 +35,24 @@ async function bodyOf(request: Request): Promise<Input> {
 export default defineServer((ctx) => {
   const store = openPlanStore(ctx.storage.file(PLAN_DATABASE_FILE));
   const getSettings = async () => readOrganizerSettings(await ctx.settings.get());
+  async function settingsWithLists(query?: unknown) {
+    const settings = await getSettings();
+    if (query === undefined) return settings;
+    if (typeof query !== 'string' || query.length > 200)
+      throw new ToolError('invalid_request', 'wildcardQuery must be text of up to 200 characters.');
+    if (!settings.useWildcardLists) return { ...settings, wildcardLists: [] };
+    const result = await ctx.wildcards.search({ q: query, limit: 50 });
+    const lists = [...result.forStyles, ...result.lists].filter((list) => list.kind === 'list');
+    return {
+      ...settings,
+      wildcardLists: lists.map(({ id, title, entryCount }) => ({ id, title, entryCount })),
+    };
+  }
   const plans: PlanContext = {
     store,
     catalog: ctx.catalog,
     runtime: ctx.runtime,
+    wildcards: ctx.wildcards,
     settings: getSettings,
     log: ctx.log,
   };
@@ -49,7 +63,16 @@ export default defineServer((ctx) => {
     } catch (error) {
       throw new ToolError('invalid_request', error instanceof Error ? error.message : String(error));
     }
-    const next = { ...(await getSettings()), ...patch };
+    const current = await getSettings();
+    const next = { ...current, ...patch };
+    if (next.useWildcardLists && next.newTagLimit && patch.wildcardListIds) {
+      for (const id of patch.wildcardListIds) {
+        if (current.wildcardListIds.includes(id)) continue;
+        const { list } = await ctx.wildcards.get(id, { limit: 1 });
+        if (list.id !== id || list.kind !== 'list')
+          throw new ToolError('invalid_request', 'Select a wildcard list by its exact id.');
+      }
+    }
     await ctx.settings.set({ ...next });
     return next;
   }
@@ -59,7 +82,7 @@ export default defineServer((ctx) => {
     const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
     const method = request.method;
     if (parts[0] === 'settings' && parts.length === 1) {
-      if (method === 'GET') return Response.json(await getSettings());
+      if (method === 'GET') return Response.json(await settingsWithLists(url.searchParams.get('wildcardQuery') ?? undefined));
       if (method === 'PUT') return Response.json(await updateSettings(await bodyOf(request)));
     }
     if (parts[0] === 'runtime' && parts.length === 1 && method === 'GET') {
@@ -132,7 +155,7 @@ export default defineServer((ctx) => {
       organizer_get_plan: defineTool<Input>((args) => getPlan(plans, args)),
       organizer_apply_plan: defineTool<Input>((args) => applyPlan(plans, args.planId, 'agent')),
       organizer_undo_run: defineTool<Input>((args) => undoPlan(plans, args.planId)),
-      organizer_get_settings: defineTool<Input>(() => getSettings()),
+      organizer_get_settings: defineTool<Input>((args) => settingsWithLists(args.wildcardQuery)),
       organizer_update_settings: defineTool<Input>((args) => updateSettings(args)),
     },
     async stop() {

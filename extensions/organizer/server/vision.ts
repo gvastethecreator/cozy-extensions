@@ -6,6 +6,7 @@
 // and at most 8 tags in all. A nearly empty image is not asked about and gets nothing.
 import { inflateSync } from 'node:zlib';
 import type { ExtensionServerContext } from '@cozy-extensions/sdk';
+import { MAX_VOCABULARY, type OrganizerSettings } from '../shared/settings';
 import { singular, slugTag, tagKey } from '../shared/tags';
 import type { PlanStore } from './store';
 
@@ -19,7 +20,6 @@ const MAX_PICKED = 3;
 const MAX_TAGS = 8;
 /** Formats of a sheet that shows one subject several times; the answer's first tag when it is one. */
 const SHEETS = ['turnaround', 'sprite-sheet', 'expression-sheet'] as const;
-const MAX_VOCABULARY = 200;
 const MAX_COLLECTIONS = 60;
 const PROMPT_HINT = 300;
 /** Bumped when the question changes, so cached answers from an older question are not reused. */
@@ -38,6 +38,8 @@ export interface VisionImage {
 
 export interface VisionVocabulary {
   tags: string[];
+  /** Tags appended from lists still count against the per-image new tag limit. */
+  listTags: Set<string>;
   collections: string[];
   /** What belongs in a fallback collection, shown to the model next to its name. */
   hints: Record<string, string>;
@@ -49,14 +51,42 @@ export interface VisionAnswer {
   collection: string | null;
 }
 
-/**
- * The workspace's lists for the model: only its own tags (a workspace without tags gets only the
- * words for what the model sees), and its collections, then the fallback ones, capped.
- */
+/** Read literal phrases once per local plan. Never expand a token or send list prose to the model. */
+export async function wildcardTags(
+  wildcards: Pick<ExtensionServerContext['wildcards'], 'get'>,
+  settings: OrganizerSettings,
+  signal: AbortSignal,
+): Promise<string[]> {
+  if (!settings.useWildcardLists || !settings.newTagLimit) return [];
+  const tags = new Map<string, string>();
+  for (const id of settings.wildcardListIds) {
+    let offset = 0;
+    for (;;) {
+      signal.throwIfAborted();
+      const page = await wildcards.get(id, { offset, limit: 500 });
+      if (page.list.id !== id || page.list.kind !== 'list')
+        throw new Error(`Select a wildcard list instead of a template: ${id}`);
+      for (const { text } of page.entries) {
+        if (!/^#?[\p{L}\p{M}\p{N}_ -]+$/u.test(text.trim()) || /__.+__/.test(text)) continue;
+        const tag = slugTag(text);
+        if (!tag || !/[\p{L}\p{N}]/u.test(tag)) continue;
+        const key = tagKey(tag);
+        if (!tags.has(key)) tags.set(key, tag);
+        if (tags.size === MAX_VOCABULARY) return [...tags.values()];
+      }
+      offset += page.entries.length;
+      if (!page.entries.length || offset >= page.total) break;
+    }
+  }
+  return [...tags.values()];
+}
+
+/** Workspace tags keep their spelling and priority. Only unfilled slots can use selected lists. */
 export function visionVocabulary(
   existingTags: readonly string[],
   existingCollections: readonly string[],
   fallback: { collections: readonly string[]; hints: Record<string, string> },
+  extraTags: readonly string[] = [],
 ): VisionVocabulary {
   const unique = (values: readonly string[], max: number) => {
     const seen = new Set<string>();
@@ -74,8 +104,20 @@ export function visionVocabulary(
     [...existingCollections.slice(0, MAX_COLLECTIONS), ...fallback.collections],
     MAX_COLLECTIONS + 10,
   );
+  const tags = unique(existingTags, MAX_VOCABULARY);
+  const known = new Set(tags.map(tagKey));
+  const listTags = new Set<string>();
+  for (const tag of extraTags) {
+    if (tags.length >= MAX_VOCABULARY) break;
+    const key = tagKey(tag);
+    if (known.has(key)) continue;
+    known.add(key);
+    tags.push(tag);
+    listTags.add(tag);
+  }
   return {
-    tags: unique(existingTags, MAX_VOCABULARY),
+    tags,
+    listTags,
     collections,
     hints: Object.fromEntries(
       Object.entries(fallback.hints).filter(([name]) => collections.includes(name)),
@@ -178,8 +220,8 @@ const SYSTEM =
   'You tag images for a personal image library. Name only what is visible in the image.';
 
 /**
- * The model's answer, cleaned. Seen words come first, main subject first: one the workspace already
- * uses becomes its tag in the workspace's spelling; any other is a new tag, at most `newTagLimit`.
+ * The model's answer, cleaned. A selected list tag uses a new tag slot first. A word the workspace
+ * uses keeps its spelling. New tags share the same `newTagLimit` across lists and seen words.
  * Filler words, colors and parts of the subject are dropped.
  * Picked tags follow. No duplicates, none the image already has, none that repeats the collection,
  * at most 8 in all, and the collection only when it is one of the allowed ones.
@@ -209,19 +251,21 @@ export function cleanAnswer(
   };
   const newTags: string[] = [];
   const room = () => MAX_TAGS - tags.length - newTags.length;
+  const picked = strings(body.tags).slice(0, MAX_PICKED).map((raw) => known.get(tagKey(raw)));
+  // Give explicitly picked list words priority over guesses, within the same new-tag budget.
+  for (const tag of picked)
+    if (tag && vocabulary.listTags.has(tag) && room() > 0) take(tag, newTags, newTagLimit);
   const sheet = SHEETS.find((format) => format === body.sheet);
   for (const raw of [...(sheet ? [sheet] : []), ...strings(body.seen).slice(0, SEEN_WORDS)]) {
     const tag = slugTag(raw);
     if (!tag || EMPTY_WORDS.has(tag) || vagueWord(tag) || room() <= 0) continue;
     const existing = known.get(tagKey(tag));
     // A seen word the workspace already uses is that tag, whatever the spelling.
-    if (existing) take(existing, tags, MAX_TAGS);
-    else take(tag, newTags, newTagLimit);
+    if (existing && !vocabulary.listTags.has(existing)) take(existing, tags, MAX_TAGS);
+    else take(existing ?? tag, newTags, newTagLimit);
   }
-  for (const raw of strings(body.tags).slice(0, MAX_PICKED)) {
-    const tag = known.get(tagKey(raw));
-    if (tag && room() > 0) take(tag, tags, MAX_TAGS);
-  }
+  for (const tag of picked)
+    if (tag && !vocabulary.listTags.has(tag) && room() > 0) take(tag, tags, MAX_TAGS);
   return { tags, newTags, collection };
 }
 
@@ -349,6 +393,7 @@ export async function lookAtImages(input: LookInput): Promise<{
         model: chosen.id,
         image: image.id,
         q: question(image, vocabulary, guidance),
+        listTags: vocabulary.listTags.size ? [...vocabulary.listTags] : undefined,
         limit: newTagLimit,
         tags: image.tags,
       }),

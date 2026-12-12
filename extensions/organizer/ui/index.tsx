@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { defineUi, type ExtensionViewProps } from '@cozy-extensions/sdk';
 import { uiComponents } from '@cozy-extensions/sdk/react';
 import type { OrganizerPlan, OrganizerPlanGroup } from '../shared/plan';
-import { MAX_NEW_TAG_LIMIT, type OrganizerSettings } from '../shared/settings';
+import { MAX_NEW_TAG_LIMIT, MAX_VOCABULARY, type OrganizerSettings } from '../shared/settings';
 import { normalizeTag } from '../shared/tags';
 import { organizerEn, organizerEs } from './messages';
 import css from './organizer.css' with { type: 'text' };
@@ -73,12 +73,12 @@ export default defineUi((host) => {
     }
   }
 
-  async function call<T>(path: string, body?: unknown): Promise<T> {
+  async function call<T>(path: string, body?: unknown, method = 'POST'): Promise<T> {
     const response = await host.api.fetch(
       path,
       body === undefined
         ? undefined
-        : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) },
+        : { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) },
     );
     const parsed = (await response.json().catch(() => null)) as (T & ErrorBody) | null;
     if (!response.ok)
@@ -124,43 +124,112 @@ export default defineUi((host) => {
     );
   }
 
-  /**
-   * Local tagging: whether Suggest looks at the images (only once a model is downloaded; Studio owns
-   * the download, in Settings) and, while it does, the limit of new tags per image.
-   */
+  /** Keep selected ids removable even after their source disappears or the search changes. */
+  function VocabularyPicker({
+    selected, saving, change,
+  }: {
+    selected: string[];
+    saving: boolean;
+    change: (ids: string[]) => void;
+  }) {
+    type List = { id: string; title: string };
+    const [query, setQuery] = useState('');
+    const [lists, setLists] = useState<List[] | null>(null);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+      let live = true;
+      const timer = setTimeout(() => {
+        call<{ wildcardLists: List[] }>(`settings?wildcardQuery=${encodeURIComponent(query)}`).then(
+          (result) => { if (live) setLists(result.wildcardLists); },
+          () => { if (live) setFailed(true); },
+        );
+      }, 200);
+      return () => { live = false; clearTimeout(timer); };
+    }, [query]);
+    const matches = new Map(lists?.map((list) => [list.id, list.title]));
+    const ids = [...new Set([...selected, ...matches.keys()])];
+    return (
+      <div className="org-field org-vocabulary">
+        <p className="org-hint">{t('settings.listsHint', { count: MAX_VOCABULARY })}</p>
+        <Input
+          type="search"
+          aria-label={t('settings.findLists')}
+          placeholder={t('settings.findLists')}
+          value={query}
+          maxLength={200}
+          onChange={(event) => {
+            setLists(null);
+            setFailed(false);
+            setQuery(event.currentTarget.value);
+          }}
+        />
+        <div className="org-list-options">
+          {ids.map((id) => (
+            <label key={id} className="org-check">
+              <input
+                type="checkbox"
+                checked={selected.includes(id)}
+                aria-disabled={saving}
+                disabled={!selected.includes(id) && selected.length >= MAX_VOCABULARY}
+                onChange={(event) => {
+                  if (!saving) change(event.currentTarget.checked ? [...selected, id] : selected.filter((key) => key !== id));
+                }}
+              />
+              <span>{matches.get(id)} <small>{id}</small></span>
+            </label>
+          ))}
+        </div>
+        {failed ? <p className="org-hint org-error" role="alert">{t('settings.listsFailed')}</p>
+          : !lists || !lists.length ? (
+            <p className="org-hint" role="status">{t(lists ? 'settings.noLists' : 'settings.loadingLists')}</p>
+          ) : null}
+      </div>
+    );
+  }
+
   function LocalTaggerPanel({
     active,
     look,
     onLook,
     onReady,
+    onSaving,
   }: {
     active: boolean;
     look: boolean;
     onLook: (next: boolean) => void;
     onReady: (ready: boolean) => void;
+    onSaving: (saving: boolean) => void;
   }) {
     const [runtime, setRuntime] = useState<RuntimeSummary | null>(null);
-    const [limit, setLimit] = useState<number | null>(null);
+    const [settings, setSettings] = useState<OrganizerSettings | null>(null);
+    const limit = settings?.newTagLimit ?? null;
+    const [saving, setSaving] = useState(false);
     const [failed, setFailed] = useState(false);
     useEffect(() => {
       if (!active) return;
       const load = () => call<RuntimeSummary>('runtime').then(setRuntime, () => setRuntime(null));
       void load();
+      let live = true;
       call<OrganizerSettings>('settings').then(
-        (settings) => setLimit(settings.newTagLimit),
-        () => setFailed(true),
+        (value) => { if (live) setSettings(value); },
+        () => { if (live) setFailed(true); },
       );
-      return host.events.subscribe('extensions.runtime', () => void load());
+      const unsubscribe = host.events.subscribe('extensions.runtime', () => void load());
+      return () => { live = false; unsubscribe(); };
     }, [active]);
-    const save = async (next: number) => {
-      if (next < 0 || next > MAX_NEW_TAG_LIMIT) return;
-      setLimit(next);
-      const response = await host.api.fetch('settings', {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ newTagLimit: next }),
-      });
-      setFailed(!response.ok);
+    const save = async (patch: Partial<OrganizerSettings>) => {
+      if (saving) return;
+      setSaving(true);
+      onSaving(true);
+      try {
+        setSettings(await call<OrganizerSettings>('settings', patch, 'PUT'));
+        setFailed(false);
+      } catch {
+        setFailed(true);
+      } finally {
+        setSaving(false);
+        onSaving(false);
+      }
     };
     const model = runtime?.models.find((entry) => entry.installed) ?? null;
     const state = !runtime?.available ? 'unavailable' : model ? 'ready' : 'missing';
@@ -205,8 +274,8 @@ export default defineUi((host) => {
               <button
                 type="button"
                 aria-label={t('settings.decrease')}
-                disabled={(limit ?? 0) <= 0}
-                onClick={() => void save((limit ?? 0) - 1)}
+                disabled={saving || (limit ?? 0) <= 0}
+                onClick={() => void save({ newTagLimit: (limit ?? 0) - 1 })}
               >
                 −
               </button>
@@ -214,13 +283,29 @@ export default defineUi((host) => {
               <button
                 type="button"
                 aria-label={t('settings.increase')}
-                disabled={(limit ?? 0) >= MAX_NEW_TAG_LIMIT}
-                onClick={() => void save((limit ?? 0) + 1)}
+                disabled={saving || (limit ?? 0) >= MAX_NEW_TAG_LIMIT}
+                onClick={() => void save({ newTagLimit: (limit ?? 0) + 1 })}
               >
                 +
               </button>
             </div>
           </div>
+          <label className="org-row org-switch">
+            <span>{t('settings.useLists')}</span>
+            <input
+              type="checkbox"
+              role="switch"
+              className="org-row-end"
+              checked={settings?.useWildcardLists ?? false}
+              aria-disabled={saving}
+              onChange={(event) => void save({ useWildcardLists: event.currentTarget.checked })}
+            />
+          </label>
+          {active && look && settings?.useWildcardLists && (settings.newTagLimit === 0 ? (
+            <p className="org-hint">{t('settings.listsPaused')}</p>
+          ) : (
+            <VocabularyPicker selected={settings.wildcardListIds} saving={saving} change={(ids) => void save({ wildcardListIds: ids })} />
+          ))}
         </Reveal>
         {failed ? (
           <p className="org-hint org-error" role="alert">
@@ -265,6 +350,7 @@ export default defineUi((host) => {
     const [expanded, setExpanded] = useState<Set<string>>(new Set());
     const [look, setLook] = useState(true);
     const [lookReady, setLookReady] = useState(false);
+    const [savingSettings, setSavingSettings] = useState(false);
     const [cancelling, setCancelling] = useState(false);
     const shownPlanId = useRef<string | null>(null);
     const mainRef = useRef<HTMLDivElement | null>(null);
@@ -552,13 +638,13 @@ export default defineUi((host) => {
                     onChange={(event) => setGuidance(event.currentTarget.value)}
                   />
                 </label>
-                <LocalTaggerPanel active={active} look={look} onLook={setLook} onReady={setLookReady} />
+                <LocalTaggerPanel active={active} look={look} onLook={setLook} onReady={setLookReady} onSaving={setSavingSettings} />
               </div>
               <footer className="org-card-foot">
                 <Button
                   type="button"
                   className="org-suggest"
-                  disabled={busy || plan?.status === 'analyzing'}
+                  disabled={busy || savingSettings || plan?.status === 'analyzing'}
                   data-tooltip={look && lookReady ? t('suggest.hintLook') : t('suggest.hint')}
                   onClick={() => void suggest()}
                 >

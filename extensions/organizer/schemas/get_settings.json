@@ -1,5 +1,11 @@
 {
   "type": "object",
-  "properties": {},
+  "properties": {
+    "wildcardQuery": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Include matching wildcard lists when enabled. Use an empty string to browse. Omit for settings only."
+    }
+  },
   "additionalProperties": false
 }

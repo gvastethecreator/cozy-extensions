@@ -20,7 +20,7 @@ import {
 } from '../shared/tags';
 import { queryCatalog, type OrganizerImage, type OrganizerScopeResult } from './catalog';
 import type { PlanStore } from './store';
-import { lookAtImages, visionVocabulary } from './vision';
+import { lookAtImages, visionVocabulary, wildcardTags } from './vision';
 
 type Catalog = ExtensionServerContext['catalog'];
 type Input = Record<string, unknown>;
@@ -170,6 +170,7 @@ export interface PlanContext {
   store: PlanStore;
   catalog: Catalog;
   runtime: ExtensionServerContext['runtime'];
+  wildcards: ExtensionServerContext['wildcards'];
   settings: () => Promise<OrganizerSettings>;
   log: ExtensionServerContext['log'];
 }
@@ -808,7 +809,8 @@ async function analyze(context: PlanContext, plan: OrganizerPlan, found: Organiz
     current = context.store.save({ ...current, ...change, updatedAt: now() });
   };
   try {
-    const { newTagLimit } = await context.settings();
+    const settings = await context.settings();
+    const extraTags = await wildcardTags(context.wildcards, settings, signal);
     const vocabularies = new Map<string, ReturnType<typeof visionVocabulary>>();
     const { modelLabel, answers } = await lookAtImages({
       runtime: context.runtime,
@@ -824,12 +826,12 @@ async function analyze(context: PlanContext, plan: OrganizerPlan, found: Organiz
           vocabulary = visionVocabulary(found.existingTagsByWorkspace[workspaceId] ?? [], collections, {
             collections: FALLBACK.collections.filter((name) => !nearCollection(name, collections)),
             hints: FALLBACK.hints,
-          });
+          }, extraTags);
           vocabularies.set(workspaceId, vocabulary);
         }
         return vocabulary;
       },
-      newTagLimit,
+      newTagLimit: settings.newTagLimit,
       guidance: plan.guidance,
       signal,
       onProgress: ({ phase, done }) => save({ progress: { phase, done, total: found.images.length } }),
