@@ -1,0 +1,103 @@
+{
+  "type": "object",
+  "properties": {
+    "mode": {
+      "type": "string",
+      "enum": [
+        "segmentation",
+        "depth",
+        "normals",
+        "shader_sheet"
+      ],
+      "default": "normals"
+    },
+    "segmentationVariant": {
+      "type": "string",
+      "enum": [
+        "semantic",
+        "instance",
+        "referring",
+        "typography",
+        "world_knowledge",
+        "face_orientation",
+        "geometric"
+      ],
+      "default": "instance"
+    },
+    "depthRange": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "macro",
+        "indoor",
+        "outdoor"
+      ],
+      "default": "auto"
+    },
+    "transparentRule": {
+      "type": "string",
+      "enum": [
+        "through_glass",
+        "first_surface"
+      ],
+      "default": "through_glass"
+    },
+    "depictedRule": {
+      "type": "string",
+      "enum": [
+        "flat_surface",
+        "depicted_scene"
+      ],
+      "default": "flat_surface"
+    },
+    "occlusionRule": {
+      "type": "string",
+      "enum": [
+        "preserve",
+        "remove_occluder"
+      ],
+      "default": "preserve"
+    },
+    "mirrorRule": {
+      "type": "string",
+      "enum": [
+        "flat_plane",
+        "reflected_scene"
+      ],
+      "default": "flat_plane"
+    },
+    "mediumRule": {
+      "type": "string",
+      "enum": [
+        "physical_medium",
+        "depicted_3d"
+      ],
+      "default": "physical_medium"
+    },
+    "shaderPreset": {
+      "type": "string",
+      "enum": [
+        "gbuffer_relighting",
+        "character_parts",
+        "shader_25d"
+      ],
+      "default": "gbuffer_relighting"
+    },
+    "targetFocus": {
+      "type": "string",
+      "default": ""
+    },
+    "annotations": {
+      "anyOf": [
+        { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+        { "type": "string" },
+        { "type": "null" }
+      ]
+    },
+    "annotationsJson": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "additionalProperties": false
+}

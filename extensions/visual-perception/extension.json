@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.visual-perception",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "Visual Perception",
+  "description": "Extract pixel-aligned normals, depth, masks and G-buffer maps.",
+  "code": {
+    "studioApi": "^1.10.0",
+    "server": "server/index.js",
+    "ui": {
+      "entry": "ui/index.js",
+      "mode": "module"
+    },
+    "permissions": [
+      "workflows.contribute"
+    ],
+    "contributes": {
+      "workflows": [
+        {
+          "recipeId": "visual-perception",
+          "labels": {
+            "en": {
+              "title": "Visual Perception",
+              "description": "Extract pixel-aligned normals, depth, masks and G-buffer maps."
+            },
+            "es": {
+              "title": "Percepción visual",
+              "description": "Extrae mapas de normales, profundidad, máscaras y G-buffer alineados con la imagen."
+            }
+          },
+          "paramsVersion": 1,
+          "variation": "none",
+          "category": "create",
+          "icon": "sphere",
+          "card": "assets/visual-perception.webp",
+          "tasks": {
+            "default": "image_edit",
+            "supported": [
+              "image_edit",
+              "image_generate"
+            ]
+          },
+          "requires": {
+            "features": [
+              "perception_maps"
+            ]
+          },
+          "parameters": "schemas/perception.params.json",
+          "references": {
+            "max": 4
+          },
+          "referencePromptFallback": "Generate the pixel-aligned visual perception map following the RGB encoding contract.",
+          "output": {
+            "fidelity": "registered"
+          },
+          "mcp": "generate"
+        }
+      ]
+    }
+  }
+}

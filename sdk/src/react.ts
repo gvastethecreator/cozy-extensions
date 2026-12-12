@@ -25,6 +25,8 @@ export interface ExtensionCreateComponents {
   ReferencePreview: FC<{ removeLabel: string }>;
   /** API 1.9.0. Without a frame id Studio shows the current reference. */
   FrameImage: FC<{ frameId?: string; alt: string; className?: string; thumbnail?: boolean }>;
+  /** API 1.10.0. Studio renders the primary reference without revealing the file location. */
+  SourceImage: FC<{ alt: string; className?: string }>;
   /** Create's results for the current workspace. */
   Results: FC;
 }

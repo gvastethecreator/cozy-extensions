@@ -23,6 +23,7 @@ const WORKFLOW_OFFERS = new Map([
   ['cozy.cinematic', 'on-demand'],
   ['cozy.camera', 'on-demand'],
   ['cozy.timeline', 'on-demand'],
+  ['cozy.visual-perception', 'on-demand'],
   ['cozy.asset-pack', 'on-demand'],
   ['cozy.parallax-backgrounds', 'on-demand'],
 ]);

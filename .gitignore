@@ -38,6 +38,15 @@ Thumbs.db
 !/extensions/cinematic/assets/cinematic.webp
 !/extensions/camera/assets/camera.webp
 !/extensions/timeline/assets/timeline.webp
+!/extensions/visual-perception/assets/visual-perception.webp
+!/extensions/visual-perception/assets/depth-card.webp
+!/extensions/visual-perception/assets/depth-icon.webp
+!/extensions/visual-perception/assets/normals-card.webp
+!/extensions/visual-perception/assets/normals-icon.webp
+!/extensions/visual-perception/assets/segmentation-card.webp
+!/extensions/visual-perception/assets/segmentation-icon.webp
+!/extensions/visual-perception/assets/shader-sheet-card.webp
+!/extensions/visual-perception/assets/shader-sheet-icon.webp
 *.gif
 *.avif
 *.gguf
