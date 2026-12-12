@@ -18,7 +18,11 @@ async function listTextFiles(dir: string): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true });
   const nested = await Promise.all(
     entries
-      .filter((entry) => !SKIPPED.has(entry.name))
+      .filter(
+        (entry) =>
+          !SKIPPED.has(entry.name) &&
+          !(dir === REPO_ROOT && entry.isDirectory() && entry.name === '.scratch'),
+      )
       .map((entry) => {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) return listTextFiles(full);
