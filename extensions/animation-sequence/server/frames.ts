@@ -29,7 +29,7 @@ export const supported = (mimeType: string) => ['image/png', 'image/webp', 'imag
 export function frameFiles(ctx: Context, store: Store) {
   const process = ctx.images.process;
   // Only retire a newly returned host file, and only while its identity still matches.
-  async function temporary(image: ExtensionImageFile) {
+  async function temporary(image: Pick<ExtensionImageFile, 'file' | 'bytes'>) {
     check(/^image-[a-f0-9-]{36}\.png$/.test(image.file));
     const path = ctx.storage.file(image.file);
     const stat = await lstat(path, { bigint: true });
@@ -271,5 +271,5 @@ export function frameFiles(ctx: Context, store: Store) {
       summary: issues.length ? 'Review the sequence.' : 'All frames and the GIF passed.',
     };
   }
-  return { attach, gif, gifBytes, qa };
+  return { attach, gif, gifBytes, qa, temporary };
 }

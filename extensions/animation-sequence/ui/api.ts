@@ -7,6 +7,7 @@ import type {
 } from '../shared/contract';
 
 import type { Page } from '../../shared/Attach';
+import { downloadBlob } from '../../shared/download';
 export type ExportResult = { run: Run; file: string; jobId: string | null };
 
 export function sequenceApi(host: ExtensionUiHost, workspaceId: string) {
@@ -42,11 +43,7 @@ export function sequenceApi(host: ExtensionUiHost, workspaceId: string) {
     async download(id: string, revision: string) {
       const response = await host.api.fetch(scope(run(id) + '/files/gif', { v: revision }));
       if (!response.ok) throw new Error();
-      const link = document.createElement('a');
-      link.download = 'sequence.gif';
-      link.href = URL.createObjectURL(await response.blob());
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      downloadBlob(await response.blob(), 'sequence.gif');
     },
   };
 }

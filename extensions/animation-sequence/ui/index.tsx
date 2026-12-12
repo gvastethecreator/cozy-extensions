@@ -18,13 +18,16 @@ import { Attach } from '../../shared/Attach';
 import { Preview } from './Preview';
 import { MotionPlan } from './MotionPlan';
 import { getMotionPreset } from '../../shared/motion';
+import { PixelEditor } from '../../shared/PixelEditor';
+import pixelEn from '../../shared/pixel.en.json';
+import pixelEs from '../../shared/pixel.es.json';
 import en from './en.json';
 import es from './es.json';
 import css from './sequence.css' with { type: 'text' };
 
 export default defineUi((host) => {
-  host.registerMessages('en', en);
-  host.registerMessages('es', es);
+  host.registerMessages('en', { ...en, ...pixelEn });
+  host.registerMessages('es', { ...es, ...pixelEs });
   const { t } = host;
   const { Layout } = createComponents(host);
   const { Button } = uiComponents(host);
@@ -72,6 +75,7 @@ export default defineUi((host) => {
     const [result, report] = useState<{ message: string; error?: boolean } | null>(null);
     const [attachment, attach] = useState('');
     const [output, offer] = useState<ExportResult | null>(null);
+    const [pixel, convert] = useState('');
     const scope = useRef(true);
     const latest = useRef(params);
     latest.current = params;
@@ -185,6 +189,27 @@ export default defineUi((host) => {
       }, 'exportFailed');
     }
 
+    const pixelKey = active && ready ? JSON.stringify([active.id, active.updatedAt]) : '';
+    if (pixel && pixel === pixelKey && active) {
+      const first = active.frames.find((item) => item.index === 0);
+      return (
+        <PixelEditor
+          host={host}
+          workspaceId={workspace}
+          close={() => convert('')}
+          subject={{
+            source: { runId: id },
+            ...contract.dimensions,
+            frames: contract.frameCount,
+            title: active.title,
+            thumbnail: first ? api.frameUrl(id, first.id, first.updatedAt) : undefined,
+            semantics: contract.motionPreset === 'vfx-sequence' ? 'effects' : 'animation',
+            fps: contract.fps,
+            loop: contract.cyclic,
+          }}
+        />
+      );
+    }
     const controls = (
       <div className="as-controls">
         <style>{css}</style>
@@ -284,6 +309,16 @@ export default defineUi((host) => {
                   {size.reduced ? t('reduce', { w: size.width, h: size.height }) : t('export')}
                 </Button>
                 <p>{t(size.reduced ? 'reducedNote' : 'exportNote')}</p>
+                {pixelKey && (
+                  <button
+                    type="button"
+                    className="as-download"
+                    disabled={busy || unavailable}
+                    onClick={() => convert(pixelKey)}
+                  >
+                    {t('pixel')}
+                  </button>
+                )}
                 {gif && (
                   <button
                     type="button"

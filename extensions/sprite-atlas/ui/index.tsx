@@ -15,13 +15,17 @@ import { DraftSettings, DraftPreview } from './Draft';
 import { Rows, RowEditor } from './Rows';
 import { Output } from './Output';
 import { Grid } from './Grid';
+import { PixelEditor } from '../../shared/PixelEditor';
+import pixelEn from '../../shared/pixel.en.json';
+import pixelEs from '../../shared/pixel.es.json';
+import { PixelLibrary } from './PixelLibrary';
 import en from './en.json';
 import es from './es.json';
 import css from './atlas.css' with { type: 'text' };
 
 export default defineUi((host) => {
-  host.registerMessages('en', en);
-  host.registerMessages('es', es);
+  host.registerMessages('en', { ...en, ...pixelEn });
+  host.registerMessages('es', { ...es, ...pixelEs });
   const { t } = host;
   const { Layout } = createComponents(host);
   const { Button } = uiComponents(host);
@@ -52,6 +56,7 @@ export default defineUi((host) => {
     const variants = typeof params.variantsPerRow === 'number' ? params.variantsPerRow : 1;
     const [working, work] = useState(false);
     const [grid, showGrid] = useState(false);
+    const [pixel, convert] = useState('');
     const [notice, report] = useState<{ key: string; error?: boolean } | null>(null);
     const [offer, saveOffer] = useState<SpriteAtlasComposeResult | null>(null);
     const last = useRef(params);
@@ -142,6 +147,38 @@ export default defineUi((host) => {
       }, 'saveFailed');
     }
     if (grid) return <Grid host={host} api={api} close={() => showGrid(false)} />;
+    const spec = active?.contract.rows.find((s) => s.id === row?.id);
+    const pixelKey =
+      active?.hasAtlas && spec && active.contract.frameSemantics !== 'tiles'
+        ? JSON.stringify([id, active.compositionId ?? active.updatedAt, spec.id])
+        : '';
+    if (pixel && pixel === pixelKey && active && spec) {
+      const semantics = active.contract.frameSemantics;
+      return (
+        <PixelEditor
+          host={host}
+          workspaceId={workspace}
+          close={() => convert('')}
+          subject={{
+            source: { runId: id, rowId: spec.id, compositionId: active.compositionId },
+            ...active.contract.cell,
+            frames: spec.frames,
+            title: active.title + ' · ' + spec.id,
+            thumbnail: api.url(active, 'frame', spec.id, 0),
+            semantics:
+              semantics === 'temporal'
+                ? spec.motionPreset === 'vfx-sequence'
+                  ? 'effects'
+                  : 'animation'
+                : semantics === 'variants'
+                  ? 'variants'
+                  : 'still-assets',
+            fps: spec.fps,
+            loop: spec.loop,
+          }}
+        />
+      );
+    }
     const controls = (
       <div className="sa-controls sa-stack">
         <style>{css}</style>
@@ -216,6 +253,11 @@ export default defineUi((host) => {
                   {t('compose')}
                 </Button>
                 {!canCompose(active) && <p>{t('needRows')}</p>}
+                {pixelKey && (
+                  <button type="button" disabled={blocked} onClick={() => convert(pixelKey)}>
+                    {t('pixel')} · {spec?.id}
+                  </button>
+                )}
                 {pending?.jobId && props.captureOutput && (
                   <Button type="button" disabled={blocked} onClick={save}>
                     {t('save')}
@@ -318,5 +360,8 @@ export default defineUi((host) => {
       </Layout>
     );
   }
-  return { workflows: { [RECIPE_ID]: { View, buildSpec } } };
+  return {
+    views: { main: (props) => <PixelLibrary host={host} {...props} /> },
+    workflows: { [RECIPE_ID]: { View, buildSpec } },
+  };
 });

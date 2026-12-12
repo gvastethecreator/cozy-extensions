@@ -1,0 +1,356 @@
+import { useEffect, useState, useRef } from 'react';
+import type { ExtensionUiHost } from '@cozy-extensions/sdk';
+import { createComponents, uiComponents } from '@cozy-extensions/sdk/react';
+import type { PixelInput, PixelPreview, PixelSource } from './pixel';
+import { PixelViewer } from './PixelViewer';
+import { downloadBlob } from './download';
+import css from './pixel.css' with { type: 'text' };
+
+type Semantics = PixelInput['semantics'];
+type Sheet = { catalogImageId: string };
+type Subject = {
+  source: Sheet | Exclude<PixelSource, { catalogImageId: string }>;
+  width: number;
+  height: number;
+  frames: number;
+  title: string;
+  thumbnail?: string;
+  semantics: Semantics;
+  fps?: number;
+  loop?: boolean;
+};
+function gcd(x: number, y: number): number {
+  return y ? gcd(y, x % y) : x;
+}
+function integer(value: number, max: number) {
+  return Number.isInteger(value) && value >= 1 && value <= max;
+}
+const modes = {
+  'still-assets': 'pixelStatic',
+  variants: 'pixelVariants',
+  animation: 'pixelAnimation',
+  effects: 'pixelEffects',
+} as const;
+function temporal(value: Semantics) {
+  return value === 'animation' || value === 'effects';
+}
+
+export function PixelEditor({
+  host,
+  workspaceId,
+  subject,
+  close,
+}: {
+  host: ExtensionUiHost;
+  workspaceId: string;
+  subject: Subject;
+  close: () => void;
+}) {
+  const { Layout } = createComponents(host);
+  const { Button } = uiComponents(host);
+  const { t } = host;
+  const { source, width, height, frames } = subject;
+  const library = 'catalogImageId' in source;
+  const [cols, setCols] = useState('1'),
+    [lines, setLines] = useState('1');
+  const [semantics, setMode] = useState(subject.semantics);
+  const [target, setTarget] = useState<string | null>(null);
+  const [palette, setColors] = useState('24');
+  const [fpsInput, rate] = useState(subject.fps?.toString() ?? '');
+  const [repeat, setRepeat] = useState(subject.loop === undefined ? '' : subject.loop ? 'loop' : 'once');
+  const [withPivot, include] = useState(false),
+    [x, setX] = useState(''),
+    [y, setY] = useState('');
+  const [result, show] = useState<PixelPreview | null>(null);
+  const [busy, work] = useState(false),
+    [failure, fail] = useState('');
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const columns = library ? Number(cols) : frames,
+    rows = library ? Number(lines) : 1;
+  const grid =
+    integer(columns, 64) &&
+    integer(rows, 64) &&
+    columns * rows <= 256 &&
+    (!library || (!(width % columns) && !(height % rows)));
+  const w = library && grid ? width / columns : width,
+    h = library && grid ? height / rows : height;
+  const step = w / gcd(w, h);
+  const suggested = Math.max(1, Math.floor(Math.min(w, 64, (64 * w) / h) / step)) * step;
+  const cellWidth = target === null ? suggested : Number(target);
+  const cellHeight = (cellWidth * h) / w;
+  const colors = Number(palette),
+    fps = Number(fpsInput);
+  const timed = temporal(semantics);
+  const pivot = withPivot || timed;
+  const outputWidth = columns * cellWidth,
+    outputHeight = rows * cellHeight;
+  const issue = !grid
+    ? 'pixelGridError'
+    : w * h * columns * rows > 67108864
+      ? 'pixelSourceLimit'
+      : !integer(cellWidth, 1024) || !integer(cellHeight, 1024)
+        ? 'pixelCellError'
+        : outputWidth > 8192 || outputHeight > 8192 || outputWidth * outputHeight > 4194304
+          ? 'pixelLimit'
+          : !integer(colors, 256) || colors < 2
+            ? 'pixelPaletteError'
+            : timed && (!integer(fps, 60) || !repeat)
+              ? 'pixelTimingError'
+              : pivot && (!x || !y || !(+x >= 0 && +x <= w && +y >= 0 && +y <= h))
+                ? 'pixelPivotError'
+                : '';
+  const input: PixelInput = {
+    source: library ? { catalogImageId: source.catalogImageId, columns, rows } : source,
+    cellWidth,
+    cellHeight,
+    colors,
+    semantics,
+    ...(pivot && { pivot: [Number(x), Number(y)] as [number, number] }),
+    ...(timed && { fps, loop: repeat === 'loop' }),
+  };
+  function clear() {
+    show(null);
+    fail('');
+  }
+  function editGrid() {
+    setTarget(null);
+    setX('');
+    setY('');
+  }
+  async function process(exporting: boolean) {
+    if (busy || issue || (exporting && !result)) return;
+    work(true);
+    fail('');
+    try {
+      const url = 'pixel/' + (exporting ? 'export' : 'preview') + '?' + new URLSearchParams({ workspaceId });
+      const response = await host.api.fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(exporting ? { ...input, sourceHash: result?.sourceHash } : input),
+      });
+      if (!response.ok) {
+        const code = (await response.json().catch(() => null))?.code;
+        if (mounted.current) {
+          show(null);
+          fail(
+            code === 'source'
+              ? 'pixelSource'
+              : code === 'changed'
+                ? 'pixelChanged'
+                : code === 'limit'
+                  ? 'pixelLimit'
+                  : 'pixelFailed',
+          );
+        }
+      } else if (exporting) {
+        const zip = await response.blob();
+        if (mounted.current) downloadBlob(zip, 'pixel-art.zip');
+      } else {
+        const preview: PixelPreview = await response.json();
+        if (mounted.current) show(preview);
+      }
+    } catch {
+      if (mounted.current) fail('pixelFailed');
+    } finally {
+      if (mounted.current) work(false);
+    }
+  }
+  const controls = (
+    <div className="px-art-controls">
+      {!library && <style>{css}</style>}
+      <button type="button" disabled={busy} onClick={close}>
+        {t(library ? 'pixelDifferent' : 'pixelBack')}
+      </button>
+      <strong>{subject.title}</strong>
+      <fieldset disabled={busy} onChange={clear}>
+        {library && (
+          <>
+            <legend>{t('pixelGrid')}</legend>
+            <div className="px-art-fields">
+              <label>
+                {t('pixelCols')}
+                <input
+                  type="number"
+                  min={1}
+                  max={64}
+                  value={cols}
+                  onChange={(e) => {
+                    editGrid();
+                    setCols(e.target.value);
+                  }}
+                />
+              </label>
+              <label>
+                {t('pixelRows')}
+                <input
+                  type="number"
+                  min={1}
+                  max={64}
+                  value={lines}
+                  onChange={(e) => {
+                    editGrid();
+                    setLines(e.target.value);
+                  }}
+                />
+              </label>
+            </div>
+          </>
+        )}
+        {grid && (
+          <p>
+            {t('pixelCell')} · {w} × {h} px
+          </p>
+        )}
+        <label>
+          {t('pixelMode')}
+          <select value={semantics} onChange={(e) => setMode(e.target.value as Semantics)}>
+            {(Object.keys(modes) as Semantics[])
+              .filter((m) => library || temporal(m) === temporal(subject.semantics))
+              .map((m) => (
+                <option key={m} value={m}>
+                  {t(modes[m])}
+                </option>
+              ))}
+          </select>
+        </label>
+        <strong>{t('pixelGoal')}</strong>
+        <div className="px-art-fields">
+          <label>
+            {t('pixelWidth')}
+            <input
+              type="number"
+              min={step}
+              max={1024}
+              step={step}
+              disabled={!grid}
+              value={target ?? suggested}
+              onChange={(e) => setTarget(e.target.value)}
+            />
+          </label>
+          <label>
+            {t('pixelHeight')}
+            <input readOnly value={grid && integer(cellHeight, 1024) ? cellHeight : '—'} />
+          </label>
+        </div>
+        <label>
+          {t('pixelColors')}
+          <input
+            type="number"
+            min={2}
+            max={256}
+            value={palette}
+            onChange={(e) => setColors(e.target.value)}
+          />
+        </label>
+        {timed ? (
+          <>
+            <div className="px-art-fields">
+              <label>
+                {t('pixelFps')}
+                <input
+                  type="number"
+                  min={1}
+                  max={60}
+                  value={fpsInput}
+                  onChange={(e) => rate(e.target.value)}
+                />
+              </label>
+              <label>
+                {t('pixelLoop')}
+                <select value={repeat} onChange={(e) => setRepeat(e.target.value)}>
+                  <option value="">{t('pixelChooseLoop')}</option>
+                  <option value="loop">{t('pixelRepeat')}</option>
+                  <option value="once">{t('pixelOnce')}</option>
+                </select>
+              </label>
+            </div>
+            <p>{t('pixelFlow')}</p>
+          </>
+        ) : (
+          <label className="px-art-check">
+            <input type="checkbox" checked={withPivot} onChange={(e) => include(e.target.checked)} />
+            {t('pixelPivotOptional')}
+          </label>
+        )}
+        {pivot && (
+          <>
+            <strong>{t('pixelPivot')}</strong>
+            <div className="px-art-fields">
+              <label>
+                X
+                <input
+                  type="number"
+                  min={0}
+                  max={w}
+                  step="any"
+                  value={x}
+                  onChange={(e) => setX(e.target.value)}
+                />
+              </label>
+              <label>
+                Y
+                <input
+                  type="number"
+                  min={0}
+                  max={h}
+                  step="any"
+                  value={y}
+                  onChange={(e) => setY(e.target.value)}
+                />
+              </label>
+            </div>
+            <p>{t('pixelPivotHint')}</p>
+          </>
+        )}
+      </fieldset>
+      {issue && <p role="status">{t(issue, { step, w, h })}</p>}
+      {failure && <p role="alert">{t(failure)}</p>}
+      <Button type="button" disabled={busy || !!issue} onClick={() => void process(!!result)}>
+        {t(busy ? 'loading' : result ? 'pixelDownload' : 'pixelShow')}
+      </Button>
+      {result && <p>{t('pixelOutput')}</p>}
+    </div>
+  );
+  const canvas = (
+    <section className="px-art-canvas">
+      <h2>{t('pixel')}</h2>
+      {grid && (
+        <p>
+          {t('pixelCell')} · {w} × {h} px → {t('pixelGoal')} ·{' '}
+          {integer(cellWidth, 1024) && integer(cellHeight, 1024)
+            ? cellWidth + ' × ' + cellHeight + ' px'
+            : '—'}
+        </p>
+      )}
+      {result ? (
+        <PixelViewer result={result} input={input} t={t} />
+      ) : (
+        <>
+          {subject.thumbnail && (
+            <div className="px-art-source">
+              <img src={subject.thumbnail} alt={subject.title} />
+            </div>
+          )}
+          <p>{t('pixelTip')}</p>
+          <p>{t('pixelLimit')}</p>
+        </>
+      )}
+    </section>
+  );
+  return library ? (
+    <div className="px-art-library">
+      {controls}
+      {canvas}
+    </div>
+  ) : (
+    <Layout controls={controls} editorLabel={t('pixel')}>
+      {canvas}
+    </Layout>
+  );
+}

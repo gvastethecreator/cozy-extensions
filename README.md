@@ -69,6 +69,16 @@ The official, on-demand Animation Sequence workflow (Extension API 1.14) uses th
 
 Permissions are `workflows.contribute`, `workflows.runs`, `storage`, `catalog.read`, `images.process` and `outputs.capture`. Generation is available in Create only. With Write access, the `animation_capture` tool accepts `operation: "outputs.capture"`, the exact exported GIF filename in `file` and its associated `jobId`. Studio verifies the output and the job. Repeating the same capture returns the existing receipt.
 
+### Convert a copy to pixel art
+
+In Sprite Atlas 1.1, select up to 32 images from a single Library workspace and open Sprite Atlas from the selection menu. Choose one sheet and enter its grid. You can also start from a row in a composed atlas, or from all the completed frames of Animation Sequence 1.1. The step is optional and local. It never changes the original files, generates new artwork or saves a copy to the Library.
+
+Use a regular grid without gaps or margins, with a single state in reading order. Choose the target cell at the same aspect ratio and a limit of 2–256 colors. Animation and effects require a pivot measured from the upper left of the original cell, whole frames per second (1–60) and a loop choice. For stills or variants, the pivot is optional. Tile edges and variable frame durations need a different workflow.
+
+Every cell uses the same nearest-neighbor scale. The sheet shares a palette drawn from visible pixels. No dithering, trimming or alignment is applied. The sampled alpha is preserved, including partially transparent pixels and empty frames. Small details can disappear when downscaling. Check each frame at 1× and 4× before downloading the ZIP. It contains `sheet.png`, individual PNG frames and `manifest.json` with the frame order, pivot, palette and playback settings. If the source or settings change, preview again.
+
+The grid allows 1–64 cells per side and up to 256 cells total. Target cells are at most 1024 pixels per side. Each source image can contain up to 16,777,216 pixels and a whole sequence up to 67,108,864. The output must fit within 8192 pixels per side and 4,194,304 pixels in total.
+
 ### Character Lab
 
 The on-demand Character Lab workflow (`cozy.character-lab`, Extension API 1.16) needs only `workflows.contribute`. Open the Lab or go straight to poses, sprites, scenes, variants or transformations. Each workspace keeps a shared subject and up to four images. Each mode remembers its own prompt and controls. Transformations require a source image. Video and analysis actions stay unavailable.

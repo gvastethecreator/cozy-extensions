@@ -3,6 +3,7 @@ import { RECIPE_ID, buildSpec } from '../shared/workflow';
 import { check, storage, view } from './store';
 import { frameFiles, supported } from './frames';
 import { runService } from './runs';
+import { pixelServer } from '../../shared/pixelServer';
 
 function image(bytes: Uint8Array, type: string) {
   return new Response(new Uint8Array(bytes), {
@@ -21,6 +22,20 @@ async function body(request: Request) {
 export default defineServer((ctx) => {
   const store = storage(ctx);
   const files = frameFiles(ctx, store);
+  const pixels = pixelServer(ctx, {
+    read: store.read,
+    temporary: files.temporary,
+    async run(source, workspaceId) {
+      check(Object.keys(source).length === 1);
+      const run = await store.load(source.runId, workspaceId);
+      const { dimensions, motionPreset } = run.contract;
+      const strips = run.frames.map((frame, index) => {
+        check(frame.index === index && frame.status === 'generated' && frame.framePath);
+        return { file: frame.framePath, ...dimensions };
+      });
+      return { ...dimensions, columns: strips.length, rows: 1, strips, temporal: true, motion: motionPreset };
+    },
+  });
   const { runs, edit, reconcile, jobs } = runService(ctx, store, files);
   // A job id and a file must come from the same export. Studio separately checks
   // the user's action, process lifetime, content digest, job ownership and workspace.
@@ -30,6 +45,10 @@ export default defineServer((ctx) => {
     const parts = url.pathname.slice(1).split('/').map(decodeURIComponent);
     const [kind, id, action, frameId, resource] = parts;
     const workspaceId = url.searchParams.get('workspaceId');
+    if (kind === 'pixel' && request.method === 'POST' && parts.length === 2) {
+      const input = await body(request);
+      return edit(() => pixels(id, workspaceId, input));
+    }
     check(
       workspaceId && (await ctx.catalog.workspaces()).some((ws) => ws.id === workspaceId),
       'Choose an available workspace.',

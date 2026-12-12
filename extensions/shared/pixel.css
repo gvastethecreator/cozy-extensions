@@ -1,0 +1,57 @@
+.px-art-page,.px-art-controls,.px-art-canvas {
+  color:var(--wb-ink); font-size:max(12px,var(--wbp-label,13px)); line-height:1.45;
+  min-width:0; overflow-wrap:anywhere;
+}
+.px-art-page {padding:clamp(12px,3vw,40px);max-width:1400px;margin-inline:auto;container:pixel-page / inline-size}
+.px-art-library {display:grid;grid-template-columns:minmax(220px,270px) minmax(0,1fr);gap:18px;align-items:start}
+.px-art-library .px-art-controls,.px-art-choose {background:var(--wb-panel);padding:16px;border-radius:var(--wb-radius);border:1px solid var(--wb-line)}
+.px-art-canvas,.px-art-controls,.px-art-controls fieldset,.px-art-view,.px-art-choose,.px-art-choose .as-gallery {
+  display:flex;flex-direction:column;gap:12px;min-width:0;
+}
+.px-art-canvas {height:100%;width:100%;padding:16px;overflow:auto;container:pixel-view / inline-size;}
+.px-art-canvas h2,.px-art-choose h2 {font-size:17px;font-weight:600}
+.px-art-canvas>*,.px-art-controls>* {flex:none}
+:is(.px-art-page,.px-art-controls,.px-art-canvas) p {color:var(--wb-muted)}
+:is(.px-art-page,.px-art-controls,.px-art-canvas) :is([role=alert],[role=status]) {color:var(--wb-warning)}
+.px-art-controls label {display:flex;flex-direction:column;gap:5px;min-width:0}
+.px-art-controls label.px-art-check {flex-direction:row;align-items:center}
+.px-art-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.px-art-controls legend {margin-bottom:5px}
+.px-art-controls input:not([type=checkbox]),.px-art-controls select {
+  min-height:36px;width:100%;padding:6px 8px;border:1px solid var(--wb-line);border-radius:var(--wb-radius);
+  color:var(--wb-ink);background:var(--wb-well);
+}
+.px-art-controls input[readonly] {color:var(--wb-muted)}
+:is(.px-art-controls,.px-art-canvas,.px-art-choose) button {
+  cursor:pointer;height:auto;min-height:34px;white-space:normal;
+}
+:is(.px-art-controls,.px-art-canvas,.px-art-choose) button:not([data-slot]) {
+  padding:7px 10px;border-radius:var(--wb-radius);border:1px solid var(--wb-line);background:var(--wb-panel);
+}
+:is(.px-art-controls,.px-art-canvas,.px-art-choose) button:enabled:hover {border-color:var(--wb-muted)}
+:is(.px-art-controls,.px-art-canvas,.px-art-choose) button[aria-pressed=true] {border-color:var(--wb-accent-ink);background:var(--wb-segment-selected)}
+:is(.px-art-controls,.px-art-canvas,.px-art-choose) button:disabled {opacity:.75;cursor:default}
+.px-art-choose button:disabled {opacity:1;color:var(--wb-muted)}
+.px-art-choose .as-bar button:last-child:enabled {background:var(--wb-ink);color:var(--wb-panel);font-weight:600}
+:is(.px-art-controls,.px-art-canvas,.px-art-choose) :focus-visible {outline:2px solid var(--wb-ink);outline-offset:1px}
+.px-art-row,.px-art-choose .as-bar {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.px-art-row strong {margin-inline-end:auto}
+.px-art-row input[type=range]{flex:1 1 92px;min-width:60px;accent-color:var(--wb-accent-ink)}
+.px-art-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.px-art-pair figure {display:flex;flex-direction:column;gap:6px;min-width:0}
+.px-art-pair figcaption {font-weight:550;flex:1}
+.px-art-pan,.px-art-source {
+  display:flex;align-items:safe center;overflow:auto;border:1px solid var(--wb-line);border-radius:var(--wb-radius);
+  background:repeating-conic-gradient(#222 0 25%, #2f2f2f 25% 50%) 0 0 / 20px 20px;
+  min-height:186px;max-height:400px;padding:8px;
+}
+.px-art-cell {flex:none;position:relative;overflow:hidden;margin:auto}
+.px-art-cell img {position:absolute;max-width:none;max-height:none;image-rendering:pixelated;}
+.px-art-source img {height:210px;width:100%;object-fit:contain}
+.px-art-palette {display:flex;flex-wrap:wrap;gap:4px}
+.px-art-palette span {height:22px;width:22px;border:1px solid var(--wb-line);border-radius:4px;}
+.px-art-choose .as-options {display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.px-art-choose .as-options button {display:grid;min-width:0;gap:6px;}
+.px-art-choose .as-options img {width:100%;height:98px;object-fit:contain;background:var(--wb-well)}
+@container pixel-view (max-width:470px) {.px-art-pair {grid-template-columns:1fr}}
+@container pixel-page (max-width:680px) {.px-art-library {grid-template-columns:1fr}}

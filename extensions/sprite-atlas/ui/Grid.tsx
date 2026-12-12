@@ -3,7 +3,8 @@ import type { ExtensionUiHost } from '@cozy-extensions/sdk';
 import { createComponents, uiComponents } from '@cozy-extensions/sdk/react';
 import { Attach } from '../../shared/Attach';
 import { gridPieceId, type GridInfo, type GridPiece } from '../shared/grid';
-import { downloadBlob, type Api } from './api';
+import type { Api } from './api';
+import { downloadBlob } from '../../shared/download';
 import css from './atlas.css' with { type: 'text' };
 
 type Sheet = { info: GridInfo; catalogImageId: string; source: HTMLImageElement };

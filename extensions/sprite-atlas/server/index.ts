@@ -6,6 +6,8 @@ import { atlasFiles, framePath } from './atlas';
 import { gridFiles } from './grid';
 import { isSpriteAtlasBlockedReasonKind } from '../shared/contract';
 import { runService } from './runs';
+import { pixelServer } from '../../shared/pixelServer';
+import { atlasDimensions } from '../shared/contract';
 
 function image(bytes: Uint8Array, type: string) {
   return new Response(new Uint8Array(bytes), {
@@ -26,6 +28,64 @@ export default defineServer((ctx) => {
   const files = rowFiles(ctx, store);
   const atlas = atlasFiles(ctx, store, files);
   const grid = gridFiles(ctx, store, files);
+  const pixels = pixelServer(ctx, {
+    read: store.read,
+    temporary: files.temporary,
+    catalog: true,
+    async run(source, workspaceId) {
+      check('rowId' in source && Object.keys(source).length === 3);
+      const run = await store.load(source.runId, workspaceId);
+      const { columns, rows, cell, frameSemantics } = run.contract;
+      const idx = rows.findIndex((r) => r.id === source.rowId);
+      check(
+        idx >= 0 &&
+          hasAtlas(run) &&
+          view(run).compositionId === source.compositionId &&
+          frameSemantics !== 'tiles',
+      );
+      const row = rows[idx];
+      const shape = atlasDimensions(run.contract);
+      check(shape.fits && Number.isInteger(columns) && columns > 0 && columns <= 64);
+      const manifest = JSON.parse((await store.read(run.paths.manifestPath, 1024 * 1024)).toString());
+      const layout = manifest.frame_layout?.[idx];
+      check(
+        manifest.mode === 'generated_art' &&
+          manifest.atlas?.width === shape.width &&
+          manifest.atlas?.height === shape.height &&
+          layout?.id === row.id &&
+          layout.frames?.length === row.frames,
+      );
+      // A row may wrap. Only its real cells are sampled, skipping any padding before the next row.
+      const first = rows.slice(0, idx).reduce((n, r) => n + Math.ceil(r.frames / columns), 0);
+      const strips = [];
+      for (let i = 0; i < row.frames; i++) {
+        const frame = layout.frames[i];
+        const top = (first + Math.floor(i / columns)) * cell.height;
+        check(
+          frame.x === (i % columns) * cell.width &&
+            frame.y === top &&
+            frame.width === cell.width &&
+            frame.height === cell.height,
+        );
+        if (i % columns === 0)
+          strips.push({
+            file: run.paths.atlasPath,
+            top,
+            width: Math.min(columns, row.frames - i) * cell.width,
+            height: cell.height,
+          });
+      }
+      return {
+        width: cell.width,
+        height: cell.height,
+        columns: row.frames,
+        rows: 1,
+        strips,
+        temporal: frameSemantics === 'temporal',
+        motion: row.motionPreset,
+      };
+    },
+  });
   const { runs, edit, reconcile, jobs } = runService(ctx, store, files);
   // A job id and a file must come from the same export. Studio separately checks
   // the user's action, process lifetime, content digest, job ownership and workspace.
@@ -35,6 +95,10 @@ export default defineServer((ctx) => {
     const parts = url.pathname.slice(1).split('/').map(decodeURIComponent);
     const [kind, id, action, kindOrId, resource, frame] = parts;
     const workspaceId = url.searchParams.get('workspaceId');
+    if (kind === 'pixel' && request.method === 'POST' && parts.length === 2) {
+      const input = await body(request);
+      return edit(() => pixels(id, workspaceId, input));
+    }
     check(
       workspaceId && (await ctx.catalog.workspaces()).some((ws) => ws.id === workspaceId),
       'Choose an available workspace.',

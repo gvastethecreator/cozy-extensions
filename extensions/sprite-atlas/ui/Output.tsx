@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { usePlayback } from './Motion';
+import { usePlayback } from '../../shared/usePlayback';
 import type { ExtensionUiHost } from '@cozy-extensions/sdk';
 import type { SpriteAtlasRunView as Run, SpriteAtlasRowView as Row } from '../shared/contract';
 import { canReview } from './handoff';

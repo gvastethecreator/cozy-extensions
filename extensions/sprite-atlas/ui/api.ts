@@ -1,5 +1,6 @@
 import type { ExtensionUiHost } from '@cozy-extensions/sdk';
 import type { Page } from '../../shared/Attach';
+import { downloadBlob } from '../../shared/download';
 import type { GridInfo, GridPiece } from '../shared/grid';
 import type {
   CreateSpriteAtlasRunRequest,
@@ -68,11 +69,3 @@ export function atlasApi(host: ExtensionUiHost, workspaceId: string) {
   };
 }
 export type Api = ReturnType<typeof atlasApi>;
-
-export function downloadBlob(blob: Blob, name: string) {
-  const anchor = document.createElement('a');
-  anchor.download = name;
-  anchor.href = URL.createObjectURL(blob);
-  anchor.click();
-  setTimeout(() => URL.revokeObjectURL(anchor.href), 1000);
-}

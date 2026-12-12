@@ -60,7 +60,7 @@ export function storage(ctx: ExtensionServerContext) {
     return current;
   }
   async function read(file: string, max = 32 * 1024 * 1024) {
-    await folder(path.posix.dirname(file));
+    await folder(file.includes('/') ? path.posix.dirname(file) : '');
     const absolute = ctx.storage.file(file);
     const stat = await lstat(absolute);
     check(stat.isFile() && !stat.isSymbolicLink() && stat.nlink === 1 && stat.size <= max);

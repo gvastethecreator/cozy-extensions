@@ -12,7 +12,7 @@ export function Attach({
 }: {
   host: ExtensionUiHost;
   api: { images(cursor: string): Promise<Page> };
-  onAttach: (id: string) => void;
+  onAttach: (id: string, photo: Photo) => void;
   note?: string;
   busy: boolean;
 }) {
@@ -38,6 +38,7 @@ export function Attach({
       live = false;
     };
   }, [api, stack]);
+  const chosen = data?.images.find((image) => image.id === id);
   return (
     <div className="as-gallery">
       <p>{note ?? t('attachNote')}</p>
@@ -89,7 +90,11 @@ export function Attach({
             </button>
           </>
         )}
-        <button type="button" disabled={!id || busy} onClick={() => onAttach(id)}>
+        <button
+          type="button"
+          disabled={!chosen || busy}
+          onClick={() => chosen && onAttach(chosen.id, chosen)}
+        >
           {t('apply')}
         </button>
       </div>
