@@ -1,0 +1,84 @@
+{
+  "type": "object",
+  "properties": {
+    "presetId": {
+      "type": "string"
+    },
+    "stylePreset": {
+      "type": "string"
+    },
+    "customStyle": {
+      "type": "string"
+    },
+    "frameBudget": {
+      "type": "string"
+    },
+    "backgroundRemoval": {
+      "type": "string"
+    },
+    "chromaKey": {
+      "type": "string"
+    },
+    "qaMode": {
+      "type": "string"
+    },
+    "runId": {
+      "type": "string"
+    },
+    "rowId": {
+      "type": "string"
+    },
+    "runItemId": {
+      "type": "string"
+    },
+    "dispatchId": {
+      "type": "string"
+    },
+    "aspectRatio": {
+      "type": "string"
+    },
+    "background": {
+      "type": "string"
+    },
+    "variantsPerRow": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "cellWidth": {
+      "type": "integer",
+      "minimum": 16,
+      "maximum": 512
+    },
+    "cellHeight": {
+      "type": "integer",
+      "minimum": 16,
+      "maximum": 512
+    },
+    "columns": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16
+    },
+    "safeMarginX": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 512
+    },
+    "safeMarginY": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 512
+    },
+    "transparent": {
+      "type": "boolean"
+    },
+    "formats": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}

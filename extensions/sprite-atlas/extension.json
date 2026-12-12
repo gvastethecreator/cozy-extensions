@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.sprite-atlas",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "Sprite Atlas",
+  "description": "Plan and generate row strips, review individual cells and export a PNG atlas and JSON manifest.",
+  "code": {
+    "studioApi": "^1.15.0",
+    "server": "server/index.js",
+    "ui": {
+      "entry": "ui/index.js",
+      "mode": "module"
+    },
+    "permissions": [
+      "workflows.contribute",
+      "workflows.runs",
+      "storage",
+      "catalog.read",
+      "images.process",
+      "outputs.capture"
+    ],
+    "mcpToolPrefix": "atlas_",
+    "tools": [
+      {
+        "name": "atlas_capture",
+        "access": "write",
+        "runAction": "outputs.capture",
+        "description": "Save a freshly composed atlas to the Library for a completed job in this run. Requires its exact PNG filename and job ID.",
+        "input": "schemas/capture.json"
+      }
+    ],
+    "contributes": {
+      "workflows": [
+        {
+          "recipeId": "sprite-atlas",
+          "labels": {
+            "en": {
+              "title": "Sprite Atlas",
+              "description": "Plan and generate row strips, review individual cells and export a PNG atlas and JSON manifest."
+            },
+            "es": {
+              "title": "Atlas de sprites",
+              "description": "Prepara y genera las filas, revisa las celdas y exporta el atlas PNG y el manifiesto JSON."
+            }
+          },
+          "category": "game-assets",
+          "icon": "grid",
+          "paramsVersion": 1,
+          "variation": "none",
+          "tasks": {
+            "default": "sprite_sheet",
+            "supported": [
+              "sprite_sheet",
+              "texture_generate",
+              "image_generate"
+            ]
+          },
+          "runs": {
+            "paramsKey": "runId"
+          },
+          "parameters": "schemas/atlas.params.json",
+          "references": {
+            "max": 4
+          },
+          "output": {
+            "fidelity": "source"
+          },
+          "mcp": "ui-only"
+        }
+      ]
+    }
+  }
+}

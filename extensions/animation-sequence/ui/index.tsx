@@ -12,9 +12,9 @@ import {
 import { buildSpec } from '../shared/workflow';
 import { sequenceApi, type ExportResult } from './api';
 import { prepareHandoff, accepted, selectFrame, references } from './handoff';
-import { usePrompt, useRuns } from './useRuns';
+import { usePrompt, useRuns } from '../../shared/useRuns';
 import { Settings } from './Controls';
-import { Attach } from './Attach';
+import { Attach } from '../../shared/Attach';
 import { Preview } from './Preview';
 import { MotionPlan } from './MotionPlan';
 import { getMotionPreset } from '../../shared/motion';
@@ -45,6 +45,7 @@ export default defineUi((host) => {
       api,
       workspace,
       id,
+      'animation-sequence',
     );
     const draft = useMemo(
       () =>

@@ -69,6 +69,16 @@ The official, on-demand Animation Sequence workflow (Extension API 1.14) uses th
 
 Permissions are `workflows.contribute`, `workflows.runs`, `storage`, `catalog.read`, `images.process` and `outputs.capture`. Generation is available in Create only. With Write access, the `animation_capture` tool accepts `operation: "outputs.capture"`, the exact exported GIF filename in `file` and its associated `jobId`. Studio verifies the output and the job. Repeating the same capture returns the existing receipt.
 
+### Sprite Atlas
+
+The official Sprite Atlas workflow (`cozy.sprite-atlas`, Extension API 1.15) is available on demand. Studio checks its source and backs up eligible runs before copying them to extension storage. A missing reference or an export outside a run can prevent the transfer. The built-in workflow keeps its own records when you disable the extension.
+
+Choose a preset and cell size. Generate a strip through Studio's review or attach an image from the same workspace. Start animation rows with an idle strip. The first usable variant fills a row. Sync recovers jobs from that run. Studio preserves the original PNG, JPEG or WebP bytes before the extension normalizes the strip. Only uniform padding above and below the artwork can be removed. Slots keep their left-to-right order.
+
+Compose regular rows into a PNG atlas and a JSON manifest, then run technical checks and review the artwork separately. Test images stay separate from the composed atlas. A newly composed atlas can be saved to the Library after confirmation when the run has an eligible completed job. Downloading the PNG and manifest works independently of that approval.
+
+The extension requires `workflows.contribute`, `workflows.runs`, `storage`, `catalog.read`, `images.process` and `outputs.capture`. Generation is available through Create. With Write access, `atlas_capture` accepts `operation: "outputs.capture"`, the exact PNG filename in `file` and its associated `jobId`. Repeating a capture returns its existing receipt.
+
 ### Asset Pack export
 
 Asset Pack 1.1 requires Studio Extension API 1.11. Its permissions are `workflows.contribute`, `catalog.read`, `images.process` and `storage` (required by the image API). Choose **Export from Library** in the editor, select up to 24 images in order and choose one thumbnail as the platform icon. Review the measured pixels, set the background color, then prepare and download the ZIP. Export runs locally and leaves the Library unchanged.

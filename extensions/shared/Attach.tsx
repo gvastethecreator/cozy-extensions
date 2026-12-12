@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { ExtensionUiHost } from '@cozy-extensions/sdk';
-import type { Api, Page } from './api';
+type Photo = { id: string; thumbnailUrl: string | null; width: number | null; height: number | null };
+export type Page = { images: Photo[]; nextCursor?: string | null };
 
 export function Attach({
   host,
@@ -9,7 +10,7 @@ export function Attach({
   busy,
 }: {
   host: ExtensionUiHost;
-  api: Api;
+  api: { images(cursor: string): Promise<Page> };
   onAttach: (id: string) => void;
   busy: boolean;
 }) {

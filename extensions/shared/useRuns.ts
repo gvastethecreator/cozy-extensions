@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ExtensionUiHost } from '@cozy-extensions/sdk';
-import type { AnimationSequenceRunView as Run } from '../shared/contract';
-import type { Api } from './api';
+type RecordOfRun = { id: string; updatedAt: string; workspaceId?: string };
+type RunSource<Run> = {
+  get(id: string): Promise<Run>;
+  list(): Promise<{ runs: Run[] }>;
+};
 
 // List and detail reads can complete in either order. Keep one record per run so a
-// delayed list cannot remove a new sequence or rewind the selected frame's state.
-function mergeRuns(current: Run[], incoming: Run[]) {
+// delayed list cannot remove a new sequence or rewind the selected item's state.
+function mergeRuns<Run extends RecordOfRun>(current: Run[], incoming: Run[]) {
   const byId = new Map(current.map((run) => [run.id, run]));
   for (const row of incoming) {
     const prior = byId.get(row.id);
@@ -14,7 +17,13 @@ function mergeRuns(current: Run[], incoming: Run[]) {
   return [...byId.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-export function useRuns(host: ExtensionUiHost, api: Api, workspace: string, id: string) {
+export function useRuns<Run extends RecordOfRun>(
+  host: ExtensionUiHost,
+  api: RunSource<Run>,
+  workspace: string,
+  id: string,
+  recipeId: string,
+) {
   const [runs, list] = useState<Run[]>([]);
   const [loading, load] = useState(true);
   const [failed, fail] = useState(false);
@@ -79,13 +88,12 @@ export function useRuns(host: ExtensionUiHost, api: Api, workspace: string, id: 
       if (id) void fetchActive();
     };
     const unsubscribe = host.events.subscribe('*', (event) => {
-      if (event.type !== 'workflow-run.updated' && event.type !== 'ext.cozy.animation-sequence.updated')
-        return;
+      if (event.type !== 'workflow-run.updated' && event.type !== `ext.cozy.${recipeId}.updated`) return;
       const info = event.payload as { recipeId?: string; workspaceId?: string; runId?: string } | null;
       if (
         !info?.runId ||
         (info.workspaceId && info.workspaceId !== workspace) ||
-        (info.recipeId && info.recipeId !== 'animation-sequence')
+        (info.recipeId && info.recipeId !== recipeId)
       )
         return;
       if (info.runId === id) refetch();
@@ -99,31 +107,36 @@ export function useRuns(host: ExtensionUiHost, api: Api, workspace: string, id: 
       window.removeEventListener('focus', refetch);
       window.removeEventListener('online', refetch);
     };
-  }, [host, workspace, id, fetchActive, refresh]);
+  }, [host, workspace, id, recipeId, fetchActive, refresh]);
   return { runs, refresh, active, update, unavailable, loading, failed, fetchActive };
 }
 
-export function usePrompt(api: Api, id: string, frame: string) {
-  const [text, show] = useState<{ id: string; frame: string; prompt: string } | null>(null);
+type PromptSource = {
+  prompt(run: string, item: string): Promise<{ prompt: string } & ({ rowId: string } | { frameId: string })>;
+};
+
+export function usePrompt(api: PromptSource, id: string, item: string) {
+  const [text, show] = useState<{ id: string; item: string; prompt: string } | null>(null);
   const [attempt, retry] = useState(0);
   useEffect(() => {
     let live = true;
     show(null);
     if (id)
       api
-        .prompt(id, frame)
+        .prompt(id, item)
         .then((value) => {
-          if (live) show({ id, frame, prompt: value.frameId === frame ? value.prompt : '' });
+          const key = 'frameId' in value ? value.frameId : value.rowId;
+          if (live) show({ id, item, prompt: key === item ? value.prompt : '' });
         })
         .catch(() => {
-          if (live) show({ id, frame, prompt: '' });
+          if (live) show({ id, item, prompt: '' });
         });
     return () => {
       live = false;
     };
-  }, [id, frame, api, attempt]);
+  }, [id, item, api, attempt]);
   return {
-    prompt: text?.id === id && text.frame === frame ? text.prompt : null,
+    prompt: text?.id === id && text.item === item ? text.prompt : null,
     retry: () => retry((v) => v + 1),
   };
 }

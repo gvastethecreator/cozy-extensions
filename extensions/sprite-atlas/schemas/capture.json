@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "properties": {
+    "operation": {
+      "type": "string",
+      "const": "outputs.capture"
+    },
+    "jobId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "file": {
+      "type": "string",
+      "pattern": "^image-[a-f0-9-]+\\.png$"
+    }
+  },
+  "required": [
+    "operation",
+    "jobId",
+    "file"
+  ],
+  "additionalProperties": false
+}

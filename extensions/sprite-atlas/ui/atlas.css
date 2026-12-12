@@ -1,0 +1,70 @@
+.sa-editor, .sa-controls {
+  min-width:0;
+  color:var(--wb-ink);
+  font-size:var(--wbp-label);
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+.sa-editor {
+  container:atlas / inline-size;
+  height:100%;
+  width:100%;
+  overflow:auto;
+  padding:14px;
+}
+:is(.sa-controls,.sa-editor) .sa-stack, .sa-controls.sa-stack, .sa-editor.sa-stack,
+.sa-editor .as-gallery,.sa-editor .sa-report {display:flex;flex-direction:column;gap:10px;min-width:0}
+:is(.sa-controls,.sa-editor) :is(p,span) {color:var(--wb-muted)}
+:is(.sa-controls,.sa-editor) [role=alert] {color:var(--wb-warning)}
+:is(.sa-controls,.sa-editor) :focus-visible {outline:2px solid var(--wb-accent-ink);outline-offset:2px}
+:is(.sa-controls,.sa-editor) :is(button,select,textarea,input) {min-width:0;max-width:100%;height:auto;white-space:normal}
+:is(.sa-controls,.sa-editor) :is(select,textarea,input[type=search]) {
+  display:block;width:100%;border-radius:var(--wb-radius);border:1px solid var(--wb-line);
+  background:var(--wb-well);color:var(--wb-ink);padding:8px;resize:vertical;
+}
+:is(.sa-controls,.sa-editor) :is(button,select,summary,input[type=range]) {cursor:pointer}
+:is(.sa-controls,.sa-editor) :is(select,button,input):disabled {cursor:default;opacity:.65}
+:is(.sa-controls,.sa-editor) button:not([data-slot]) {
+  padding:7px 10px;border-radius:var(--wb-radius);border:1px solid var(--wb-line);min-height:34px;
+}
+:is(.sa-controls,.sa-editor) button:enabled:hover {border-color:var(--wb-muted)}
+:is(.sa-controls,.sa-editor) button[aria-pressed=true] {background:var(--wb-segment-selected);border-color:var(--wb-accent-ink)}
+:is(.sa-controls,.sa-editor) details {border:1px solid var(--wb-line);border-radius:var(--wb-radius);padding:10px}
+:is(.sa-controls,.sa-editor) details > *+* {margin-top:8px}
+.sa-editor>*,.sa-controls>* {flex:none;min-width:0}
+.sa-editor h3 {font-size:15px;font-weight:600}
+.sa-heading,.sa-bar,.sa-editor .as-bar {display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.sa-heading {justify-content:space-between}
+.sa-editor .sa-bar input[type=search] {flex:1 1 130px}
+.sa-editor .sa-bar>select {width:auto;max-width:50%}
+.sa-editor label {display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.sa-editor label select {width:auto}
+.sa-presets,.sa-plan,.sa-rows,.sa-editor .as-options {display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));padding:3px;align-content:start}
+.sa-presets,.sa-rows,.sa-editor .as-options {overflow:auto;max-height:215px}
+.sa-rows {max-height:155px}
+.sa-plan {grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.sa-presets button,.sa-plan>div,.sa-rows button,.sa-editor .as-options button {display:flex;flex-direction:column;text-align:left;align-items:stretch;gap:4px;min-width:0}
+.sa-presets span,.sa-rows span,.sa-editor .as-options span {font-size:12px}
+.sa-report,.sa-plan>div,.sa-row,.sa-output {
+  min-width:0;padding:12px;border-radius:var(--wb-radius);border:1px solid var(--wb-line);background:var(--wb-panel)
+}
+.sa-slots {display:flex;gap:3px}
+.sa-slots i {height:22px;background:var(--wb-segment-selected);border:1px solid var(--wb-line);border-radius:3px;flex:1}
+.sa-stage {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px}
+.sa-editor img {display:block;width:100%;object-fit:contain;max-height:210px;min-width:0}
+.sa-editor .as-options {grid-template-columns:repeat(auto-fill,minmax(90px,1fr))}
+.sa-editor .as-options img {height:62px;background:var(--wb-well)}
+.sa-player {display:grid;grid-template-columns:minmax(68px,1fr) minmax(130px,2fr);gap:10px}
+.sa-player img {height:108px;image-rendering:pixelated}
+.sa-player input {width:100%;accent-color:var(--signal)}
+.sa-matte {display:grid;place-items:center;min-width:0;overflow:hidden;border-radius:var(--wb-radius)}
+.sa-white {background:#fff}
+.sa-gray {background:#888}
+.sa-black {background:#000}
+.sa-checker {background:repeating-conic-gradient(#aaa 0 25%,#ddd 0 50%) 0 0 / 16px 16px}
+@container atlas (max-width:660px) {
+  .sa-stage {grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce) {
+  .sa-editor *, .sa-controls * {transition:none;animation:none}
+}

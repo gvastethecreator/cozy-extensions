@@ -1,0 +1,198 @@
+import { defineServer, defineTool, ToolError } from '@cozy-extensions/sdk';
+import { RECIPE_ID, buildSpec } from '../shared/workflow';
+import { check, hasAtlas, storage, view } from './store';
+import { rowFiles, supported } from './rows';
+import { atlasFiles, framePath } from './atlas';
+import { isSpriteAtlasBlockedReasonKind } from '../shared/contract';
+import { runService } from './runs';
+
+function image(bytes: Uint8Array, type: string) {
+  return new Response(new Uint8Array(bytes), {
+    headers: { 'Content-Type': type, 'Cache-Control': 'no-store', 'Content-Disposition': 'inline' },
+  });
+}
+
+async function body(request: Request) {
+  const text = await request.text();
+  check(text.length <= 65536);
+  const data: unknown = JSON.parse(text || '{}');
+  check(data && typeof data === 'object' && !Array.isArray(data));
+  return data as Record<string, unknown>;
+}
+
+export default defineServer((ctx) => {
+  const store = storage(ctx);
+  const files = rowFiles(ctx, store);
+  const atlas = atlasFiles(ctx, store, files);
+  const { runs, edit, reconcile, jobs } = runService(ctx, store, files);
+  // A job id and a file must come from the same export. Studio separately checks
+  // the user's action, process lifetime, content digest, job ownership and workspace.
+  const offers = new Map<string, { jobId: string; runId: string; workspaceId: string }>();
+  async function handle(request: Request) {
+    const url = new URL(request.url);
+    const parts = url.pathname.slice(1).split('/').map(decodeURIComponent);
+    const [kind, id, action, kindOrId, resource, frame] = parts;
+    const workspaceId = url.searchParams.get('workspaceId');
+    check(
+      workspaceId && (await ctx.catalog.workspaces()).some((ws) => ws.id === workspaceId),
+      'Choose an available workspace.',
+    );
+    if (request.method === 'GET' && kind === 'images') {
+      if (!id) {
+        const page = await ctx.catalog.page({
+          workspaceId,
+          cursor: url.searchParams.get('cursor') ?? undefined,
+          limit: 32,
+        });
+        const images = page.images
+          .filter((item) => item.workspaceId === workspaceId && supported(item.mimeType))
+          .map(({ id, width, height }) => ({
+            id,
+            width,
+            height,
+            thumbnailUrl:
+              'images/' + encodeURIComponent(id) + '?workspaceId=' + encodeURIComponent(workspaceId),
+          }));
+        return Response.json({ images, nextCursor: page.nextCursor });
+      }
+      const item = await ctx.catalog.image(id);
+      check(item?.workspaceId === workspaceId && supported(item.mimeType));
+      const preview = await ctx.catalog.imageBytes(id, { maxEdge: 192 });
+      check(preview);
+      return image(preview.bytes, preview.mimeType);
+    }
+    check(kind === 'runs');
+    if (request.method === 'GET') {
+      if (!id) return Response.json({ runs: await store.list(workspaceId) });
+      const run = await store.load(id, workspaceId);
+      if (!action) return Response.json(view(run));
+
+      if (action === 'rows' && resource === 'prompt') {
+        const row = run.rows.find((r) => r.id === kindOrId);
+        check(row);
+        return Response.json({
+          rowId: row.id,
+          prompt: (await store.read(row.promptPath, 128 * 1024)).toString(),
+        });
+      }
+      check(action === 'files');
+      if (kindOrId === 'atlas' && hasAtlas(run))
+        return image(await store.read(run.paths.atlasPath), 'image/png');
+      if (kindOrId === 'manifest' && hasAtlas(run))
+        return image(await store.read(run.paths.manifestPath), 'application/json');
+      if (kindOrId === 'fixture' && run.fixture) return image(await store.read(run.fixture), 'image/png');
+      const row = run.rows.find((r) => r.id === resource);
+      check(row);
+      if (kindOrId === 'frame')
+        return image(await store.read(framePath(run, row, Number(frame))), 'image/png');
+      if (kindOrId === 'layout-guide') return image(await store.read(row.layoutGuidePath), 'image/png');
+      if (kindOrId === 'repeat' && run.repeats?.[row.id])
+        return image(await store.read(run.repeats[row.id]), 'image/png');
+      check(kindOrId === 'strip' && row.rawPath);
+      const mime = /\.jpe?g$/i.test(row.rawPath)
+        ? 'image/jpeg'
+        : /\.webp$/i.test(row.rawPath)
+          ? 'image/webp'
+          : 'image/png';
+      return image(await store.read(row.rawPath), mime);
+    }
+    check(request.method === 'POST');
+    const input = await body(request);
+    check(input.workspaceId === undefined || input.workspaceId === workspaceId);
+    return edit(async () => {
+      if (!id) {
+        const run = await store.create(workspaceId, input);
+        for (const row of run.rows) await files.guide(run, row);
+        return Response.json(await store.save(run));
+      }
+      const run = await store.load(id, workspaceId);
+      switch (action) {
+        case 'import-row': {
+          const row = run.rows.find((r) => r.id === input.rowId);
+          check(row);
+          if (input.blocked) {
+            const { reasonKind, userMessage, suggestion } = input.blocked as Record<string, unknown>;
+            check(
+              typeof reasonKind === 'string' &&
+                isSpriteAtlasBlockedReasonKind(reasonKind) &&
+                typeof userMessage === 'string' &&
+                typeof suggestion === 'string',
+            );
+            row.blocked = { status: 'blocked', reasonKind, userMessage, suggestion };
+            row.status = 'blocked';
+            row.updatedAt = new Date().toISOString();
+            if (run.anchor?.rowId === row.id) run.anchor = null;
+          } else {
+            check(typeof input.catalogImageId === 'string' && input.catalogImageId);
+            await files.attach(run, row, input.catalogImageId);
+          }
+          if (row.dispatch?.dispatchId) (run.superseded ??= []).push(row.dispatch.dispatchId);
+          row.dispatch = null;
+          row.jobId = null;
+          return Response.json(await store.save(run));
+        }
+        case 'reconcile':
+          await reconcile(run);
+          return Response.json(view(run));
+        case 'qa':
+          await atlas.qa(run);
+          break;
+        case 'visual-review':
+          check(hasAtlas(run));
+          run.visualReview = { status: 'accepted', acceptedAt: new Date().toISOString() };
+          break;
+        case 'compose-fixture':
+          await atlas.compose(run, true);
+          break;
+        case 'compose': {
+          const file = await atlas.compose(run);
+          const result = await store.save(run, false);
+          let jobId: string | null = null;
+          for (const job of await jobs(run)) {
+            if (
+              job.status === 'completed' &&
+              job.catalogId &&
+              (await ctx.catalog.image(job.catalogId))?.workspaceId === workspaceId
+            ) {
+              jobId = job.id;
+              offers.set(file, { jobId, runId: id, workspaceId });
+              if (offers.size > 128) offers.delete(offers.keys().next().value!);
+              break;
+            }
+          }
+          return Response.json({ run: result, file, jobId });
+        }
+        default:
+          throw new ToolError('unknown_route', 'Unknown atlas operation.', 404);
+      }
+      return Response.json(await store.save(run, false));
+    });
+  }
+  return {
+    workflows: { [RECIPE_ID]: { buildSpec, runs } },
+    tools: {
+      atlas_capture: defineTool(async (args) => {
+        const { file, jobId } = args;
+        check(args.operation === 'outputs.capture' && typeof file === 'string');
+        const offer = offers.get(file);
+        check(offer && offer.jobId === jobId);
+        const run = await store.load(offer.runId, offer.workspaceId);
+        check(run.composition === file, 'Compose the updated atlas again.');
+        return ctx.outputs.capture({ file });
+      }),
+    },
+    routes: {
+      async fetch(request) {
+        try {
+          return await handle(request);
+        } catch (error) {
+          const known = error instanceof ToolError;
+          return Response.json(
+            { error: known ? error.message : 'The atlas operation could not be completed.' },
+            { status: known ? error.status : 409 },
+          );
+        }
+      },
+    },
+  };
+});

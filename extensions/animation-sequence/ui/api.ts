@@ -6,8 +6,7 @@ import type {
   AnimationSequenceFramePromptResponse,
 } from '../shared/contract';
 
-export type Photo = { id: string; thumbnailUrl: string | null; width: number | null; height: number | null };
-export type Page = { images: Photo[]; nextCursor?: string | null };
+import type { Page } from '../../shared/Attach';
 export type ExportResult = { run: Run; file: string; jobId: string | null };
 
 export function sequenceApi(host: ExtensionUiHost, workspaceId: string) {
