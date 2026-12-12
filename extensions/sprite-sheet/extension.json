@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.sprite-sheet",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "Sprite Sheet",
+  "description": "Generate one sprite-sheet image from text and references.",
+  "code": {
+    "studioApi": "^1.8.0",
+    "server": "server/index.js",
+    "ui": {
+      "entry": "ui/index.js",
+      "mode": "module"
+    },
+    "permissions": [
+      "workflows.contribute"
+    ],
+    "contributes": {
+      "workflows": [
+        {
+          "recipeId": "spritesheet",
+          "labels": {
+            "en": {
+              "title": "Sprite Sheet",
+              "description": "Create a clean grid of consistent sprite frames."
+            },
+            "es": {
+              "title": "Hoja de sprites",
+              "description": "Crea una cuadrícula limpia de sprites coherentes."
+            }
+          },
+          "paramsVersion": 1,
+          "variation": "details",
+          "category": "game-assets",
+          "icon": "grid",
+          "card": "assets/spritesheet.webp",
+          "tasks": {
+            "default": "sprite_sheet",
+            "supported": [
+              "sprite_sheet",
+              "image_generate",
+              "image_edit"
+            ]
+          },
+          "requires": {
+            "features": [
+              "exact_layout"
+            ]
+          },
+          "parameters": "schemas/spritesheet.params.json",
+          "references": {
+            "max": 16
+          },
+          "output": {
+            "fidelity": "source",
+            "sheetFill": true
+          },
+          "mcp": "generate"
+        }
+      ]
+    }
+  }
+}

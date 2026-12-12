@@ -1,0 +1,167 @@
+{
+  "type": "object",
+  "properties": {
+    "frames": {
+      "type": "number",
+      "enum": [
+        3,
+        6,
+        9
+      ],
+      "minimum": 3,
+      "maximum": 9,
+      "default": 9
+    },
+    "rows": {
+      "type": "number",
+      "default": 3
+    },
+    "cols": {
+      "type": "number",
+      "default": 3
+    },
+    "aspectRatio": {
+      "type": "string"
+    },
+    "frameShots": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "enum": [
+          "Auto",
+          "Extreme Wide",
+          "Wide",
+          "Full",
+          "Medium",
+          "Close-Up",
+          "Extreme Close-Up",
+          "POV",
+          "Over the Shoulder"
+        ]
+      },
+      "default": {}
+    },
+    "genre": {
+      "type": "string",
+      "enum": [
+        "Auto-Detect",
+        "Sci-Fi",
+        "Cyberpunk",
+        "Fantasy",
+        "Dark Fantasy",
+        "Horror",
+        "Thriller",
+        "Action",
+        "Adventure",
+        "Drama",
+        "Mystery",
+        "Noir",
+        "Western",
+        "Documentary",
+        "Historical"
+      ],
+      "default": "Auto-Detect"
+    },
+    "tone": {
+      "type": "string",
+      "enum": [
+        "Auto-Detect",
+        "Cinematic",
+        "Teal & Orange",
+        "Noir",
+        "Vibrant",
+        "Muted",
+        "High Contrast",
+        "Ethereal",
+        "Gritty",
+        "Melancholic",
+        "Dreamy",
+        "Retro",
+        "Desaturated"
+      ],
+      "default": "Auto-Detect"
+    },
+    "lighting": {
+      "type": "string",
+      "enum": [
+        "Auto-Detect",
+        "Soft Window",
+        "Neon",
+        "Practical",
+        "Rembrandt",
+        "Silhouette",
+        "Volumetric Fog",
+        "Studio",
+        "Hard Light"
+      ],
+      "default": "Auto-Detect"
+    },
+    "time": {
+      "type": "string",
+      "enum": [
+        "Auto-Detect",
+        "Golden Hour",
+        "Blue Hour",
+        "High Noon",
+        "Midnight",
+        "Dawn",
+        "Dusk",
+        "Overcast"
+      ],
+      "default": "Auto-Detect"
+    },
+    "weather": {
+      "type": "string",
+      "enum": [
+        "Auto-Detect",
+        "Clear",
+        "Rain",
+        "Heavy Rain",
+        "Fog",
+        "Mist",
+        "Snow",
+        "Blizzard",
+        "Dust Storm",
+        "Sandstorm",
+        "Haze"
+      ],
+      "default": "Auto-Detect"
+    },
+    "movement": {
+      "type": "string",
+      "enum": [
+        "Auto-Detect",
+        "Steadycam",
+        "Handheld",
+        "Drone Flyover",
+        "Dolly Zoom",
+        "Trucking",
+        "Whip Pan",
+        "Static Tripod",
+        "Crane Shot",
+        "POV",
+        "Slow Motion",
+        "Orbit"
+      ],
+      "default": "Auto-Detect"
+    },
+    "lens": {
+      "type": "string",
+      "enum": [
+        "Auto-Detect",
+        "Anamorphic",
+        "35mm Standard",
+        "50mm Portrait",
+        "85mm Telephoto",
+        "24mm Wide",
+        "14mm Ultra-Wide",
+        "Macro",
+        "Tilt-Shift",
+        "Vintage Glass",
+        "70mm IMAX"
+      ],
+      "default": "Auto-Detect"
+    }
+  },
+  "additionalProperties": false
+}

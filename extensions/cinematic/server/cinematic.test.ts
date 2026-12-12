@@ -1,0 +1,28 @@
+import { expect, test } from 'bun:test';
+import { cinematic, createCinematicFrameDirectives, createCinematicLayoutInstruction } from '../shared/cinematic';
+
+test('a storyboard uses only visible shots and scales the panel shape to the sheet', async () => {
+  expect(createCinematicLayoutInstruction(6, 2, 3)).toBe('Create a 6-frame storyboard grid (2 rows by 3 columns).');
+  expect(createCinematicFrameDirectives({ 6: 'Wide', 0: 'Wide', 1: 'Auto', 2: 'Close-Up' }, 3))
+    .toEqual(['Frame 1: Wide Shot', 'Frame 3: Close-Up Shot']);
+  const spec = await cinematic.buildSpec({
+    recipeId: 'cinematic', task: null, prompt: 'Courier', negativePrompt: null,
+    references: [{ id: 'example.reference' }],
+    params: {
+      frames: 6, rows: 2, cols: 3, aspectRatio: '16:9',
+      frameShots: { 0: 'Wide', 1: 'Close-Up', 7: 'Over the Shoulder' },
+      genre: 'Noir', tone: 'High Contrast', lighting: 'Practical', movement: 'Static Tripod',
+      lens: '50mm Portrait', time: 'Auto-Detect', weather: 'Auto-Detect',
+    },
+  });
+  expect(spec.directives).toMatchObject({
+    protocol: 'recipe-provider-directives/v1', recipeId: 'cinematic', title: 'Cinematic Storyboard',
+  });
+  const [, layout, direction] = spec.directives.sections;
+  expect(layout.directives[0].value).toContain('Create a 6-frame storyboard grid');
+  expect(layout.directives[2].value).toBe('Each panel is about 1.19:1 (landscape).');
+  expect(layout.directives[3].value).toBe('Frame 1: Wide Shot; Frame 2: Close-Up Shot');
+  expect(direction.directives).toContainEqual({ label: 'Genre', value: 'Noir' });
+  expect(direction.directives.some(({ value }) => value === 'Auto-Detect')).toBe(false);
+  expect(spec.references?.[0].instruction).toBe('Cast, setting, and look reference for every panel.');
+});

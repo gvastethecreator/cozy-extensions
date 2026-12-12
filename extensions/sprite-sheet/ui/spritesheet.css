@@ -1,0 +1,126 @@
+.spritesheet-stage {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  align-items: center;
+  gap: var(--space-3);
+}
+.spritesheet-canvas {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+.spritesheet-grid {
+  display: grid;
+  border: 1px dashed var(--wb-line);
+  overflow: hidden;
+}
+.spritesheet-cell {
+  position: relative;
+  overflow: hidden;
+  background: repeating-conic-gradient(var(--wb-well) 0 25%, var(--wb-line) 0 50%) 0 0 / 16px 16px;
+}
+.spritesheet-cell[data-guides=true] {
+  outline: 1px solid var(--wb-muted);
+  outline-offset: -1px;
+}
+.spritesheet-cell button, .spritesheet-cell textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  padding: 4px;
+  border: 0;
+  font-size: var(--wbp-label);
+  color: var(--wb-ink);
+  background: var(--wb-panel);
+  resize: none;
+}
+.spritesheet-cell button {
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  cursor: text;
+}
+.spritesheet-cell button > * {
+  background: var(--wb-panel);
+  border-radius: 4px;
+  max-width: 100%;
+  padding: 0 4px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.spritesheet-cell button:hover, .spritesheet-cell :focus-visible {
+  outline: 2px solid var(--wb-accent);
+  outline-offset: -3px;
+}
+.spritesheet-caption {
+  display: grid;
+  justify-items: center;
+  font-size: var(--wbp-label);
+  color: var(--wb-muted);
+}
+.spritesheet-caption strong { color: var(--wb-ink); }
+.spritesheet-source, .spritesheet-advanced fieldset {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.spritesheet-source > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.spritesheet-source button {
+  min-width: 0;
+  height: auto;
+  padding: var(--space-2);
+  white-space: normal;
+}
+.spritesheet-source label, .spritesheet-hex {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 28px;
+  font-size: var(--wbp-label);
+  color: var(--wb-muted);
+}
+.spritesheet-source input { accent-color: var(--wb-accent); }
+.spritesheet-hex input[type=color] { height: 32px; min-width: 36px; }
+.spritesheet-advanced fieldset:disabled { opacity: 0.55; }
+.spritesheet-advanced p { font-size: var(--wbp-label); color: var(--wb-muted); }
+.spritesheet-advanced {
+  min-width: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--wb-ink) 3%, transparent);
+}
+.spritesheet-advanced > summary {
+  padding: var(--space-3);
+  font-size: var(--wbp-label);
+  color: var(--wb-muted);
+  cursor: pointer;
+}
+.spritesheet-advanced > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+.spritesheet-advanced button {
+  width: 100%;
+  min-width: 0;
+}

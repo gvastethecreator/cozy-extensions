@@ -33,6 +33,9 @@ Thumbs.db
 *.jpeg
 *.webp
 !/extensions/character-sheet/assets/character.webp
+!/extensions/sprite-sheet/assets/spritesheet.webp
+!/extensions/remaster/assets/remaster.webp
+!/extensions/cinematic/assets/cinematic.webp
 *.gif
 *.avif
 *.gguf

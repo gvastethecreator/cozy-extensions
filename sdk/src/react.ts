@@ -20,7 +20,9 @@ export interface ExtensionUiComponents {
 /** API 1.3.1: Create's places a workflow view draws in. */
 export interface ExtensionCreateComponents {
   /** `children` go in the canvas, `controls` in Create's parameter dock. */
-  Layout: FC<{ controls?: ReactNode; children?: ReactNode }>;
+  Layout: FC<{ controls?: ReactNode; children?: ReactNode; editorLabel?: string }>;
+  /** API 1.8.0. Studio draws the first reference and owns removal. */
+  ReferencePreview: FC<{ removeLabel: string }>;
   /** Create's results for the current workspace. */
   Results: FC;
 }

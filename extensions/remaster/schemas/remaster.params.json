@@ -1,0 +1,79 @@
+{
+  "type": "object",
+  "properties": {
+    "style": {
+      "type": "string",
+      "enum": [
+        "Realistic Reconstruction",
+        "Cinematic Rendering",
+        "Pro Digital Art",
+        "Archive Restoration",
+        "Analog Film",
+        "Oil Detail"
+      ],
+      "default": "Archive Restoration"
+    },
+    "lighting": {
+      "type": "string",
+      "enum": [
+        "Preserve Lighting",
+        "Lighting Correction",
+        "Volumetric Light",
+        "Studio Lighting",
+        "Natural Light",
+        "Golden Hour",
+        "Dramatic Contrast"
+      ],
+      "default": "Preserve Lighting"
+    },
+    "camera": {
+      "type": "string",
+      "enum": [
+        "Preserve Detail",
+        "Sharp Focus",
+        "Depth of Field",
+        "Texture Enhancement",
+        "Wide Angle"
+      ],
+      "default": "Preserve Detail"
+    },
+    "anatomy": {
+      "type": "string",
+      "enum": [
+        "Preserve Geometry and Identity",
+        "Fix Anatomy",
+        "Improve Faces and Eyes",
+        "Fix Hands",
+        "Skin Detail"
+      ],
+      "default": "Preserve Geometry and Identity"
+    },
+    "text": {
+      "type": "string",
+      "enum": [
+        "Keep Original",
+        "Remove Text",
+        "Rewrite Logically"
+      ],
+      "default": "Keep Original"
+    },
+    "color": {
+      "type": "string",
+      "enum": [
+        "Preserve Colors",
+        "Expanded Dynamic Range",
+        "Natural Colors",
+        "Deep Vibrance",
+        "Color Correction"
+      ],
+      "default": "Preserve Colors"
+    },
+    "fidelity": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 100
+    }
+  },
+  "additionalProperties": false
+}

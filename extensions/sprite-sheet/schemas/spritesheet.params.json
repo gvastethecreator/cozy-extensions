@@ -1,0 +1,80 @@
+{
+  "type": "object",
+  "properties": {
+    "view": {
+      "type": "string",
+      "enum": [
+        "Match Source",
+        "Isometric",
+        "Top Down",
+        "Side Scroll",
+        "Front View",
+        "Back View",
+        "3/4 View"
+      ],
+      "default": "Match Source"
+    },
+    "style": {
+      "type": "string",
+      "enum": [
+        "Preserve Style",
+        "Pixel Art (16-bit)",
+        "Pixel Art (32-bit)",
+        "Vector Flat",
+        "Hand Drawn",
+        "Voxel",
+        "Low Poly 3D"
+      ],
+      "default": "Preserve Style"
+    },
+    "grid": {
+      "type": "string",
+      "enum": [
+        "2x2",
+        "3x3",
+        "4x2",
+        "4x4",
+        "5x5",
+        "6x4",
+        "8x8",
+        "1x6 Strip"
+      ],
+      "default": "2x2"
+    },
+    "background": {
+      "type": "string",
+      "enum": [
+        "Dark Grey",
+        "Black",
+        "Chroma Green",
+        "White",
+        "Custom"
+      ],
+      "default": "Dark Grey"
+    },
+    "dividers": {
+      "type": "string",
+      "enum": [
+        "No Dividers",
+        "Red Lines",
+        "Blue Lines",
+        "Black Lines",
+        "White Lines"
+      ],
+      "default": "No Dividers"
+    },
+    "customColor": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$",
+      "default": "#3f3f46"
+    },
+    "cellPrompts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {}
+    }
+  },
+  "additionalProperties": false
+}

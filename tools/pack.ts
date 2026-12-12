@@ -16,7 +16,12 @@ import { REPO_ROOT, resolveStudioDir } from './studio';
 const CHECKSUMS_FILE = 'sha256sums.json';
 const PACKS_DIR = path.join(REPO_ROOT, 'packs');
 // Release policy lives here, outside the extension's own manifest (ADR 0019).
-const DEFAULT_WORKFLOWS = new Set(['cozy.character-sheet']);
+const WORKFLOW_OFFERS = new Map([
+  ['cozy.character-sheet', 'default'],
+  ['cozy.sprite-sheet', 'on-demand'],
+  ['cozy.remaster', 'on-demand'],
+  ['cozy.cinematic', 'on-demand'],
+]);
 /** A fixed timestamp keeps the archive bytes the same for the same files. */
 const FIXED_DATE = new Date('2026-01-01T00:00:00Z');
 
@@ -75,10 +80,11 @@ async function packExtension(name: string, sign: boolean): Promise<ExtensionRele
     bytes: archive.byteLength,
     kind: 'code',
   };
-  if (DEFAULT_WORKFLOWS.has(built.id)) {
+  const offer = WORKFLOW_OFFERS.get(built.id);
+  if (offer) {
     const workflows = manifest.code.contributes?.workflows;
     if (!workflows?.length) throw new Error(`${built.id} has no workflows to offer`);
-    entry.default = true;
+    if (offer === 'default') entry.default = true;
     entry.workflowOffer = {
       recipeIds: workflows.map(({ recipeId }) => recipeId),
       permissions: manifest.code.permissions,

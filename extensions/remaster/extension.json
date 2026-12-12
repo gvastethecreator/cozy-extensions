@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.remaster",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "Remaster",
+  "description": "Restore or reinterpret a reference image with controlled fidelity.",
+  "code": {
+    "studioApi": "^1.8.0",
+    "server": "server/index.js",
+    "ui": {
+      "entry": "ui/index.js",
+      "mode": "module"
+    },
+    "permissions": [
+      "workflows.contribute"
+    ],
+    "contributes": {
+      "workflows": [
+        {
+          "recipeId": "remaster",
+          "labels": {
+            "en": {
+              "title": "Remaster",
+              "description": "Restore detail and refine an existing image."
+            },
+            "es": {
+              "title": "Remasterizar",
+              "description": "Recupera detalle y mejora una imagen existente."
+            }
+          },
+          "paramsVersion": 1,
+          "variation": "none",
+          "referencePromptFallback": "Restore and remaster the provided image.",
+          "category": "create",
+          "icon": "wand",
+          "card": "assets/remaster.webp",
+          "tasks": {
+            "default": "image_generate",
+            "supported": [
+              "image_generate",
+              "image_edit"
+            ]
+          },
+          "requires": {
+            "features": [
+              "multi_reference"
+            ]
+          },
+          "parameters": "schemas/remaster.params.json",
+          "references": {
+            "max": 16
+          },
+          "composer": {
+            "sourceFirst": true,
+            "aspectFromSource": true
+          },
+          "output": {
+            "fidelity": "source"
+          },
+          "mcp": "generate"
+        }
+      ]
+    }
+  }
+}

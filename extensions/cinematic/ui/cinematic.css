@@ -1,0 +1,98 @@
+.cinematic-stage {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.cinematic-board {
+  position: relative;
+  max-width: 74vh;
+  border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius);
+  background: var(--wb-panel);
+}
+.cinematic-scenes {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  display: grid;
+  gap: 1px;
+}
+.cinematic-scenes button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px;
+  border: 1px solid var(--wb-line);
+  background: color-mix(in srgb, var(--wb-ink) 3%, transparent);
+  color: var(--wb-muted);
+  font-size: var(--wbp-label);
+  cursor: pointer;
+}
+.cinematic-scenes button > * {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cinematic-scenes button:hover { color: var(--wb-ink); }
+.cinematic-scenes button:focus-visible {
+  outline: 2px solid var(--wb-accent-ink);
+  outline-offset: -3px;
+}
+.cinematic-count {
+  display: grid;
+  gap: 6px;
+  color: var(--wb-muted);
+  font-size: var(--wbp-label);
+  font-weight: 600;
+}
+.cinematic-count > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--wb-radius);
+  border: 1px solid var(--wb-line);
+  background: color-mix(in srgb, var(--wb-ink) 6%, transparent);
+}
+.cinematic-count button {
+  min-width: 0;
+  padding: 4px;
+  white-space: normal;
+  font-size: inherit;
+  color: var(--wb-muted);
+}
+.cinematic-count button[aria-pressed=true], .cinematic-scenes button[aria-pressed=true] {
+  background: var(--wb-segment-selected);
+  color: var(--wb-accent-ink);
+  box-shadow: inset 0 0 0 1px var(--control-edge);
+}
+.cinematic-advanced {
+  min-width: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--wb-ink) 3%, transparent);
+}
+.cinematic-advanced > summary {
+  padding: var(--space-3);
+  font-size: var(--wbp-label);
+  color: var(--wb-muted);
+  cursor: pointer;
+}
+.cinematic-advanced > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+.cinematic-advanced button {
+  width: 100%;
+  min-width: 0;
+}

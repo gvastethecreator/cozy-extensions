@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.cinematic",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "Cinematic Storyboard",
+  "description": "Build storyboard grids with shot, lens, tone, and continuity controls.",
+  "code": {
+    "studioApi": "^1.8.0",
+    "server": "server/index.js",
+    "ui": {
+      "entry": "ui/index.js",
+      "mode": "module"
+    },
+    "permissions": [
+      "workflows.contribute"
+    ],
+    "contributes": {
+      "workflows": [
+        {
+          "recipeId": "cinematic",
+          "labels": {
+            "en": {
+              "title": "Cinematic Storyboard",
+              "description": "Compose a story as a series of cinematic shots."
+            },
+            "es": {
+              "title": "Guion gráfico cinematográfico",
+              "description": "Cuenta una historia como una serie de planos de cine."
+            }
+          },
+          "paramsVersion": 1,
+          "variation": "details",
+          "category": "story",
+          "icon": "movie",
+          "card": "assets/cinematic.webp",
+          "tasks": {
+            "default": "image_generate",
+            "supported": [
+              "image_generate",
+              "image_edit"
+            ]
+          },
+          "requires": {
+            "features": [
+              "multi_reference"
+            ]
+          },
+          "parameters": "schemas/cinematic.params.json",
+          "references": {
+            "max": 16
+          },
+          "output": {
+            "fidelity": "standard"
+          },
+          "mcp": "generate"
+        }
+      ]
+    }
+  }
+}
