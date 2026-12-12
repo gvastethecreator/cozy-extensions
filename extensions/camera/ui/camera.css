@@ -1,0 +1,132 @@
+.camera-controls, .camera-stage {
+  color: var(--wb-muted);
+  font-size: var(--wbp-label);
+}
+.camera-controls {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.camera-controls a {
+  color: var(--wb-accent-ink);
+  text-underline-offset: 3px;
+  text-decoration: underline;
+}
+.camera-controls label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+}
+.camera-controls [data-axis=azimuth], .camera-stage [data-axis=azimuth] { --axis: var(--wb-info); }
+.camera-controls [data-axis=elevation], .camera-stage [data-axis=elevation] { --axis: var(--wb-danger); }
+.camera-controls [data-axis=distance], .camera-stage [data-axis=distance] { --axis: var(--wb-warning); }
+.camera-measure, .camera-readout span { color: var(--axis); font-variant-numeric: tabular-nums; }
+.camera-controls input {
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  grid-column: 1 / -1;
+  background: transparent;
+  cursor: pointer;
+  --camera-thumb: linear-gradient(var(--slider-thumb-adornment-bg) 0 0) center /
+    var(--slider-thumb-adornment-width) var(--slider-thumb-adornment-height) no-repeat var(--background);
+}
+.camera-controls input::-webkit-slider-runnable-track {
+  height: var(--slider-track-size);
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--signal) var(--progress), var(--track) var(--progress));
+  box-shadow: var(--well-shadow);
+}
+.camera-controls input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--slider-thumb-width);
+  height: var(--slider-thumb-height);
+  margin-top: calc((var(--slider-track-size) - var(--slider-thumb-height)) / 2);
+  border: var(--slider-thumb-border-width) solid var(--control-edge);
+  border-radius: var(--slider-thumb-radius);
+  background: var(--camera-thumb);
+}
+.camera-controls input::-moz-range-track {
+  height: var(--slider-track-size);
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--signal) var(--progress), var(--track) var(--progress));
+  box-shadow: var(--well-shadow);
+}
+.camera-controls input::-moz-range-thumb {
+  width: var(--slider-thumb-width);
+  height: var(--slider-thumb-height);
+  border: var(--slider-thumb-border-width) solid var(--control-edge);
+  border-radius: var(--slider-thumb-radius);
+  background: var(--camera-thumb);
+}
+.camera-controls input:focus-visible { outline: 2px solid var(--wb-accent-ink); outline-offset: 2px; }
+.camera-controls button { justify-self: start; }
+.camera-controls details {
+  padding: 12px;
+  border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius);
+  background: var(--wb-well);
+}
+.camera-controls summary { cursor: pointer; }
+.camera-controls dt { font-weight: 600; color: var(--wb-ink); }
+.camera-controls dt, .camera-controls details p { margin-top: 10px; }
+.camera-controls .camera-warning { color: var(--wb-warning); }
+.camera-stage {
+  container-type: size;
+  position: relative;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius);
+  background: radial-gradient(120% 90% at 50% 28%, var(--wb-panel), var(--wb-well));
+  touch-action: none;
+}
+.camera-stage > div, .camera-help, .camera-stage [role=status] {
+  position: absolute;
+  pointer-events: none;
+  border-radius: var(--wb-radius);
+  border: 1px solid var(--wb-line);
+  background: var(--wb-well);
+  padding: 8px 12px;
+}
+.camera-readout {
+  display: grid;
+  top: 4%;
+  left: 4%;
+  gap: 2px;
+}
+.camera-readout strong { color: var(--wb-ink); }
+.camera-stage .camera-preview {
+  top: 4%;
+  right: 4%;
+  max-width: 42%;
+  overflow: hidden;
+  padding: 0;
+}
+.camera-preview span {
+  position: absolute;
+  padding: 2px 6px;
+  color: var(--wb-info);
+  background: var(--wb-well);
+}
+.camera-help {
+  bottom: 4%;
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  max-width: 92%;
+  text-align: center;
+}
+.camera-stage [role=status] {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: var(--wb-ink);
+  background: var(--wb-panel);
+}
+@container (max-width: 410px) or (max-height: 460px) {
+  .camera-readout strong, .camera-help { display: none; }
+  .camera-stage .camera-preview { max-width: 35%; }
+}

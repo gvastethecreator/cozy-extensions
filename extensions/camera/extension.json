@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.camera",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "Camera View",
+  "description": "Compose a subject from a described camera angle with orbit, elevation and zoom.",
+  "code": {
+    "studioApi": "^1.8.0",
+    "server": "server/index.js",
+    "ui": {
+      "entry": "ui/index.js",
+      "mode": "module"
+    },
+    "permissions": [
+      "workflows.contribute"
+    ],
+    "contributes": {
+      "workflows": [
+        {
+          "recipeId": "camera",
+          "labels": {
+            "en": {
+              "title": "Camera View",
+              "description": "Compose a subject from a described camera angle."
+            },
+            "es": {
+              "title": "Vista de cámara",
+              "description": "Compón un sujeto desde un ángulo de cámara descrito."
+            }
+          },
+          "paramsVersion": 1,
+          "variation": "none",
+          "category": "story",
+          "icon": "camera",
+          "card": "assets/camera.webp",
+          "tasks": {
+            "default": "image_generate",
+            "supported": [
+              "image_generate"
+            ]
+          },
+          "requires": {
+            "features": [
+              "multi_reference"
+            ]
+          },
+          "parameters": "schemas/camera.params.json",
+          "references": {
+            "max": 0
+          },
+          "output": {
+            "fidelity": "standard"
+          },
+          "mcp": "generate"
+        }
+      ]
+    }
+  }
+}

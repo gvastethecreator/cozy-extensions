@@ -45,6 +45,8 @@ async function typecheck() {
           paths: {
             '@cozy-extensions/sdk': ['../sdk/src/index.ts'],
             '@cozy-extensions/sdk/*': ['../sdk/src/*'],
+            'three': [path.join(studio.dir, 'node_modules', '@types', 'three', 'index.d.ts')],
+            'three/*': [path.join(studio.dir, 'node_modules', '@types', 'three', '*')],
             '#studio-extension-api': [path.join(api, 'extensionApi', 'index.ts')],
             '#studio-extensions': [path.join(api, 'extensions.ts')],
           },

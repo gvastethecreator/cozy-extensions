@@ -16,6 +16,8 @@
     "paths": {
       "@cozy-extensions/sdk": ["./sdk/src/index.ts"],
       "@cozy-extensions/sdk/*": ["./sdk/src/*"],
+      "three": ["../cozy-studio/node_modules/@types/three/index.d.ts"],
+      "three/*": ["../cozy-studio/node_modules/@types/three/*"],
       "#studio-extension-api": ["../cozy-studio/packages/shared/src/extensionApi/index.ts"],
       "#studio-extensions": ["../cozy-studio/packages/shared/src/extensions.ts"]
     }

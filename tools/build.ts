@@ -51,9 +51,9 @@ export function assertNoProcessLaunch(source: string, label: string) {
 
 /** Bare imports a UI bundle may keep; anything else must be bundled in. */
 function assertUiImports(source: string, label: string) {
-  const bare = [...source.matchAll(/\b(?:from|import)\s*\(?\s*["']([^"'./][^"']*)["']/g)]
-    .map((match) => match[1])
-    .filter((specifier) => !UI_EXTERNALS.includes(specifier));
+  const bare = new Bun.Transpiler({ loader: 'js' }).scanImports(source)
+    .map(({ path: specifier }) => specifier)
+    .filter((specifier) => !specifier.startsWith('.') && !specifier.startsWith('/') && !UI_EXTERNALS.includes(specifier));
   if (bare.length > 0)
     throw new Error(`${label}: the UI bundle imports ${bare.join(', ')}; bundle it or drop it`);
 }
@@ -87,6 +87,13 @@ export async function buildExtension(name: string) {
   }
   if (manifest.code.ui) {
     const target = path.join(out, manifest.code.ui.entry);
+    const three = path.join(resolveStudioDir().dir, 'node_modules', 'three');
+    const camera = manifest.id === 'cozy.camera';
+    if (camera) {
+      const { version } = JSON.parse(await readFile(path.join(three, 'package.json'), 'utf8'));
+      if (version !== '0.187.0') throw new Error('Camera View needs three 0.187.0 in Studio.');
+      await cp(path.join(three, 'LICENSE'), path.join(out, 'assets', 'THREE-LICENSE.txt'));
+    }
     const [output] = await bundle(
       {
         entrypoints: [sourceFor(folder, manifest.code.ui.entry)],
@@ -95,6 +102,15 @@ export async function buildExtension(name: string) {
         target: 'browser',
         format: 'esm',
         external: UI_EXTERNALS,
+        // Bundle Three from the contract checkout, never from the running Studio page.
+        plugins: camera ? [{
+          name: 'camera-three',
+          setup(build) {
+            build.onResolve({ filter: /^three$/ }, () => ({ path: path.join(three, 'build', 'three.module.js') }));
+            build.onResolve({ filter: /^three\/examples\/jsm\/geometries\/RoundedBoxGeometry\.js$/ },
+              (args) => ({ path: path.join(three, args.path.slice('three/'.length)) }));
+          },
+        }] : [],
         define: { 'process.env.NODE_ENV': '"production"' },
       },
       `${name} ui`,

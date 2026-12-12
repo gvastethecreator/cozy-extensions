@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'bun:test';
+import { getCameraGeometryConstraints } from '../shared/cameraAngles';
+import { camera, createCameraRecipeParams } from '../shared/camera';
+
+describe('camera recipe', () => {
+  it('translates camera controls into provider-independent recipe params', () => {
+    expect(
+      createCameraRecipeParams({
+        azimuth: 88.8,
+        elevation: -42.2,
+        distance: 174.7,
+      }),
+    ).toMatchObject({
+      azimuth: 89,
+      elevation: -42,
+      distance: 175,
+      hPos: "SIDE VIEW (camera to the viewer's right of the subject; the subject's left side faces the camera)",
+      vPos: 'LOW ANGLE (camera below the subject, looking up)',
+      framing: 'EXTREME CLOSE-UP (zoomed far in; one detail of the subject fills the frame)',
+    });
+    expect(() =>
+      createCameraRecipeParams({
+        azimuth: Number.NaN,
+        elevation: 0,
+        distance: 100,
+      }),
+    ).toThrow('Invalid camera azimuth');
+  });
+
+  it('keeps camera position and geometry wording on the same zone', () => {
+    const at15 = createCameraRecipeParams({
+      azimuth: 15,
+      elevation: 0,
+      distance: 100,
+    });
+    expect(at15.hPos).toContain('FRONT VIEW');
+    expect(at15.geometryConstraints).toContain('Front view');
+    const at115 = createCameraRecipeParams({
+      azimuth: -115,
+      elevation: 70,
+      distance: 100,
+    });
+    expect(at115.hPos).toContain("3/4 REAR VIEW (camera behind the subject, to the viewer's left");
+    expect(at115.geometryConstraints).toContain(
+      "Three-quarter rear view: show the back and the subject's right side",
+    );
+    expect(at115.geometryConstraints).not.toMatch(/\b(face|chin|jaw|head)\b/i);
+    expect(getCameraGeometryConstraints(170, 45)).toContain('Rear view');
+  });
+
+  it('builds one frame from the prompt alone, with the requested orbit, pitch and zoom', async () => {
+    const input = {
+      recipeId: 'camera', task: null, prompt: 'A ceramic bird', negativePrompt: 'Labels',
+      references: [],
+      params: { azimuth: 80, elevation: 30, distance: 140 },
+    };
+    const spec = await camera.buildSpec(input);
+    expect(spec).toMatchObject({
+      task: 'image_generate', prompt: input.prompt, negativePrompt: input.negativePrompt,
+      directives: { protocol: 'recipe-provider-directives/v1', recipeId: 'camera', title: 'Camera View' },
+    });
+    const [objective, transform, guidance] = spec.directives.sections;
+    expect(objective.directives[0].value).toContain('Render the subject from the prompt');
+    expect(transform.directives[0].value).toContain('80 degrees (SIDE VIEW');
+    expect(transform.directives[1].value).toContain('30 degrees (HIGH ANGLE');
+    expect(transform.directives[2].value).toContain('140%');
+    expect(guidance.directives[0].value).toBe(getCameraGeometryConstraints(80, 30));
+    expect(() => camera.buildSpec({ ...input, prompt: '' })).toThrow('Describe the subject');
+    expect(() => camera.buildSpec({ ...input, references: [{ id: 'example.source' }] })).toThrow('New view');
+  });
+});

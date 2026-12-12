@@ -21,6 +21,7 @@ const WORKFLOW_OFFERS = new Map([
   ['cozy.sprite-sheet', 'on-demand'],
   ['cozy.remaster', 'on-demand'],
   ['cozy.cinematic', 'on-demand'],
+  ['cozy.camera', 'on-demand'],
 ]);
 /** A fixed timestamp keeps the archive bytes the same for the same files. */
 const FIXED_DATE = new Date('2026-01-01T00:00:00Z');
