@@ -1,0 +1,33 @@
+.comfyui-launcher {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius);
+  color: var(--wb-ink);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.comfyui-launcher :is(header, .comfyui-install, .comfyui-controls, form) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.comfyui-launcher :is(header, .comfyui-install) { justify-content: space-between; }
+.comfyui-launcher .comfyui-install {
+  border-top: 1px solid var(--wb-line);
+  padding-top: var(--space-2);
+}
+.comfyui-launcher p { margin: 0; color: var(--wb-muted); }
+.comfyui-launcher [role="alert"] { color: var(--wb-danger); }
+.comfyui-launcher :is(form, .comfyui-controls) { align-items: end; }
+.comfyui-launcher label { display: grid; gap: var(--space-1); font-size: 0.75rem; }
+.comfyui-launcher :is(input, select) {
+  height: 2rem;
+  border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius);
+  background: var(--wb-panel);
+  color: var(--wb-ink);
+  padding-inline: var(--space-2);
+}

@@ -36,7 +36,17 @@ async function bundle(options: Parameters<typeof Bun.build>[0], label: string) {
     for (const log of result.logs) console.error(log);
     throw new Error(`${label}: build failed`);
   }
+  for (const output of result.outputs) {
+    if (output.kind === 'entry-point' || output.kind === 'chunk')
+      assertNoProcessLaunch(await output.text(), label);
+  }
   return result.outputs;
+}
+
+/** Catch accidental process launches in bundled dependencies too. This is a lint, not a sandbox. */
+export function assertNoProcessLaunch(source: string, label: string) {
+  if (/\b(?:child_process|Bun\s*(?:\.\s*|\[\s*['"])spawn(?:Sync)?\b|process\s*\.\s*dlopen\b|new\s+Worker\b)/.test(source))
+    throw new Error(`${label}: use host capabilities instead of launching a process`);
 }
 
 /** Bare imports a UI bundle may keep; anything else must be bundled in. */

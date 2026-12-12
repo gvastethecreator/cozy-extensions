@@ -25,7 +25,11 @@ packs/                release archives and index.json (not committed)
 
 `extensions/organizer` is Cozy Organizer: it plans tags and collections for Library images, shows each plan for review, applies it through `ctx.catalog` and can undo every applied plan. It adds the `organizer_*` agent tools and a Library action.
 
-`extensions/comfyui` is ComfyUI Starters: six ComfyUI provider presets (SD 1.5 Quick, SD 1.5 Image to image, SDXL-Lightning, Z-Image Turbo, FLUX.2 klein 4B and its edit preset) with a pinned model catalog. It has no server and no UI; Studio reads its files and starts nothing.
+`extensions/comfyui` is ComfyUI Starters. It ships six provider presets (SD 1.5 Quick, SD 1.5 Image to image, SDXL-Lightning, Z-Image Turbo, FLUX.2 klein 4B and its edit preset) with a pinned model catalog. Studio reads these files without starting a process.
+
+Version 1.1.0 needs Extension API 1.6.0. Updating from 1.0.0 asks for the new `comfy.launch` permission. In Settings → Extensions, choose a detected install, set the idle time for new servers and click Start. Approve that install in Studio when prompted, then start it again. Comfy Desktop needs a click on Launch in its own window. Revoking the grant cancels a pending start and prevents future starts. A running server stays available until stopped, idle or the extension is disabled. Studio stops only the servers it started.
+
+Agents can read `comfyui_status {}`. Full control adds `comfyui_start { installId?, profile? }` (default, lowvram or cpu) and `comfyui_stop { handle }`. Wait for the user's action on `user_action_required`. Only stop a server you started. An attached server has no handle. The extension uses `ctx.comfy` for process control. The build checks emitted bundles for direct process launch APIs.
 
 ## Studio checkout
 

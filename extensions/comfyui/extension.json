@@ -2,14 +2,41 @@
   "schemaVersion": 1,
   "id": "cozy.comfyui",
   "kind": "code",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "studio": ">=0.3.0",
   "title": "ComfyUI Starters",
-  "description": "Ready ComfyUI providers for six starter workflows, with pinned model files and their licenses.",
+  "description": "Six starter workflows with pinned model files and licenses. Start and stop local ComfyUI from Studio.",
   "code": {
-    "studioApi": "^1.4.0",
+    "studioApi": "^1.6.0",
+    "server": "server/index.js",
+    "ui": {
+      "entry": "ui/index.js",
+      "mode": "module"
+    },
     "permissions": [
-      "providers.presets"
+      "providers.presets",
+      "comfy.launch"
+    ],
+    "mcpToolPrefix": "comfyui_",
+    "tools": [
+      {
+        "name": "comfyui_status",
+        "access": "read",
+        "description": "List detected installs, grants, running servers, owned handles and idle minutes. No paths.",
+        "input": "schemas/status.json"
+      },
+      {
+        "name": "comfyui_start",
+        "access": "write",
+        "description": "Start a detected ComfyUI install or reuse its running server. On user_action_required ask the user for approval or to click Launch in Desktop. Do not retry without their action.",
+        "input": "schemas/start.json"
+      },
+      {
+        "name": "comfyui_stop",
+        "access": "write",
+        "description": "Stop a server Studio started for this extension. Use only the handle you started, never an attached server.",
+        "input": "schemas/stop.json"
+      }
     ],
     "contributes": {
       "providerPresets": [
@@ -98,7 +125,9 @@
           }
         }
       ],
-      "modelSets": "models/catalog.json"
+      "modelSets": "models/catalog.json",
+      "comfyLauncher": true,
+      "settingsPanel": true
     }
   }
 }
