@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { labels, normalizeSearch } from './labels';
 import type { ExtensionUiHost, ExtensionWorkflowViewProps } from '@cozy-extensions/sdk';
 import { createComponents } from '@cozy-extensions/sdk/react';
 import {
@@ -11,7 +12,15 @@ import {
 } from '../shared/characterLabView';
 import type { CharacterLabControl } from '../shared/characterLabWorkflows';
 
-export function Icon({ host, id, size = 24 }: { host: ExtensionUiHost; id: string; size?: number }) {
+export function Icon({
+  host,
+  id,
+  size = 24,
+}: {
+  host: ExtensionUiHost;
+  id: string;
+  size?: number;
+}) {
   const option = id.startsWith('option:');
   const frame = option ? getCharacterLabOptionIconFrame(id) : getCharacterLabIconFrame(id);
   if (!frame) return null;
@@ -41,8 +50,9 @@ const choices = {
   bodyType: options.bodyTypes,
 };
 type OptionKey = keyof typeof choices;
-function iconId(field: OptionKey, value: string) {
-  const key = field === 'labAspectRatio' ? 'aspect-ratio' : field === 'bodyType' ? 'body-type' : field;
+function iconId(field: OptionKey | 'palette', value: string) {
+  const key =
+    field === 'labAspectRatio' ? 'aspect-ratio' : field === 'bodyType' ? 'body-type' : field;
   const slug = (field === 'style' ? value.split(': ')[0] : value)
     .toLowerCase()
     .replace(/&/g, ' and ')
@@ -69,6 +79,8 @@ export function Field({
   const ref = useRef<HTMLDetailsElement>(null);
   const [opened, setOpened] = useState(false);
   const [query, setQuery] = useState('');
+  const display = (key: OptionKey | 'palette', option: string) =>
+    host.language() === 'es' ? (labels[iconId(key, option)] ?? option) : option;
   if (field === 'backgroundColor')
     return (
       <fieldset className="cl-colors" disabled={locked}>
@@ -77,8 +89,8 @@ export function Field({
           <button
             type="button"
             key={name}
-            title={name}
-            aria-label={name}
+            title={display('palette', name)}
+            aria-label={display('palette', name)}
             aria-pressed={value === backgroundColor}
             onClick={() => change(backgroundColor)}
           >
@@ -96,9 +108,14 @@ export function Field({
       ? t('follow')
       : option.startsWith('Preserve Original')
         ? t('defaultLabel')
-        : option.split(': ')[0];
-  const filtered = items.filter((item) =>
-    (title(item) + ' ' + item).toLowerCase().includes(query.trim().toLowerCase()),
+        : display(field, option).split(': ')[0];
+  const normalized = normalizeSearch(query);
+  const filtered = items.filter(
+    (item) =>
+      !normalized ||
+      normalizeSearch([title(item), item, labels[iconId(field, item)]].join(' ')).includes(
+        normalized,
+      ),
   );
   const close = () => {
     if (ref.current) {
@@ -144,7 +161,7 @@ export function Field({
               type="button"
               key={option}
               aria-pressed={option === value}
-              title={option}
+              title={option ? display(field, option) : title(option)}
               onClick={() => {
                 change(option);
                 close();
@@ -153,7 +170,9 @@ export function Field({
               <Icon host={host} id={iconId(field, option)} />
               <span>
                 {title(option)}
-                {option.includes(': ') && <small>{option.slice(option.indexOf(': ') + 2)}</small>}
+                {option.includes(': ') && (
+                  <small>{display(field, option).split(': ').slice(1).join(': ')}</small>
+                )}
               </span>
             </button>
           ))}
@@ -164,7 +183,13 @@ export function Field({
   );
 }
 
-export function Source({ host, props }: { host: ExtensionUiHost; props: ExtensionWorkflowViewProps }) {
+export function Source({
+  host,
+  props,
+}: {
+  host: ExtensionUiHost;
+  props: ExtensionWorkflowViewProps;
+}) {
   const { SourceImage } = createComponents(host);
   const { t } = host;
   const { references, addReferences, replaceSource, isGenerating } = props;

@@ -24,10 +24,11 @@ import {
 import { Icon, Field, Source } from './Fields';
 import en from './en.json';
 import es from './es.json';
+import { labels, normalizeSearch } from './labels';
 import css from './lab.css' with { type: 'text' };
 
 const visibleGroups = (mode: CharacterLabModeId, query: string) => {
-  const normalized = query.trim().toLowerCase();
+  const normalized = normalizeSearch(query);
   return characterLabCategories
     .filter((category) => category.mode === mode)
     .map((category) => {
@@ -36,10 +37,17 @@ const visibleGroups = (mode: CharacterLabModeId, query: string) => {
           action.mode === mode &&
           action.category === category.label &&
           (!normalized ||
-            [action.label, action.category, action.prompt, mode, action.sourceId]
-              .join(' ')
-              .toLowerCase()
-              .includes(normalized)),
+            normalizeSearch(
+              [
+                action.label,
+                action.category,
+                action.prompt,
+                mode,
+                action.sourceId,
+                labels[action.id],
+                labels['category:' + category.id],
+              ].join(' '),
+            ).includes(normalized)),
       );
       const batch = actions
         .filter((action) => action.capability === 'ready' && action.batchRecommended)
@@ -58,7 +66,8 @@ export default defineUi((host) => {
   function View(props: ExtensionWorkflowViewProps) {
     const mode =
       characterLabModes.find((m) => m.id === (props.aliasView ?? props.params.mode))?.id ?? 'poses';
-    const { params, setParams, prompt, generateBlock, isGenerating, reviewActions, references } = props;
+    const { params, setParams, prompt, generateBlock, isGenerating, reviewActions, references } =
+      props;
     const [search, setSearch] = useState('');
     const [pending, setPending] = useState(false);
     const [failed, setFailed] = useState(false);
@@ -66,6 +75,12 @@ export default defineUi((host) => {
     const selected =
       characterLabActions.find((a) => a.mode === mode && a.id === params.actionId) ??
       getFirstReadyCharacterLabAction(mode);
+    const display = (id: string, label: string) =>
+      host.language() === 'es' ? (labels[id] ?? label) : label;
+    const selectedName = display(selected.id, selected.label);
+    const categoryId = characterLabCategories.find(
+      (c) => c.mode === mode && c.label === selected.category,
+    )?.id;
     const workflow = CHARACTER_LAB_WORKFLOWS[mode];
     const view = createCharacterLabViewDraft(mode);
     view.actionId = selected.id;
@@ -120,7 +135,11 @@ export default defineUi((host) => {
         setPending(false);
       }
     }
-    const allowed = getCharacterLabControls({ mode, actionId: selected.id, category: selected.category });
+    const allowed = getCharacterLabControls({
+      mode,
+      actionId: selected.id,
+      category: selected.category,
+    });
     const extra = allowed.filter((key) => !workflow.primaryControls.includes(key));
     const field = (key: CharacterLabControl) => (
       <Field
@@ -129,7 +148,9 @@ export default defineUi((host) => {
         host={host}
         value={view[key]}
         change={(value) => change({ [key]: value })}
-        locked={view.outputBackground === 'transparent' || (references > 0 && mode !== 'spritesheets')}
+        locked={
+          view.outputBackground === 'transparent' || (references > 0 && mode !== 'spritesheets')
+        }
       />
     );
     const controls = (
@@ -138,9 +159,9 @@ export default defineUi((host) => {
         <div className="cl-choice">
           <Icon host={host} id={selected.id} size={52} />
           <div>
-            <b>{selected.label}</b>
+            <b>{selectedName}</b>
             <p>
-              {selected.category}
+              {display('category:' + categoryId, selected.category)}
               {selected.frames ? ' · ' + t('frames', { n: selected.frames }) : ''}
             </p>
           </div>
@@ -172,7 +193,7 @@ export default defineUi((host) => {
         <Button disabled={disabled} onClick={() => void review([selected])}>
           {block && selected.capability !== 'ready'
             ? t('unavailable')
-            : t('review', { name: selected.label })}
+            : t('review', { name: selectedName })}
         </Button>
       </div>
     );
@@ -221,14 +242,19 @@ export default defineUi((host) => {
               <section key={category.id}>
                 <div className="cl-row">
                   <h3>
-                    {category.label} <span>{actions.length}</span>
+                    {display('category:' + category.id, category.label)}{' '}
+                    <span>{actions.length}</span>
                   </h3>
                   {batch.length > 1 && (
                     <button
                       type="button"
                       disabled={disabled}
                       title={t('batchDetail')}
-                      aria-label={t('batch', { count: batch.length }) + ' · ' + category.label}
+                      aria-label={
+                        t('batch', { count: batch.length }) +
+                        ' · ' +
+                        display('category:' + category.id, category.label)
+                      }
                       onClick={() => void review(batch)}
                     >
                       {t('batch', { count: batch.length })}
@@ -245,7 +271,7 @@ export default defineUi((host) => {
                       onClick={() => change({ actionId: action.id })}
                     >
                       <Icon host={host} id={action.id} size={58} />
-                      {action.label}
+                      {display(action.id, action.label)}
                       {action.capability !== 'ready' && <small>{t('unavailable')}</small>}
                     </button>
                   ))}
