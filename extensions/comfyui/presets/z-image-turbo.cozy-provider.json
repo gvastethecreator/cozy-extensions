@@ -1,7 +1,7 @@
 {
   "preset": {
     "id": "z-image-turbo",
-    "version": 1,
+    "version": 2,
     "task": "image_generation",
     "profile": "quality",
     "minVramGb": 16,
@@ -26,6 +26,13 @@
   "outputNode": "10",
   "controls": [
     {
+      "key": "diffusion_model",
+      "ref": "1.unet_name",
+      "label": "Diffusion model",
+      "type": "choice",
+      "default": "z_image_turbo_int8_convrot.safetensors"
+    },
+    {
       "key": "steps",
       "ref": "8.steps",
       "label": "Steps",
@@ -37,20 +44,20 @@
       "ref": "8.cfg",
       "label": "CFG",
       "type": "number",
-      "default": 1.0
+      "default": 1
     },
     {
       "key": "sampler",
       "ref": "8.sampler_name",
       "label": "Sampler",
-      "type": "text",
+      "type": "choice",
       "default": "res_multistep"
     },
     {
       "key": "scheduler",
       "ref": "8.scheduler",
       "label": "Scheduler",
-      "type": "text",
+      "type": "choice",
       "default": "simple"
     },
     {

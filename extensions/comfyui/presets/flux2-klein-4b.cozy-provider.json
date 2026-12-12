@@ -1,7 +1,7 @@
 {
   "preset": {
     "id": "flux2-klein-4b",
-    "version": 1,
+    "version": 2,
     "task": "image_generation",
     "profile": "quality",
     "minVramGb": 12,
@@ -25,6 +25,13 @@
   "outputNode": "10",
   "controls": [
     {
+      "key": "diffusion_model",
+      "ref": "1.unet_name",
+      "label": "Diffusion model",
+      "type": "choice",
+      "default": "flux-2-klein-4b-fp8.safetensors"
+    },
+    {
       "key": "steps",
       "ref": "22.steps",
       "label": "Steps",
@@ -35,7 +42,7 @@
       "key": "sampler",
       "ref": "21.sampler_name",
       "label": "Sampler",
-      "type": "text",
+      "type": "choice",
       "default": "euler"
     }
   ],

@@ -1,7 +1,7 @@
 {
   "preset": {
     "id": "sd15-quick",
-    "version": 1,
+    "version": 2,
     "task": "image_generation",
     "profile": "tiny",
     "minVramGb": 4,
@@ -27,6 +27,13 @@
   "outputNode": "9",
   "controls": [
     {
+      "key": "checkpoint",
+      "ref": "4.ckpt_name",
+      "label": "Checkpoint",
+      "type": "choice",
+      "default": "v1-5-pruned-emaonly-fp16.safetensors"
+    },
+    {
       "key": "steps",
       "ref": "3.steps",
       "label": "Steps",
@@ -44,14 +51,14 @@
       "key": "sampler",
       "ref": "3.sampler_name",
       "label": "Sampler",
-      "type": "text",
+      "type": "choice",
       "default": "euler"
     },
     {
       "key": "scheduler",
       "ref": "3.scheduler",
       "label": "Scheduler",
-      "type": "text",
+      "type": "choice",
       "default": "normal"
     }
   ],

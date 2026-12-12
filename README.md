@@ -29,6 +29,8 @@ packs/                release archives and index.json (not committed)
 
 Version 1.1.0 needs Extension API 1.6.0. Updating from 1.0.0 asks for the new `comfy.launch` permission. In Settings → Extensions, choose a detected install, set the idle time for new servers and click Start. Approve that install in Studio when prompted, then start it again. Comfy Desktop needs a click on Launch in its own window. Revoking the grant cancels a pending start and prevents future starts. A running server stays available until stopped, idle or the extension is disabled. Studio stops only the servers it started.
 
+The revision 2 presets expose a checkpoint or diffusion model selector in Create. Studio lists that loader’s options from the saved ComfyUI server. Choosing a model overrides the pinned default for one run. Existing providers keep their saved controls.
+
 Agents can read `comfyui_status {}`. Full control adds `comfyui_start { installId?, profile? }` (default, lowvram or cpu) and `comfyui_stop { handle }`. Wait for the user's action on `user_action_required`. Only stop a server you started. An attached server has no handle. The extension uses `ctx.comfy` for process control. The build checks emitted bundles for direct process launch APIs.
 
 ## Studio checkout
