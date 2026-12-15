@@ -84,6 +84,14 @@ export default defineServer((ctx) => {
             headers: { 'Content-Type': file.mimeType, 'Cache-Control': 'no-store' },
           });
         }
+        // The workspace a result goes to by default: the source image's, else the first one.
+        if (request.method === 'GET' && url.pathname === '/workspace') {
+          const id = url.searchParams.get('id');
+          if (id && !idPattern.test(id)) return new Response(null, { status: 400 });
+          const image = id ? await ctx.catalog.image(id) : null;
+          const workspaceId = image?.workspaceId ?? (await ctx.catalog.workspaces())[0]?.id;
+          return workspaceId ? Response.json({ workspaceId, name: image?.name ?? null }) : new Response(null, { status: 404 });
+        }
         if (request.method === 'POST' && url.pathname === '/view') {
           expire();
           const body = await request.json().catch(() => null);

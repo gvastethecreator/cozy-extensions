@@ -45,3 +45,17 @@ test('a live capable tab must accept its own request exactly once before reporti
   await sync(second, 'close', false);
   expect(status(next)).toMatchObject({ state: 'closed', modelReady: false, pending: 0 });
 });
+
+test('a saved result defaults to its source image\'s workspace, else the first one', async () => {
+  const catalog = {
+    image: async (id: string) => (id === 'example.image' ? { workspaceId: 'second', name: 'still-life' } : null),
+    workspaces: async () => [{ id: 'first', name: 'First' }],
+  };
+  const parts = await define({ events: { emit() {} }, catalog } as unknown as ExtensionServerContext);
+  const ask = async (query: string) =>
+    parts.routes!.fetch(new Request('http://example.test/workspace' + query));
+  expect(await (await ask('?id=example.image')).json()).toEqual({ workspaceId: 'second', name: 'still-life' });
+  expect(await (await ask('')).json()).toEqual({ workspaceId: 'first', name: null });
+  expect(await (await ask('?id=gone')).json()).toEqual({ workspaceId: 'first', name: null });
+  expect((await ask('?id=../x')).status).toBe(400);
+});

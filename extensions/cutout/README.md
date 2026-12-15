@@ -1,6 +1,6 @@
 # Cutout
 
-Cutout adds a view and a Library action to Studio (Extension API 1.19). It needs `catalog.read` and `runtime`: the second one lets Studio download and keep the background model for this extension. The view can open a local image or use a selection from the Library. Local files and model bytes stay in the browser. Closing the view discards its preview. The extension never changes your Library.
+Cutout adds a view and a Library action to Studio (Extension API 1.20). It needs `catalog.read`, `runtime` and `library.save`: `runtime` lets Studio download and keep the background model for this extension, and `library.save` lets the view offer **Save to Library**. The view can open a local image or use a selection from the Library. Local files and model bytes stay in the browser. Closing the view discards its preview. The extension never changes your Library by itself: **Save to Library** opens Studio's own dialog with a preview, the workspace and the source image, and only your click there adds one new image. The original is never changed, moved or replaced; the new entry links back to it.
 
 ## Remove a background
 

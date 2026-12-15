@@ -132,3 +132,7 @@
   cursor: help;
 }
 .cutout .cutout-info:hover { background: color-mix(in srgb, var(--wb-ink) 8%, transparent); color: var(--wb-ink); }
+
+.cutout .cutout-save { display: grid; gap: 6px; }
+.cutout .cutout-save :is(button) { min-height: 34px; justify-self: start; }
+.cutout .cutout-save a { display: inline; padding: 0; color: var(--wb-ink); text-decoration: underline; text-underline-offset: 3px; }

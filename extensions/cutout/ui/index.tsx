@@ -9,7 +9,9 @@ import { useQueue } from './queue';
 import { en, es } from './messages';
 import css from './cutout.css' with { type: 'text' };
 
-type Result = Awaited<ReturnType<typeof processImage>>;
+type Result = Awaited<ReturnType<typeof processImage>> & { from: HTMLCanvasElement };
+/** Where a saved result goes, tied to the exact source canvas it was resolved for. */
+type Target = { from: HTMLCanvasElement; workspaceId: string; sourceImageId: string | null; name: string };
 const names = ['cutout.png', 'cutout.studio.json', 'cutout.aseprite.json'];
 
 export default defineUi((host) => {
@@ -18,8 +20,26 @@ export default defineUi((host) => {
   const { Button } = uiComponents(host);
   const { t, api } = host;
 
-  function Downloads({ result }: { result: Result }) {
+  function Downloads({ result, target }: { result: Result; target: Target | null }) {
     const [links, setLinks] = useState<string[]>([]);
+    const [save, setSave] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
+    useEffect(() => setSave('idle'), [result]);
+    // A result is only ever saved with the target resolved for the source it was made from.
+    const ready = !!target && target.from === result.from;
+    async function toLibrary() {
+      if (!target || !ready) return;
+      setSave('saving');
+      try {
+        const saved = await host.library.saveResult({
+          file: result.files[0], workspaceId: target.workspaceId,
+          sourceImageId: target.sourceImageId, relation: t('title'),
+          ...(target.name ? { title: t('cutoutOf', { name: target.name }) } : {}),
+        });
+        setSave(saved ? 'saved' : 'idle');
+      } catch {
+        setSave('failed');
+      }
+    }
     useEffect(() => {
       const urls = result.files.map((file) => URL.createObjectURL(file));
       setLinks(urls);
@@ -27,6 +47,13 @@ export default defineUi((host) => {
     }, [result]);
     return <div className="cutout-downloads">
       <h3>{t('download')}</h3>
+      <div className="cutout-save">
+        {save === 'saved'
+          ? <p role="status">{t('savedLibrary')} · <a href="#library">{t('openLibrary')}</a></p>
+          : <Button type="button" disabled={!ready || save === 'saving'} title={t('saveLibraryTip')}
+              onClick={() => void toLibrary()}>{t(save === 'saving' ? 'savingLibrary' : 'saveLibrary')}</Button>}
+        {save === 'failed' && <p role="status">{t('saveLibraryError')}</p>}
+      </div>
       {links.map((url, i) =>
         <a key={url} href={url} download={names[i]}>{t(['png', 'studio', 'aseprite'][i])}</a>)}
       <p>{t('edges')}</p>
@@ -99,6 +126,7 @@ export default defineUi((host) => {
     const [error, setError] = useState('');
     const [busy, setBusy] = useState('');
     const [selection, setSelection] = useState<string[]>([]);
+    const [target, setTarget] = useState<Target | null>(null);
     const [index, setIndex] = useState(0);
     const last = useRef<number | null>(null);
     const imageInput = useRef<HTMLInputElement>(null);
@@ -132,12 +160,25 @@ export default defineUi((host) => {
       setError('');
     }
 
+    // The newest source wins: an older answer arrives late and is ignored.
+    const newest = useRef<HTMLCanvasElement | null>(null);
+    function resolveTarget(from: HTMLCanvasElement, sourceImageId: string | null, fileName = '') {
+      newest.current = from;
+      setTarget(null);
+      void api.json<{ workspaceId: string; name: string | null }>('workspace' + (sourceImageId ? '?id=' + encodeURIComponent(sourceImageId) : ''))
+        .then(({ workspaceId, name }) => {
+          if (newest.current === from)
+            setTarget({ from, workspaceId, sourceImageId, name: name ?? fileName });
+        }, () => { if (newest.current === from) setTarget(null); });
+    }
+
     async function open(input: string | File, ids: string[] = [], position = 0) {
       setBusy('opening');
       try {
         const canvas = await openImage(api, input);
         edit();
         setSource(canvas);
+        resolveTarget(canvas, typeof input === 'string' ? input : null, typeof input === 'string' ? '' : input.name.replace(/\.[^.]*$/, ''));
         setSelection(ids);
         setIndex(position);
         setColor(sample(canvas, 0, 0));
@@ -168,6 +209,7 @@ export default defineUi((host) => {
         const output = await processImage(api, canvas, options, model);
         if (job) {
           setSource(canvas);
+          resolveTarget(canvas, job.imageId);
           setSelection([]);
           setMode(options.mode);
           if (options.mode === 'color') {
@@ -175,7 +217,7 @@ export default defineUi((host) => {
             setTolerance(options.tolerance);
           }
         }
-        setResult(output);
+        setResult({ ...output, from: canvas });
         setOriginal(false);
         if (job) await send?.('preview', job.jobId);
       } catch (reason) {
@@ -258,7 +300,7 @@ export default defineUi((host) => {
               onClick={() => void run()}>{t(busy || 'action')}</Button>
             <div role="status">{error && t(error)}</div>
           </div>
-          {result && <Downloads result={result} />}
+          {result && <Downloads result={result} target={target} />}
           {queue.offline && <p role="status">{t('offline')}</p>}
           {queue.jobs.length > 0 && <div className="cutout-requests">
             <h3>{t('queue')} · {queue.jobs.length}</h3>
