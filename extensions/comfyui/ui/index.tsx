@@ -20,9 +20,9 @@ export default defineUi((host) => {
     allowed: 'Permitida', ask: 'Requiere permiso', other: 'Fuera de Studio', manual: 'Abrir manualmente',
     empty: 'No se detectó ninguna instalación de ComfyUI.', profile: 'Perfil de inicio', default: 'Predeterminado',
     lowvram: 'Poca VRAM', cpu: 'CPU', idle: 'Minutos de inactividad para nuevos servidores', save: 'Guardar',
-    grant: 'Permití esta instalación en Studio y volvé a iniciarla.',
-    desktop: 'Pulsá Launch en Comfy Desktop y actualizá esta lista.',
-    failed: 'No se pudo completar la acción. Actualizá la lista para comprobar el servidor.',
+    grant: 'Permite esta instalación en Studio y vuelve a iniciarla.',
+    desktop: 'Pulsa Launch en Comfy Desktop y actualiza esta lista.',
+    failed: 'No se pudo completar la acción. Actualiza la lista para comprobar el servidor.',
     saved: 'Tiempo guardado para nuevos servidores.', loading: 'Consultando ComfyUI…', working: 'Esperando a ComfyUI…',
   });
   const { Button, Input } = uiComponents(host);
