@@ -1,7 +1,50 @@
 import { useState } from 'react';
 import type { ExtensionUiHost } from '@cozy-extensions/sdk';
 import type { PixelInput, PixelPreview } from './pixel';
+import type { SourceCheck } from './pixelSource';
 import { usePlayback } from './usePlayback';
+
+/** One short line about the source, with the reason in a tooltip. It advises and never blocks. */
+export function SourceLine({ check, t }: { check: SourceCheck; t: ExtensionUiHost['t'] }) {
+  const key = check.kind === 'exact' ? (check.cell === 1 ? 'pixelSourceNative' : 'pixelSourceExact') : check.kind === 'pseudo' ? 'pixelSourcePseudo' : 'pixelSourcePainterly';
+  const values = { n: check.cell ?? 0 };
+  const line = t(key, values),
+    tip = t(key + 'Tip', values);
+  return (
+    <p className="px-art-note" tabIndex={0} data-tooltip={tip} aria-label={line + '. ' + tip}>
+      {line}
+    </p>
+  );
+}
+
+/** Which frames drift from the common root, which are kept as movement, which could not be measured. */
+function RootNotes({ steady, t }: { steady: NonNullable<PixelPreview['steady']>; t: ExtensionUiHost['t'] }) {
+  const named = (state: string) =>
+    steady.frames.flatMap((f, i) => (f.state === state ? [String(i + 1)] : [])).join(', ');
+  const skipped = steady.frames
+    .flatMap((f, i) => (f.state === 'opaque' || f.state === 'empty' ? [`${i + 1} (${t(f.state === 'empty' ? 'pixelEmpty' : 'pixelOpaque')})`] : []))
+    .join(', ');
+  const lines = [
+    [steady.locked ? 'pixelMoved' : 'pixelDrift', named('drift'), steady.locked ? 'pixelDriftFixed' : 'pixelDriftTip'],
+    ['pixelMovement', named('movement'), 'pixelMovementTip'],
+    ['pixelSkipped', skipped, 'pixelSkippedTip'],
+  ].filter(([, list]) => list);
+  if (!steady.root) return null;
+  return (
+    <>
+      {lines.length === 0 && (
+        <p className="px-art-note" tabIndex={0} data-tooltip={t('pixelSteadyTip')}>
+          {t('pixelSteady')}
+        </p>
+      )}
+      {lines.map(([key, list, tip]) => (
+        <p key={key} className="px-art-note" tabIndex={0} data-tooltip={t(tip)} aria-label={t(key, { list }) + '. ' + t(tip)}>
+          {t(key, { list })}
+        </p>
+      ))}
+    </>
+  );
+}
 
 export function PixelViewer({
   t,
@@ -84,6 +127,7 @@ export function PixelViewer({
         {t('pixelSummary', { n: palette.length, w: width, h: height })}
         {outputPivot && ' · ' + t('pixelPivotResult') + ' (' + outputPivot.join(', ') + ')'}
       </p>
+      {result.steady && <RootNotes steady={result.steady} t={t} />}
       <div className="px-art-palette">
         {palette.map((color) => (
           <span key={color} title={color} style={{ backgroundColor: color }} />

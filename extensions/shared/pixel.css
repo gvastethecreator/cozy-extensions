@@ -55,3 +55,6 @@
 .px-art-choose .as-options img {width:100%;height:98px;object-fit:contain;background:var(--wb-well)}
 @container pixel-view (max-width:470px) {.px-art-pair {grid-template-columns:1fr}}
 @container pixel-page (max-width:680px) {.px-art-library {grid-template-columns:1fr}}
+.px-art-note {cursor:help;min-height:30px;display:flex;align-items:center}
+.px-art-controls label.px-art-check {min-height:32px}
+.px-art-controls label.px-art-check[data-tooltip] {cursor:help}

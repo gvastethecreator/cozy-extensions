@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.animation-sequence",
   "kind": "code",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "studio": ">=0.3.0",
   "title": "Animation Sequence",
   "description": "Plan frames, generate and correct individual poses, and export a GIF.",

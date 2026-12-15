@@ -2,7 +2,8 @@ import { useEffect, useState, useRef } from 'react';
 import type { ExtensionUiHost } from '@cozy-extensions/sdk';
 import { createComponents, uiComponents } from '@cozy-extensions/sdk/react';
 import type { PixelInput, PixelPreview, PixelSource } from './pixel';
-import { PixelViewer } from './PixelViewer';
+import type { SourceCheck } from './pixelSource';
+import { PixelViewer, SourceLine } from './PixelViewer';
 import { downloadBlob } from './download';
 import css from './pixel.css' with { type: 'text' };
 
@@ -61,6 +62,8 @@ export function PixelEditor({
   const [withPivot, include] = useState(false),
     [x, setX] = useState(''),
     [y, setY] = useState('');
+  const [lock, setLock] = useState(false);
+  const [check, setCheck] = useState<SourceCheck | null>(null);
   const [result, show] = useState<PixelPreview | null>(null);
   const [busy, work] = useState(false),
     [failure, fail] = useState('');
@@ -71,6 +74,25 @@ export function PixelEditor({
       mounted.current = false;
     };
   }, []);
+  // The source check is advice. A failed or slow one changes nothing.
+  const sourceKey = JSON.stringify(source);
+  useEffect(() => {
+    let current = true;
+    setCheck(null);
+    const body = 'catalogImageId' in source ? { ...source, columns: 1, rows: 1 } : source;
+    host.api
+      .fetch('pixel/inspect?' + new URLSearchParams({ workspaceId }), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source: body }),
+      })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((found) => current && setCheck(found?.source ?? null))
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [sourceKey, workspaceId]);
   const columns = library ? Number(cols) : frames,
     rows = library ? Number(lines) : 1;
   const grid =
@@ -82,11 +104,17 @@ export function PixelEditor({
     h = library && grid ? height / rows : height;
   const step = w / gcd(w, h);
   const suggested = Math.max(1, Math.floor(Math.min(w, 64, (64 * w) / h) / step)) * step;
-  const cellWidth = target === null ? suggested : Number(target);
+  // Preselect only when the blocks are certain and the output cell is a whole division of the source cell.
+  const block = check?.kind === 'exact' ? check.cell : null;
+  const matched =
+    grid && block && !(w % block) && !(h % block) && integer(w / block, 1024) ? w / block : null;
+  const cellWidth = target === null ? (matched ?? suggested) : Number(target);
   const cellHeight = (cellWidth * h) / w;
   const colors = Number(palette),
     fps = Number(fpsInput);
   const timed = temporal(semantics);
+  // Only the frames of one animation share a root.
+  const lockable = !library && semantics === 'animation';
   const pivot = withPivot || timed;
   const outputWidth = columns * cellWidth,
     outputHeight = rows * cellHeight;
@@ -113,6 +141,7 @@ export function PixelEditor({
     semantics,
     ...(pivot && { pivot: [Number(x), Number(y)] as [number, number] }),
     ...(timed && { fps, loop: repeat === 'loop' }),
+    ...(lockable && { lock }),
   };
   function clear() {
     show(null);
@@ -207,6 +236,7 @@ export function PixelEditor({
             {t('pixelCell')} · {w} × {h} px
           </p>
         )}
+        {check && <SourceLine check={check} t={t} />}
         <label>
           {t('pixelMode')}
           <select value={semantics} onChange={(e) => setMode(e.target.value as Semantics)}>
@@ -229,7 +259,7 @@ export function PixelEditor({
               max={1024}
               step={step}
               disabled={!grid}
-              value={target ?? suggested}
+              value={target ?? cellWidth}
               onChange={(e) => setTarget(e.target.value)}
             />
           </label>
@@ -271,6 +301,12 @@ export function PixelEditor({
               </label>
             </div>
             <p>{t('pixelFlow')}</p>
+            {lockable && (
+              <label className="px-art-check" tabIndex={0} data-tooltip={t('pixelLockTip')}>
+                <input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} />
+                {t('pixelLock')}
+              </label>
+            )}
           </>
         ) : (
           <label className="px-art-check">

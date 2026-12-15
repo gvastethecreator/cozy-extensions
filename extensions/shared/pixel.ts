@@ -1,3 +1,5 @@
+import type { RootFrame } from './pixelRoot';
+
 export type PixelSource =
   | { catalogImageId: string; columns: number; rows: number }
   | { runId: string; rowId: string; compositionId: string | null }
@@ -12,9 +14,13 @@ export interface PixelInput {
   pivot?: [number, number];
   fps?: number;
   loop?: boolean;
+  /** Keep one scale and move drifting frames onto a common root. Only for frames of one animation. */
+  lock?: boolean;
 }
 
 export interface PixelPreview {
+  /** How steady the root of each frame is. Present for frames of one animation. */
+  steady?: { root: [number, number] | null; locked: boolean; frames: RootFrame[] };
   sourceHash: string;
   width: number;
   height: number;

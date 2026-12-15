@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import type { ExtensionServerContext, ExtensionImageFile, ExtensionImageCopy } from '@cozy-extensions/sdk';
 import { archive } from './archive';
 import { sampleNearest, type PixelInput, type PixelPreview, type PixelSource } from './pixel';
+import { edgeScan, classifySource, mergeChecks } from './pixelSource';
+import { measureCell, planRoot, shiftCell } from './pixelRoot';
 
 type Code = 'invalid' | 'source' | 'changed' | 'limit' | 'processing';
 const messages = {
@@ -33,6 +35,8 @@ export type PixelRun = {
   strips: Strip[];
   temporal: boolean;
   motion?: string;
+  /** Set for frames that belong to one animation, which can share a root. */
+  animation?: boolean;
 };
 type Access = {
   read: (file: string) => Promise<Buffer>;
@@ -42,11 +46,13 @@ type Access = {
 };
 
 function settings(input: PixelInput, layout: PixelRun) {
-  const { semantics, pivot, fps, loop, colors, cellWidth, cellHeight } = input;
+  const { semantics, pivot, fps, loop, colors, cellWidth, cellHeight, lock } = input;
   const { width: w, height: h, columns, rows } = layout;
   const temporal = semantics === 'animation' || semantics === 'effects';
   requireValue(temporal || semantics === 'variants' || semantics === 'still-assets');
   requireValue(temporal === layout.temporal);
+  // Only frames of one animation share a root: not sheets chosen from the Library, not effects.
+  requireValue(lock === undefined || (typeof lock === 'boolean' && (!lock || (semantics === 'animation' && layout.animation))));
   requireValue(
     temporal ? range(fps, 60) && typeof loop === 'boolean' && pivot : fps === undefined && loop === undefined,
   );
@@ -120,9 +126,45 @@ export function pixelServer(ctx: ExtensionServerContext, access: Access) {
     );
     return Response.json({ workspaceId, images });
   }
+  /** Read one strip in horizontal bands. `top` is the band's first line within the strip. */
+  async function readStrip(
+    strip: Strip,
+    layout: PixelRun,
+    rows: number,
+    each: (pixels: { width: number; height: number; rgba: Uint8Array }, top: number) => void,
+  ) {
+    const { file, width: w, height: h } = strip;
+    requireValue(
+      range(w, 8192) && h === layout.height * rows && w % layout.width === 0 && w * h <= sheetLimit,
+      'source',
+    );
+    const lines = Math.floor(transfer / w);
+    for (let y = 0; y < h; y += lines) {
+      const band = Math.min(h - y, lines);
+      const full = strip.left === undefined && strip.top === undefined && h === band;
+      const region = { left: strip.left ?? 0, top: (strip.top ?? 0) + y, width: w, height: band };
+      const pixels = await process({ op: 'readRgba', source: { file }, ...(full ? {} : { region }) });
+      requireValue(pixels.width === w && pixels.height === band, 'source');
+      each(pixels, y);
+    }
+  }
+  /** Classify the source locally. It never changes a conversion. */
+  async function inspect(layout: PixelRun, rows: number) {
+    const checks = [];
+    for (const strip of layout.strips) {
+      const scan = edgeScan(strip.width);
+      await readStrip(strip, layout, rows, (pixels) => scan.add(pixels.rgba, pixels.height));
+      checks.push(classifySource(scan.done()));
+    }
+    const check = mergeChecks(checks);
+    return Response.json(
+      { source: check, cellWidth: layout.width, cellHeight: layout.height },
+      { headers: { 'Cache-Control': 'no-store' } },
+    );
+  }
   async function convert(input: PixelInput, workspace: string, layout: PixelRun, expected?: string) {
     const { width, height, columns, rows, outputPivot } = settings(input, layout);
-    const { colors, cellWidth, cellHeight, semantics, pivot, fps, loop } = input;
+    const { colors, cellWidth, cellHeight, semantics, pivot, fps, loop, lock } = input;
     const target = { width, height, rgba: new Uint8Array(width * height * 4) };
     // Bind the reviewed grid, playback settings and source pixels to this export.
     const hash = createHash('sha256').update(
@@ -139,30 +181,38 @@ export function pixelServer(ctx: ExtensionServerContext, access: Access) {
         pivot,
         fps,
         loop,
+        lock,
       ]),
     );
     let offset = 0;
     for (const strip of layout.strips) {
-      const { file, width: w, height: h } = strip;
-      requireValue(
-        range(w, 8192) && h === layout.height * rows && w % layout.width === 0 && w * h <= sheetLimit,
-        'source',
-      );
-      const partWidth = (w / layout.width) * cellWidth;
+      const partWidth = (strip.width / layout.width) * cellWidth;
       requireValue(offset + partWidth <= width, 'source');
-      const lines = Math.floor(transfer / w);
-      for (let y = 0; y < h; y += lines) {
-        const band = Math.min(h - y, lines);
-        const full = strip.left === undefined && strip.top === undefined && h === band;
-        const region = { left: strip.left ?? 0, top: (strip.top ?? 0) + y, width: w, height: band };
-        const pixels = await process({ op: 'readRgba', source: { file }, ...(full ? {} : { region }) });
-        requireValue(pixels.width === w && pixels.height === band, 'source');
+      await readStrip(strip, layout, rows, (pixels, y) => {
         hash.update(pixels.rgba);
-        sampleNearest(pixels, y, target, offset, partWidth, height, h);
-      }
+        sampleNearest(pixels, y, target, offset, partWidth, height, strip.height);
+      });
       offset += partWidth;
     }
     requireValue(offset === width, 'source');
+    // The root of every frame, measured on the output cells. Reported for animations and moved only on request.
+    let steady: PixelPreview['steady'];
+    if (layout.animation && semantics === 'animation') {
+      const cells = Array.from({ length: rows * columns }, (_, i) => [
+        (i % columns) * cellWidth,
+        Math.floor(i / columns) * cellHeight,
+      ]);
+      const plan = planRoot(
+        cells.map(([x, y]) => measureCell(target.rgba, width, x, y, cellWidth, cellHeight)),
+        cellWidth,
+        cellHeight,
+      );
+      if (lock)
+        plan.frames.forEach((frame, i) =>
+          shiftCell(target.rgba, width, cells[i][0], cells[i][1], cellWidth, cellHeight, frame.shift),
+        );
+      steady = { root: plan.root, locked: !!lock, frames: plan.frames };
+    }
     const sourceHash = hash.digest('hex');
     requireValue(expected === undefined || sourceHash === expected, 'changed');
     const nearest = await process({ op: 'encode', source: target, format: 'png' });
@@ -185,6 +235,7 @@ export function pixelServer(ctx: ExtensionServerContext, access: Access) {
             palette,
             png: await url(result.file),
             nearestPng: await url(nearest.file),
+            ...(steady && { steady }),
           };
           return Response.json(preview, { headers: { 'Cache-Control': 'no-store' } });
         }
@@ -233,6 +284,9 @@ export function pixelServer(ctx: ExtensionServerContext, access: Access) {
           fps,
           loop,
           motionPreset: layout.motion,
+          ...(steady?.locked && {
+            rootLock: { root: steady.root, shifts: steady.frames.map((f) => f.shift) },
+          }),
           frames,
         };
         await zip.add('manifest.json', new Blob([JSON.stringify(manifest, null, 2)]));
@@ -251,55 +305,63 @@ export function pixelServer(ctx: ExtensionServerContext, access: Access) {
     }
   }
 
+  /** Resolve either kind of source to its layout, and release any copy afterwards. */
+  async function withSource(
+    input: Record<string, unknown>,
+    workspace: string,
+    use: (layout: PixelRun, rows: number) => Promise<Response>,
+  ) {
+    const source = input.source as PixelSource;
+    requireValue(source && typeof source === 'object' && !Array.isArray(source), 'source');
+    if ('catalogImageId' in source) {
+      const { catalogImageId, columns, rows } = source;
+      requireValue(access.catalog && id(catalogImageId) && Object.keys(source).length === 3, 'source');
+      requireValue(range(columns, 64) && range(rows, 64) && columns * rows <= 256);
+      const live = async () =>
+        requireValue((await ctx.catalog.image(catalogImageId))?.workspaceId === workspace, 'source');
+      await live();
+      const copy = await process({
+        op: 'copy',
+        source: { imageId: catalogImageId, workspaceId: workspace },
+      });
+      const release = await access.temporary(copy);
+      try {
+        requireValue(copy.width % columns === 0 && copy.height % rows === 0);
+        const result = await use(
+          {
+            columns,
+            rows,
+            width: copy.width / columns,
+            height: copy.height / rows,
+            temporal: input.semantics === 'animation' || input.semantics === 'effects',
+            strips: [copy],
+          },
+          rows,
+        );
+        await live();
+        return result;
+      } finally {
+        await release();
+      }
+    }
+    requireValue(id(source.runId), 'source');
+    const run = await access.run(source, workspace).catch(() => null);
+    requireValue(run, 'source');
+    return use({ ...run, animation: true }, 1);
+  }
+
   return async (action: string, workspace: string | null, body: Record<string, unknown>) => {
     try {
       requireValue(!Object.hasOwn(body, 'workspaceId') || body.workspaceId === workspace, 'source');
       if (action === 'selection') return await selection(body, workspace);
-      requireValue(action === 'preview' || action === 'export');
+      requireValue(action === 'preview' || action === 'export' || action === 'inspect');
       requireValue(workspace && (await ctx.catalog.workspaces()).some((ws) => ws.id === workspace), 'source');
+      if (action === 'inspect') return await withSource(body, workspace, (layout, rows) => inspect(layout, rows));
       const expected =
         action === 'export' && typeof body.sourceHash === 'string' ? body.sourceHash : undefined;
       requireValue(action === 'preview' || (expected && /^[a-f0-9]{64}$/.test(expected)), 'changed');
       const input = body as unknown as PixelInput;
-      const { source } = input;
-      requireValue(source && typeof source === 'object' && !Array.isArray(source), 'source');
-      if ('catalogImageId' in source) {
-        const { catalogImageId, columns, rows } = source;
-        requireValue(access.catalog && id(catalogImageId) && Object.keys(source).length === 3, 'source');
-        requireValue(range(columns, 64) && range(rows, 64) && columns * rows <= 256);
-        const live = async () =>
-          requireValue((await ctx.catalog.image(catalogImageId))?.workspaceId === workspace, 'source');
-        await live();
-        const copy = await process({
-          op: 'copy',
-          source: { imageId: catalogImageId, workspaceId: workspace },
-        });
-        const release = await access.temporary(copy);
-        try {
-          requireValue(copy.width % columns === 0 && copy.height % rows === 0);
-          const result = await convert(
-            input,
-            workspace,
-            {
-              columns,
-              rows,
-              width: copy.width / columns,
-              height: copy.height / rows,
-              temporal: input.semantics === 'animation' || input.semantics === 'effects',
-              strips: [copy],
-            },
-            expected,
-          );
-          await live();
-          return result;
-        } finally {
-          await release();
-        }
-      }
-      requireValue(id(source.runId), 'source');
-      const layout = await access.run(source, workspace).catch(() => null);
-      requireValue(layout, 'source');
-      return await convert(input, workspace, layout, expected);
+      return await withSource(body, workspace, (layout) => convert(input, workspace, layout, expected));
     } catch (e) {
       const code = e instanceof PixelError ? e.code : 'processing';
       return Response.json({ code, error: messages[code] }, { status: 409 });
