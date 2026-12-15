@@ -115,3 +115,20 @@
   .cutout .cutout-empty, .cutout .cutout-preview { min-height: 180px; }
   .cutout .cutout-preview canvas { max-height: 42vh; }
 }
+.cutout .cutout-model { display: grid; gap: 10px; }
+.cutout .cutout-bar { height: 6px; border-radius: 3px; overflow: hidden; background: var(--cutout-inset); border: 1px solid var(--wb-line); }
+.cutout .cutout-bar span { display: block; height: 100%; background: var(--wb-accent); transition: width 0.4s linear; }
+.cutout .cutout-info {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--wb-muted);
+  cursor: help;
+}
+.cutout .cutout-info:hover { background: color-mix(in srgb, var(--wb-ink) 8%, transparent); color: var(--wb-ink); }

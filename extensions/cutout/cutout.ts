@@ -5,6 +5,7 @@ export type Job = { jobId: string; imageId: string; options: Options };
 export const IMAGE_TYPES = ['image/png', 'image/webp', 'image/jpeg'];
 export const MAX_BYTES = 32 * 1024 * 1024;
 export const MAX_PIXELS = 16 * 1024 * 1024;
+export const MODEL_BYTES = 114836806;
 export const MODEL_SHA = 'e160611566665fc2b6c60026d1a284aea5435afab938a4459eca117f7c1eed5f';
 
 // Max channel difference in sRGB, with a narrow matte ramp outside the selected range.

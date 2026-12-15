@@ -1,5 +1,5 @@
 import type { ExtensionUiHost } from '@cozy-extensions/sdk';
-import { MODEL_SHA } from '../cutout';
+import { MODEL_BYTES, MODEL_SHA } from '../cutout';
 
 const SIZE = 1024;
 const PIXELS = SIZE * SIZE;
@@ -44,9 +44,13 @@ export async function findAdapter() {
   return adapter && hardware(adapter.info) && adapter.features.has('shader-f16') ? adapter : null;
 }
 
-export async function verifyModel(file: File) {
-  if (file.size !== 114836806) throw new Error('size');
-  const bytes = new Uint8Array(await file.arrayBuffer());
+// Studio verified the file when it downloaded it. Check it again before it reaches ONNX Runtime:
+// it catches a file changed on disk, and it takes about 0.3 s.
+export async function loadModel(api: ExtensionUiHost['api'], fileName: string) {
+  const response = await api.fetch(`runtime/files/${encodeURIComponent(fileName)}`);
+  if (!response.ok) throw new Error('missing');
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes.length !== MODEL_BYTES) throw new Error('size');
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   if (Array.from(hash, (b) => b.toString(16).padStart(2, '0')).join('') !== MODEL_SHA)
     throw new Error('sha256');

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { defineUi, type ExtensionViewProps } from '@cozy-extensions/sdk';
 import { uiComponents } from '@cozy-extensions/sdk/react';
 import { IMAGE_TYPES, type Job, type Options } from '../cutout';
-import { findAdapter, verifyModel } from './engine';
+import { findAdapter } from './engine';
+import { useHostModel } from './model';
 import { openImage, processImage, sample } from './images';
 import { useQueue } from './queue';
 import { en, es } from './messages';
@@ -32,6 +33,61 @@ export default defineUi((host) => {
     </div>;
   }
 
+  const mib = (bytes: number) => (bytes / 1048576).toFixed(1);
+  function Info({ text }: { text: string }) {
+    return <button type="button" className="cutout-info" data-tooltip={text} aria-label={text}>
+      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
+        <path d="M12 11v5M12 8h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    </button>;
+  }
+
+  // The model is Studio's download. Missing, downloading and ready are the only three states.
+  function ModelCard({ hosted, disabled }: { hosted: ReturnType<typeof useHostModel>; disabled: boolean }) {
+    const { model, status, bytes, loading } = hosted;
+    const job = status?.job?.modelId === model?.id ? status?.job : null;
+    const size = model ? mib(model.bytes) : '';
+    if (!model) return <p role="status">{hosted.error ? t(hosted.error) : t('loading')}</p>;
+    const body = (() => {
+      if (job?.state === 'running') {
+        const checking = job.phase === 'checking';
+        return <>
+          <div className="cutout-bar" role="progressbar" aria-label={t('downloading')} aria-valuemin={0}
+            aria-valuemax={job.totalBytes} aria-valuenow={job.bytesDone}>
+            <span style={{ width: `${Math.min(100, (job.bytesDone / job.totalBytes) * 100)}%` }} />
+          </div>
+          <div className="cutout-row">
+            <span>{checking ? t('checkingFile') : `${mib(job.bytesDone)} / ${mib(job.totalBytes)} MiB`}
+              {!checking && job.bytesPerSecond > 0 && ` · ${mib(job.bytesPerSecond)} MiB/s`}</span>
+            <Button size="sm" variant="secondary" onClick={() => void hosted.cancel()}>{t('cancel')}</Button>
+          </div>
+        </>;
+      }
+      if (model.installed) return bytes ? <div className="cutout-row">
+        <strong>{t('verified')}</strong>
+        <Button size="sm" variant="secondary" disabled={disabled} onClick={hosted.unload}>{t('forget')}</Button>
+      </div> : <Button variant="secondary" disabled={disabled || loading} onClick={hosted.load}>
+        {loading ? t('checking') : t('load')}
+      </Button>;
+      const partial = job && job.state !== 'done' && job.bytesDone > 0;
+      return <Button variant="secondary" disabled={disabled} onClick={() => void hosted.download()}>
+        {partial ? t('resume') : t('getModel', { size })}
+      </Button>;
+    })();
+    const failure = job && job.state !== 'running' && job.state !== 'done'
+      ? t(job.state === 'cancelled' ? 'cancelled' : job.error === 'disk_full' ? 'diskFull' : 'downloadError') : '';
+    return <div className="cutout-model">
+      <div className="cutout-row">
+        <strong>{model.label}</strong>
+        <Info text={t('modelTip', { size })} />
+      </div>
+      {!model.installed && <p>{t('licenseLine')}</p>}
+      {body}
+      {(failure || hosted.error) && <p role="status">{failure || t(hosted.error)}</p>}
+    </div>;
+  }
+
   function Main({ active, handoff }: ExtensionViewProps) {
     const [source, setSource] = useState<HTMLCanvasElement | null>(null);
     const [result, setResult] = useState<Result | null>(null);
@@ -40,15 +96,15 @@ export default defineUi((host) => {
     const [color, setColor] = useState('#ffffff');
     const [tolerance, setTolerance] = useState(18);
     const [gpu, setGpu] = useState(false);
-    const [model, setModel] = useState<Uint8Array | null>(null);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState('');
     const [selection, setSelection] = useState<string[]>([]);
     const [index, setIndex] = useState(0);
     const last = useRef<number | null>(null);
     const imageInput = useRef<HTMLInputElement>(null);
-    const modelInput = useRef<HTMLInputElement>(null);
     const preview = useRef<HTMLDivElement>(null);
+    const hosted = useHostModel(host, active && gpu && mode === 'model');
+    const model = hosted.bytes;
     const queue = useQueue(host, active, gpu && !!model);
     const showing = original || !result ? source : result.canvas;
     const disabled = !!busy;
@@ -87,19 +143,6 @@ export default defineUi((host) => {
         setColor(sample(canvas, 0, 0));
       } catch {
         setError('imageError');
-      } finally {
-        setBusy('');
-      }
-    }
-
-    async function chooseModel(file: File) {
-      setBusy('checking');
-      setModel(null);
-      setError('');
-      try {
-        setModel(await verifyModel(file));
-      } catch {
-        setError('badModel');
       } finally {
         setBusy('');
       }
@@ -210,21 +253,7 @@ export default defineUi((host) => {
                 <input type="range" min={0} max={255} value={tolerance} disabled={disabled}
                   onChange={(event) => { setTolerance(Number(event.target.value)); edit(); }}/>
               </label>
-            </> : gpu ? <>
-              <p>{t('gpuInfo')}</p>
-              <input ref={modelInput} type="file" hidden accept=".onnx" onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) void chooseModel(file);
-                event.target.value = '';
-              }} />
-              {model ? <>
-                <strong>{t('verified')}</strong>
-                <Button variant="secondary" disabled={disabled} onClick={() => setModel(null)}>{t('forget')}</Button>
-              </> : <Button variant="secondary" disabled={disabled} onClick={() => modelInput.current?.click()}>
-                {t('verify')}
-              </Button>}
-              <p>{t('private')}</p>
-            </> : <p>{t('gpu')}</p>}
+            </> : gpu ? <ModelCard hosted={hosted} disabled={disabled} /> : <p>{t('gpu')}</p>}
             <Button disabled={disabled || !source || (mode === 'model' && (!gpu || !model))}
               onClick={() => void run()}>{t(busy || 'action')}</Button>
             <div role="status">{error && t(error)}</div>

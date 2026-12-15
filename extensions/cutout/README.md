@@ -1,6 +1,6 @@
 # Cutout
 
-Cutout adds a view and a Library action to Studio (Extension API 1.7). It needs only `catalog.read`. The view can open a local image or use a selection from the Library. Local files and model bytes stay in the browser. Closing the view discards its preview. The extension never changes your Library.
+Cutout adds a view and a Library action to Studio (Extension API 1.19). It needs `catalog.read` and `runtime`: the second one lets Studio download and keep the background model for this extension. The view can open a local image or use a selection from the Library. Local files and model bytes stay in the browser. Closing the view discards its preview. The extension never changes your Library.
 
 ## Remove a background
 
@@ -10,7 +10,7 @@ Cutout adds a view and a Library action to Studio (Extension API 1.7). It needs 
 
 **Flat color** works without a GPU. The initial sample comes from the top left corner. Click the original or use the color control to change it. Tolerance removes pixels anywhere in the image whose largest RGB channel difference from the sample falls within the selected range. The next 12 levels soften the edge. Matching colors inside the subject can disappear too.
 
-**Local model** requires hardware WebGPU with `shader-f16`. One synthetic test used about 4 GiB of additional GPU memory. Actual usage varies. Select your local BiRefNet Lite 1024 mixed-precision file. Cutout checks for 114,836,806 bytes and SHA-256 `e160611566665fc2b6c60026d1a284aea5435afab938a4459eca117f7c1eed5f` before use. **Unload model** releases the view’s reference to those bytes. The extension has no model downloader.
+**Local model** requires hardware WebGPU with `shader-f16`. One synthetic test used about 4 GiB of additional GPU memory. Actual usage varies. The first time, choose **Download model**: Studio downloads the BiRefNet Lite 1024 mixed-precision file (114,836,806 bytes, 109.5 MiB) from this repository's releases, checks its size and SHA-256 `e160611566665fc2b6c60026d1a284aea5435afab938a4459eca117f7c1eed5f`, and keeps it on your computer. The view shows progress and has **Cancel** and **Resume**. Studio owns the file and the folder; change the folder or remove the file in Settings → Extensions → Cutout. Before it creates a session, the view reads the file from Studio and checks the SHA-256 again. **Unload** releases the view's copy of the bytes. Nothing is uploaded: the model runs in the browser.
 
 Cutout uses the native WebGPU provider with Asyncify. The tested package assigned convolutions and matrix products to the GPU and auxiliary integer indexing to the CPU. Device support can vary. The view checks the adapter before loading weights and the actual device before running. It has no CPU-only model mode. If WebGPU fails, choose Flat color manually.
 
@@ -34,7 +34,7 @@ Call `cutout_status({})` to check for an open, visible view. With Organize acces
 { "imageId": "example.image", "mode": "model" }
 ```
 
-Model requests need a view with a verified file and compatible GPU. The queue prefers the focused eligible tab. Each request stays with its assigned view. The user chooses **Process** or **Dismiss**. Only **Process** reads the image and starts the cutout. The user saves the output.
+Model requests need a view with the model loaded and a compatible GPU. The queue prefers the focused eligible tab. Each request stays with its assigned view. The user chooses **Process** or **Dismiss**. Only **Process** reads the image and starts the cutout. The user saves the output.
 
 Pass the returned `jobId` to `cutout_status`. States are `queued`, `running`, `preview`, `failed`, `dismissed` and `closed`. A preview means the view produced a result. Export remains a separate manual action. The server holds up to four pending requests and the last 20 outcomes in memory. A view expires after 45 seconds without contact. Unknown or forgotten jobs return `unknown`.
 
@@ -42,4 +42,8 @@ Pass the returned `jobId` to `cutout_status`. States are `queued`, `running`, `p
 
 Run `bun run build cutout` with Studio’s dependencies present. Cutout copies three hash-checked files from Studio’s `onnxruntime-web` 1.23.2 package into its build output. Studio serves the WebGPU module and Asyncify loader as local assets. Cutout streams the binary as `application/wasm`. The engine uses one thread with the proxy worker disabled. Run `bun test extensions/cutout` for the focused tests.
 
-The build includes the [ONNX Runtime MIT license](assets/ONNXRUNTIME-LICENSE.txt). Before distributing a build, check upstream third-party notices for the compiled runtime. Model weights stay outside the package. Publishing those weights requires a separate license review and approval.
+The build includes the [ONNX Runtime MIT license](assets/ONNXRUNTIME-LICENSE.txt). Before distributing a build, check upstream third-party notices for the compiled runtime. Model weights stay outside the package. Studio downloads them from the release `cutout-birefnet-lite-1024-mix-1` of this repository, which also holds `LICENSE-BiRefNet.txt` and `NOTICE.md`.
+
+## Model license and notice
+
+The model is BiRefNet Lite, from the BiRefNet project by Peng Zheng et al., licensed under MIT (Copyright (c) 2024 ZhengPeng). The file passed through an ONNX export and a graph patch for WebGPU, and we wrapped three reduction operators in 32-bit casts; the weights are unchanged. The release `NOTICE.md` lists each step and its source, and the note that the model was trained on DIS5K, whose dataset terms allow non-commercial research and education use. Check those terms before you use the model commercially. Please cite: Zheng et al., "Bilateral Reference for High-Resolution Dichotomous Image Segmentation", CAAI Artificial Intelligence Research 3 (2024), 9150038.

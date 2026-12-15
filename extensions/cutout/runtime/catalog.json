@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "models": [
+    {
+      "id": "birefnet-lite-1024-mixed",
+      "label": "BiRefNet Lite 1024",
+      "license": "MIT",
+      "recommended": true,
+      "summary": {
+        "en": "Removes a background in the browser on a hardware WebGPU device.",
+        "es": "Quita un fondo en el navegador con una GPU física compatible con WebGPU."
+      },
+      "files": [
+        {
+          "url": "https://github.com/gvastethecreator/cozy-extensions/releases/download/cutout-birefnet-lite-1024-mix-1/birefnet-lite-1024-mixed.onnx",
+          "fileName": "birefnet-lite-1024-mixed.onnx",
+          "size": 114836806,
+          "sha256": "e160611566665fc2b6c60026d1a284aea5435afab938a4459eca117f7c1eed5f"
+        }
+      ]
+    }
+  ]
+}

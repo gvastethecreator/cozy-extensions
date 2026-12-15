@@ -36,6 +36,7 @@ export async function loadStudioContract() {
     apiVersion: manifest.STUDIO_EXTENSION_API_VERSION,
     parseManifest: manifest.parseCodeExtensionManifest,
     parseRuntimeCatalog: runtime.parseRuntimeCatalog,
+    parseRuntimeFilesCatalog: runtime.parseRuntimeFilesCatalog,
     parseModelCatalog: presets.parseComfyModelCatalog,
     parseProviderPreset: presets.parseProviderPresetFile,
     isSafePath: manifest.isSafeExtensionPath,
