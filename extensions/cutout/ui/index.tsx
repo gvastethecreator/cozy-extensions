@@ -26,6 +26,11 @@ export default defineUi((host) => {
     useEffect(() => setSave('idle'), [result]);
     // A result is only ever saved with the target resolved for the source it was made from.
     const ready = !!target && target.from === result.from;
+    // A cutout of a cutout keeps its title: the word is not added twice.
+    function cutoutTitle(name: string) {
+      const [before, after] = t('cutoutOf', { name: '\u0000' }).split('\u0000');
+      return name.startsWith(before) && name.endsWith(after) ? name : t('cutoutOf', { name });
+    }
     async function toLibrary() {
       if (!target || !ready) return;
       setSave('saving');
@@ -33,7 +38,7 @@ export default defineUi((host) => {
         const saved = await host.library.saveResult({
           file: result.files[0], workspaceId: target.workspaceId,
           sourceImageId: target.sourceImageId, relation: t('title'),
-          ...(target.name ? { title: t('cutoutOf', { name: target.name }) } : {}),
+          ...(target.name ? { title: cutoutTitle(target.name) } : {}),
         });
         setSave(saved ? 'saved' : 'idle');
       } catch {

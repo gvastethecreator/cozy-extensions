@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.cutout",
   "kind": "code",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "studio": ">=0.3.0",
   "title": "Cutout",
   "description": "Remove a background by color or with a local WebGPU model. Preview and export a transparent PNG with Studio or Aseprite JSON.",
