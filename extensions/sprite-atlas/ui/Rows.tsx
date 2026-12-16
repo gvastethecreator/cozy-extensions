@@ -4,79 +4,111 @@ import type { ExtensionUiHost } from '@cozy-extensions/sdk';
 import { uiComponents } from '@cozy-extensions/sdk/react';
 import { Attach } from '../../shared/Attach';
 import { usePrompt } from '../../shared/useRuns';
+import { Dot, Notice, Row as Line, Segments } from '../../shared/view';
 import { identityAnchor } from './handoff';
 import type { Api } from './api';
 import type { SpriteAtlasRunView as Run, SpriteAtlasRowView as Row } from '../shared/contract';
 import { Picture } from './Output';
+import { blockedText, frameText, ROW_TONES, rowName } from './names';
+
+/** Below this many rows a search field is more to read than the list itself. */
+const SEARCH_FROM = 9;
 
 export function Rows({
   run,
   row,
   select,
-  t,
+  host,
   busy,
 }: {
   run: Run;
   row: Row;
   select: (rowId: string) => void;
-  t: ExtensionUiHost['t'];
+  host: ExtensionUiHost;
   busy: boolean;
 }) {
+  const { t } = host;
+  const { Button, ControlDropdown, Input } = uiComponents(host);
   const [query, search] = useState('');
   const [status, filter] = useState('all');
+  const searchable = run.rows.length >= SEARCH_FROM;
   const choices = run.rows.filter(
     (r) =>
       (status === 'all' || r.status === status) &&
-      [r.id, r.status, t(r.status), r.jobId ?? '']
+      [r.id, rowName(t, r.id), t(r.status), r.jobId ?? '']
         .join(' ')
         .toLowerCase()
         .includes(query.toLowerCase().trim()),
   );
+  const blocked = run.rows.filter((r) => r.status === 'blocked').length;
   return (
-    <section className="sa-stack">
+    <section className="cv-card">
       <div className="sa-heading">
         <h3>{t('rows')}</h3>
-        <span>
-          {t('counts', {
-            ready: run.rows.filter((r) => r.hasStrip).length,
-            total: run.rows.length,
-            blocked: run.rows.filter((r) => r.status === 'blocked').length,
-          })}
+        <span className="cv-hint">
+          {t('counts', { ready: run.rows.filter((r) => r.hasStrip).length, total: run.rows.length })}
+          {blocked > 0 && ' · ' + t('blockedCount', { n: blocked })}
         </span>
       </div>
-      <div className="sa-bar">
-        <input
-          type="search"
-          value={query}
-          aria-label={t('search')}
-          placeholder={t('search')}
-          onChange={(e) => search(e.currentTarget.value)}
-        />
-        <select value={status} aria-label={t('status')} onChange={(e) => filter(e.currentTarget.value)}>
-          {['all', 'planned', 'generating', 'raw_imported', 'blocked', 'extracted'].map((key) => (
-            <option key={key} value={key}>
-              {t(key)}
-            </option>
+      {searchable && (
+        <div className="sa-search">
+          <Input
+            type="search"
+            value={query}
+            aria-label={t('search')}
+            placeholder={t('search')}
+            onChange={(e) => search(e.currentTarget.value)}
+          />
+          <div className="cv-bare">
+            <ControlDropdown
+              title={t('status')}
+              value={status}
+              options={['all', 'planned', 'generating', 'raw_imported', 'blocked', 'extracted'].map(
+                (key) => ({
+                  value: key,
+                  label: t(key === 'all' ? 'allRows' : key),
+                }),
+              )}
+              onSelect={filter}
+            />
+          </div>
+        </div>
+      )}
+      {choices.length ? (
+        <div className="sa-rows" role="group" aria-label={t('rows')}>
+          {choices.map((item) => (
+            <button
+              type="button"
+              key={item.id}
+              aria-pressed={item.id === row.id}
+              disabled={busy}
+              title={item.id}
+              onClick={() => select(item.id)}
+            >
+              <strong>{rowName(t, item.id)}</strong>
+              <span>
+                <Dot tone={ROW_TONES[item.status]} />
+                {t(item.status)}
+              </span>
+            </button>
           ))}
-        </select>
-      </div>
-      <div className="sa-rows" role="group" aria-label={t('rows')}>
-        {choices.map((item) => (
-          <button
+        </div>
+      ) : (
+        <div className="sa-none">
+          <p className="cv-hint">{t('noMatch')}</p>
+          <Button
             type="button"
-            key={item.id}
-            aria-pressed={item.id === row.id}
-            disabled={busy}
-            onClick={() => select(item.id)}
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              search('');
+              filter('all');
+            }}
           >
-            <strong>{item.id}</strong>
-            <span>
-              {item.frames} · {t(item.status)}
-            </span>
-          </button>
-        ))}
-      </div>
-      {!choices.length && <p>{t('noMatch')}</p>}
+            {t('clearFilters')}
+          </Button>
+        </div>
+      )}
     </section>
   );
 }
@@ -109,120 +141,163 @@ export function RowEditor({
   chooseVariants: (count: number) => void;
 }) {
   const { t } = host;
-  const { Button } = uiComponents(host);
-  const [tab, open] = useState('guide');
+  const { Button, icons } = uiComponents(host);
+  const [tab, open] = useState<'guide' | 'prompt' | 'artifacts'>('guide');
   const [gallery, show] = useState(false);
   const { prompt, retry } = usePrompt(api, run.id, row.id);
   const anchor = identityAnchor(run, row.id);
   const spec = run.contract.rows.find((item) => item.id === row.id);
   const locked = busy || row.status === 'generating';
   const key = row.id + '-' + row.updatedAt;
+  const name = rowName(t, row.id);
   return (
-    <section className="sa-stack sa-row">
+    <section className="cv-card">
       <div className="sa-heading">
-        <h3>{row.id}</h3>
-        <span>
-          {t(row.status)} · {row.frames} × {run.contract.cell.width} px
+        <h3 title={row.id}>{name}</h3>
+        <span className="cv-hint sa-status">
+          <Dot tone={ROW_TONES[row.status]} />
+          {t(row.status)} · {frameText(t, row.frames, run.contract.frameSemantics === 'temporal')}
         </span>
       </div>
-      <div className="sa-bar">
-        {['guide', 'prompt', 'artifacts'].map((name) => (
-          <button type="button" key={name} aria-pressed={name === tab} onClick={() => open(name)}>
-            {t(name)}
-          </button>
-        ))}
-      </div>
+      <Segments
+        label={name}
+        value={tab}
+        options={(['guide', 'prompt', 'artifacts'] as const).map((value) => ({ value, label: t(value) }))}
+        onChange={open}
+      />
       {tab === 'guide' ? (
         <>
           <Picture
             src={api.url(run, 'layout-guide', row.id)}
-            alt={t('guide') + ' · ' + row.id}
+            alt={t('guide') + ' · ' + name}
             fallback={t('previewError')}
           />
-          {spec?.motionPreset ? <PoseGuide row={spec} t={t} lang={lang} /> : <p>{spec?.action}</p>}
+          {spec?.motionPreset ? (
+            <PoseGuide row={spec} t={t} lang={lang} />
+          ) : (
+            spec?.action && <p>{spec.action}</p>
+          )}
         </>
       ) : tab === 'prompt' ? (
         <>
           <textarea readOnly rows={7} value={prompt ?? t('loading')} aria-label={t('prompt')} />
-          {spec?.mirrorPair && <p>{t('noMirror', { pair: spec.mirrorPair })}</p>}
+          {spec?.mirrorPair && (
+            <p className="cv-hint">{t('noMirror', { pair: rowName(t, spec.mirrorPair) })}</p>
+          )}
         </>
-      ) : (
+      ) : row.hasStrip ? (
         <>
-          {row.hasStrip ? (
-            <Picture src={api.url(run, 'strip', row.id)} alt={t('strip')} fallback={t('previewError')} />
-          ) : (
-            <p>{t('noStrip')}</p>
-          )}
-          {row.sourceSha256 && <p>SHA-256 · {row.sourceSha256}</p>}
-          {row.normalization && (
-            <p>
-              {t('original')} · {row.normalization.sourceSize.w} × {row.normalization.sourceSize.h} px ·{' '}
-              {row.normalization.fit ?? t('unchanged')} {row.normalization.kernel}
-            </p>
-          )}
+          <Picture src={api.url(run, 'strip', row.id)} alt={t('strip')} fallback={t('previewError')} />
+          <div>
+            {row.normalization && (
+              <>
+                <Line label={t('original')}>
+                  {row.normalization.sourceSize.w} × {row.normalization.sourceSize.h} px
+                </Line>
+                <Line label={t('fit')}>
+                  {row.normalization.fit ? t('fit.' + row.normalization.fit) : t('unchanged')}
+                </Line>
+              </>
+            )}
+            {row.sourceSha256 && (
+              <Line label="SHA-256">
+                <code title={row.sourceSha256}>{row.sourceSha256.slice(0, 12)}…</code>
+              </Line>
+            )}
+          </div>
         </>
-      )}
-      {row.blocked && (
-        <p role="alert">
-          {row.blocked.userMessage} {row.blocked.suggestion}
-        </p>
-      )}
-      {anchor === false ? (
-        <p role="alert">{t('missingAnchor')}</p>
       ) : (
-        anchor && <p>{t('anchor', { name: run.anchor!.rowId })}</p>
+        <p className="cv-hint">{t('noStrip')}</p>
       )}
-      {generateBlock && <p role="status">{generateBlock}</p>}
+      {row.blocked && <Notice>{blockedText(t, row.blocked)}</Notice>}
+      {anchor === false ? (
+        <Notice tone="warning">{t('missingAnchor')}</Notice>
+      ) : (
+        anchor && (
+          <Line label={t('anchorLabel')} info={t('anchorTip')}>
+            {rowName(t, run.anchor!.rowId)}
+          </Line>
+        )
+      )}
+      {generateBlock && <Notice tone="note">{generateBlock}</Notice>}
       {prompt === '' && (
-        <button type="button" onClick={retry}>
-          {t('retryPrompt')}
-        </button>
+        <Notice
+          action={
+            <Button type="button" size="sm" variant="secondary" onClick={retry}>
+              <icons.refresh size={14} />
+              {t('retry')}
+            </Button>
+          }
+        >
+          {t('promptFailed')}
+        </Notice>
       )}
-      <div className="sa-bar">
-        <label>
-          {t('variantsCount')}
-          <select
-            disabled={locked}
-            value={variants}
-            onChange={(e) => chooseVariants(Number(e.currentTarget.value))}
-          >
-            {[1, 2, 3, 4].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
+      <Line label={t('variantsCount')}>
+        <Segments
+          label={t('variantsCount')}
+          value={String(variants)}
+          disabled={locked}
+          options={['1', '2', '3', '4'].map((value) => ({ value, label: value }))}
+          onChange={(value) => chooseVariants(Number(value))}
+        />
+      </Line>
+      <Button
+        type="button"
+        variant={row.hasStrip ? 'secondary' : 'default'}
+        disabled={locked || !!generateBlock || !prompt?.trim() || anchor === false}
+        onClick={() => submit(prompt!)}
+      >
+        <icons.sparkles size={16} />
+        {t('generate')}
+      </Button>
+      <div className="sa-pair">
         <Button
           type="button"
-          disabled={locked || !!generateBlock || !prompt?.trim() || anchor === false}
-          onClick={() => submit(prompt!)}
+          variant="secondary"
+          disabled={locked}
+          aria-expanded={gallery}
+          onClick={() => show(!gallery)}
         >
-          {t('generate')}
-        </Button>
-      </div>
-      {row.dispatch?.jobs?.map((job, i) => (
-        <div className="sa-bar" key={job.id}>
-          <span>
-            {t('variant', { n: i + 1, attempt: job.attempt })} · {t(job.status)}
-          </span>
-          {job.catalogId && job.catalogId !== row.catalogImageId && (
-            <button type="button" disabled={locked} onClick={() => attach(job.catalogId!)}>
-              {t('chooseVariant')}
-            </button>
-          )}
-        </div>
-      ))}
-      <div className="sa-bar">
-        <button type="button" disabled={locked} aria-expanded={gallery} onClick={() => show(!gallery)}>
           {t('attach')}
-        </button>
+        </Button>
         {!row.hasStrip && row.status !== 'blocked' && (
-          <button type="button" disabled={locked} onClick={block}>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={locked}
+            data-tooltip={t('blockTip')}
+            onClick={block}
+          >
             {t('block')}
-          </button>
+          </Button>
         )}
       </div>
+      {!!row.dispatch?.jobs?.length && (
+        <ul className="sa-jobs">
+          {row.dispatch.jobs.map((job, i) => (
+            <li key={job.id}>
+              <span>
+                {t('variant', { n: i + 1 })}{' '}
+                <span className="cv-hint">
+                  {t(job.status)}
+                  {job.attempt > 1 && ' · ' + t('attempt', { n: job.attempt })}
+                </span>
+              </span>
+              {job.catalogId && job.catalogId !== row.catalogImageId && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={locked}
+                  onClick={() => attach(job.catalogId!)}
+                >
+                  {t('chooseVariant')}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       {gallery && <Attach key={key} host={host} api={api} busy={locked} onAttach={attach} />}
     </section>
   );

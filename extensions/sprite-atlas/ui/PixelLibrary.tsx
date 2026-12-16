@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ExtensionUiHost, ExtensionViewProps, ExtensionViewHandoff } from '@cozy-extensions/sdk';
+import { uiComponents } from '@cozy-extensions/sdk/react';
+import { EmptyState, Icon, Notice, ViewHeader, viewCss } from '../../shared/view';
 import { Attach, type Page } from '../../shared/Attach';
 import { PixelEditor } from '../../shared/PixelEditor';
 import { atlasApi } from './api';
@@ -10,14 +12,29 @@ type Props = { host: ExtensionUiHost };
 export function PixelLibrary({ host, handoff, active }: Props & ExtensionViewProps) {
   if (!active) return null;
   return (
-    <div className="px-art-page">
-      <style>{css}</style>
+    <div className="cv px-art-page">
+      <style>{viewCss + css}</style>
       {handoff?.action === 'pixel-art' ? (
         <Selection key={handoff.id} host={host} handoff={handoff} />
       ) : (
-        <p>{host.t('pixelOpen')}</p>
+        <EmptyState
+          icon={<Icon name="photo" size={22} />}
+          title={host.t('pixelNoSelection')}
+          text={host.t('pixelOpen')}
+        >
+          <OpenLibrary host={host} />
+        </EmptyState>
       )}
     </div>
+  );
+}
+
+function OpenLibrary({ host }: Props) {
+  const { Button } = uiComponents(host);
+  return (
+    <Button type="button" onClick={() => window.location.assign('#library')}>
+      {host.t('openLibrary')}
+    </Button>
   );
 }
 
@@ -27,6 +44,7 @@ function Selection({ host, handoff }: Props & { handoff: ExtensionViewHandoff })
   const [failed, fail] = useState(false);
   const [source, choose] = useState<Page['images'][number] | null>(null);
   const { t } = host;
+  const { Loader } = uiComponents(host);
   useEffect(() => {
     if (!imageIds) return;
     if (
@@ -66,8 +84,23 @@ function Selection({ host, handoff }: Props & { handoff: ExtensionViewHandoff })
     () => (selected ? { images: async () => selected } : workspaceId ? atlasApi(host, workspaceId) : null),
     [selected, host, workspaceId],
   );
-  if (failed || (!imageIds && !workspaceId)) return <p role="alert">{t('pixelSelection')}</p>;
-  if (!workspace || !api) return <p role="status">{t('pixelLoading')}</p>;
+  if (failed || (!imageIds && !workspaceId))
+    return (
+      <EmptyState
+        icon={<Icon name="alert" size={22} />}
+        title={t('pixelSelectionTitle')}
+        text={t('pixelSelection')}
+      >
+        <OpenLibrary host={host} />
+      </EmptyState>
+    );
+  if (!workspace || !api)
+    return (
+      <div className="cv-empty">
+        <Loader label={t('pixelLoading')} />
+        <p>{t('pixelLoading')}</p>
+      </div>
+    );
   if (source?.width && source.height && source.width * source.height <= 16777216) {
     return (
       <PixelEditor
@@ -88,15 +121,15 @@ function Selection({ host, handoff }: Props & { handoff: ExtensionViewHandoff })
   }
   return (
     <section className="px-art-choose">
-      <h2>{t('pixel')}</h2>
-      <Attach
-        host={host}
-        api={api}
-        busy={false}
-        onAttach={(_, photo) => choose(photo)}
-        note={t('pixelChoose')}
+      <ViewHeader
+        icon={<Icon name="photo" size={18} />}
+        title={t('pixel')}
+        info={t('pixelChoose')}
+        tone="ready"
+        state={t('pixelPick')}
       />
-      {source && <p role="alert">{t('pixelSource')}</p>}
+      <Attach host={host} api={api} busy={false} onAttach={(_, photo) => choose(photo)} note="" />
+      {source && <Notice>{t('pixelSource')}</Notice>}
     </section>
   );
 }

@@ -5,6 +5,7 @@ import { Attach } from '../../shared/Attach';
 import { gridPieceId, type GridInfo, type GridPiece } from '../shared/grid';
 import type { Api } from './api';
 import { downloadBlob } from '../../shared/download';
+import { Icon, IconAction, Info, Notice, Row as Line, ViewHeader, viewCss } from '../../shared/view';
 import css from './atlas.css' with { type: 'text' };
 
 type Sheet = { info: GridInfo; catalogImageId: string; source: HTMLImageElement };
@@ -25,7 +26,7 @@ function Tile({ sheet, index, columns }: { sheet: Sheet; index: number; columns:
 export function Grid({ host, api, close }: { host: ExtensionUiHost; api: Api; close: () => void }) {
   const { t } = host;
   const { Layout } = createComponents(host);
-  const { Button } = uiComponents(host);
+  const { Button, ControlDropdown, Input } = uiComponents(host);
   const [columns, x] = useState('4'),
     [rows, y] = useState('2');
   const cols = Number(columns),
@@ -113,115 +114,136 @@ export function Grid({ host, api, close }: { host: ExtensionUiHost; api: Api; cl
       if (active.current) work(false);
     }
   }
+  const size = sheet ? `${sheet.info.width} × ${sheet.info.height} px` : '';
   const controls = (
-    <div className="sa-controls sa-stack">
-      <style>{css}</style>
-      <button type="button" disabled={busy} onClick={() => leave('close')}>
-        {t('return')}
-      </button>
-      <strong>{t('grid')}</strong>
-      <p>{t('gridHint')}</p>
-      <fieldset className="sa-grid-size" disabled={busy || !!sheet}>
-        <label>
-          {t('columns')}
-          <input type="number" min={1} max={64} value={columns} onChange={(e) => x(e.currentTarget.value)} />
+    <div className="cv sa-controls">
+      <style>{viewCss + css}</style>
+      <ViewHeader
+        icon={<Icon name="sort" size={18} />}
+        title={t('grid')}
+        info={t('gridHint')}
+        tone={busy ? 'busy' : sheet ? 'ready' : 'off'}
+        state={busy ? t('working') : sheet ? t('sheetState', { size, n: count }) : t('noSheet')}
+      >
+        <IconAction icon="close" label={t('return')} disabled={busy} onClick={() => leave('close')} />
+      </ViewHeader>
+      <fieldset className="sa-pair" disabled={busy || !!sheet}>
+        <label className="sa-field">
+          <span>{t('columns')}</span>
+          <Input type="number" min={1} max={64} value={columns} onChange={(e) => x(e.currentTarget.value)} />
         </label>
-        <label>
-          {t('rows')}
-          <input type="number" min={1} max={64} value={rows} onChange={(e) => y(e.currentTarget.value)} />
+        <label className="sa-field">
+          <span>{t('rows')}</span>
+          <Input type="number" min={1} max={64} value={rows} onChange={(e) => y(e.currentTarget.value)} />
         </label>
       </fieldset>
       {sheet && (
         <>
-          <span>
-            {sheet.info.width} × {sheet.info.height} px · {count} {t('pieces')}
-          </span>
-          <button type="button" disabled={busy} onClick={() => leave('reset')}>
-            {t('otherSheet')}
-          </button>
-          <Button type="button" disabled={busy} onClick={save}>
+          <Line label={t('cell')}>
+            {sheet.info.cellWidth} × {sheet.info.cellHeight} px
+          </Line>
+          <Button type="button" disabled={busy} data-tooltip={t('exportHelp')} onClick={save}>
+            <Icon name="download" />
             {t('exportCopy')}
           </Button>
-          <p>{t('exportHelp')}</p>
+          <Button type="button" variant="secondary" disabled={busy} onClick={() => leave('reset')}>
+            {t('otherSheet')}
+          </Button>
         </>
       )}
       {confirm && (
-        <div role="alert" className="sa-stack">
-          <p>{t('discardHelp')}</p>
-          <button type="button" onClick={() => leave(confirm)}>
-            {t('discard')}
-          </button>
-          <button type="button" onClick={() => ask(null)}>
-            {t('keepEditing')}
-          </button>
-        </div>
+        <Notice
+          tone="warning"
+          action={
+            <div className="sa-bar">
+              <Button type="button" size="sm" variant="secondary" onClick={() => ask(null)}>
+                {t('keepEditing')}
+              </Button>
+              <Button type="button" size="sm" variant="destructive" onClick={() => leave(confirm)}>
+                {t('discard')}
+              </Button>
+            </div>
+          }
+        >
+          {t('discardHelp')}
+        </Notice>
       )}
-      {(error || !valid) && <p role="alert">{t(!valid ? 'gridRange' : error)}</p>}
+      {(error || !valid) && <Notice>{t(!valid ? 'gridRange' : error)}</Notice>}
     </div>
   );
   return (
     <Layout controls={controls} editorLabel={t('grid')}>
-      <div className="sa-editor sa-stack">
+      <div className="cv sa-editor">
         {!sheet ? (
-          <Attach host={host} api={api} onAttach={inspect} busy={busy || !valid} note={t('gridSelect')} />
+          <section className="cv-card">
+            <h3>
+              {t('chooseSheet')} <Info text={t('gridSelect')} label={t('chooseSheet')} />
+            </h3>
+            <Attach
+              host={host}
+              api={api}
+              onAttach={inspect}
+              busy={busy || !valid}
+              note={t('gridSelectShort')}
+            />
+          </section>
         ) : (
           <>
-            <div className="sa-heading">
-              <h3>{t('grid')}</h3>
-              <span>
-                {t('cell')} · {sheet.info.cellWidth} × {sheet.info.cellHeight} px
-              </span>
-            </div>
-            <fieldset className="sa-stack sa-report" disabled={busy}>
+            <fieldset className="cv-card" disabled={busy}>
               <div className="sa-heading">
-                <strong role="status">{t('position', { id: piece.id, n: index + 1, total: count })}</strong>
-                <button
+                <h3 role="status">{t('position', { id: piece.original + 1, n: index + 1, total: count })}</h3>
+                <Button
                   type="button"
+                  size="sm"
+                  variant="ghost"
                   disabled={!reordered}
                   onClick={() => set([...pieces].sort((a, b) => a.original - b.original))}
                 >
                   {t('restoreOrder')}
-                </button>
+                </Button>
               </div>
-              <div className="sa-bar sa-piece-controls">
-                <label>
-                  {t('tags')}
-                  <input
-                    type="text"
-                    value={piece.label}
-                    maxLength={80}
-                    aria-describedby="sa-tag-help"
-                    onChange={(e) => {
-                      const label = e.currentTarget.value;
-                      set(pieces.map((item) => (item.id === selected ? { ...item, label } : item)));
-                    }}
+              <div className="sa-piece-controls">
+                <Input
+                  type="text"
+                  value={piece.label}
+                  maxLength={80}
+                  aria-label={t('tags')}
+                  placeholder={t('tagsPlaceholder')}
+                  data-tooltip={t('tagHelp')}
+                  onChange={(e) => {
+                    const label = e.currentTarget.value;
+                    set(pieces.map((item) => (item.id === selected ? { ...item, label } : item)));
+                  }}
+                />
+                <IconAction
+                  icon="left"
+                  label={t('before')}
+                  disabled={index === 0}
+                  onClick={() => move(index - 1)}
+                />
+                <div className="cv-bare sa-move">
+                  <ControlDropdown
+                    title={t('moveTo')}
+                    value={String(index)}
+                    options={pieces.map((_, i) => ({ value: String(i), label: t('place', { n: i + 1 }) }))}
+                    tooltip={t('moveTo')}
+                    onSelect={(value) => move(Number(value))}
                   />
-                </label>
-                <button type="button" disabled={index === 0} onClick={() => move(index - 1)}>
-                  {t('before')}
-                </button>
-                <button type="button" disabled={index === count - 1} onClick={() => move(index + 1)}>
-                  {t('after')}
-                </button>
-                <label>
-                  {t('moveTo')}
-                  <select value={index} onChange={(e) => move(Number(e.currentTarget.value))}>
-                    {pieces.map((_, i) => (
-                      <option value={i} key={i}>
-                        {i + 1}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                </div>
+                <IconAction
+                  icon="right"
+                  label={t('after')}
+                  disabled={index === count - 1}
+                  onClick={() => move(index + 1)}
+                />
               </div>
-              <p id="sa-tag-help">{t('tagHelp')}</p>
             </fieldset>
             <div className="sa-grid-scroll">
               <div
                 className="sa-piece-grid"
                 role="group"
                 aria-label={t('pieces')}
-                style={{ gridTemplateColumns: 'repeat(' + cols + ',minmax(76px,1fr))' }}
+                style={{ gridTemplateColumns: 'repeat(' + cols + ',minmax(64px,1fr))' }}
               >
                 {pieces.map((item, i) => (
                   <button
@@ -231,7 +253,9 @@ export function Grid({ host, api, close }: { host: ExtensionUiHost; api: Api; cl
                     disabled={busy}
                     onClick={() => pick(item.id)}
                     title={item.id}
-                    aria-label={t('position', { id: item.id, n: i + 1, total: count }) + ' ' + item.label}
+                    aria-label={
+                      t('position', { id: item.original + 1, n: i + 1, total: count }) + ' ' + item.label
+                    }
                     onKeyDown={(e) => {
                       const offset = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key];
                       if (!offset) return;
@@ -244,9 +268,8 @@ export function Grid({ host, api, close }: { host: ExtensionUiHost; api: Api; cl
                     }}
                   >
                     <Tile sheet={sheet} index={item.original} columns={cols} />
-                    <span>
-                      {i + 1} · {item.label || item.id}
-                    </span>
+                    <strong>{i + 1}</strong>
+                    <span>{item.label || t('piece', { n: item.original + 1 })}</span>
                   </button>
                 ))}
               </div>

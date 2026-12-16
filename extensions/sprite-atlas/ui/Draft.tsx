@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { PlanSelector, PoseGuide } from './Motion';
 import { uiComponents } from '@cozy-extensions/sdk/react';
 import type { ExtensionUiHost, ExtensionWorkflowViewProps } from '@cozy-extensions/sdk';
+import { Info, Row } from '../../shared/view';
+import { frameText, rowName } from './names';
 import {
   atlasDimensions,
   createSpriteAtlasContract,
@@ -27,7 +29,7 @@ export function DraftSettings({
   create: () => void;
 }) {
   const { t } = host;
-  const { Button } = uiComponents(host);
+  const { Button, ControlDropdown } = uiComponents(host);
   const { prompt, params, setParams, references } = props;
   const [kind, filter] = useState('all');
   const choices = presets.filter((p) => kind === 'all' || p.assetKind === kind);
@@ -40,27 +42,42 @@ export function DraftSettings({
         : null;
   return (
     <>
-      <Button type="button" disabled={busy || !!reason} onClick={create}>
-        {t('prepare')}
-      </Button>
-      {reason && <p role="status">{t(reason)}</p>}
       <fieldset disabled={busy} className="sa-stack">
-        <label>
-          {t('filterPresets')}
-          <select value={kind} onChange={(e) => filter(e.currentTarget.value)}>
-            {['all', ...SPRITE_ATLAS_ASSET_KINDS].map((k) => (
-              <option key={k} value={k}>
-                {t(k)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="sa-pair">
+          <ControlDropdown
+            title={t('filterPresets')}
+            value={kind}
+            options={['all', ...SPRITE_ATLAS_ASSET_KINDS].map((k) => ({ value: k, label: t(k) }))}
+            onSelect={filter}
+          />
+          <ControlDropdown
+            title={t('style')}
+            value={contract.stylePreset}
+            options={[
+              ...(styles.includes(contract.stylePreset)
+                ? []
+                : [{ value: contract.stylePreset, label: t('style.preset') }]),
+              ...styles.map((s) => ({ value: s, label: t('style.' + s) })),
+            ]}
+            onSelect={(stylePreset) => setParams({ ...params, stylePreset })}
+          />
+        </div>
+        {contract.stylePreset === 'custom' && (
+          <textarea
+            rows={3}
+            aria-label={t('customStyle')}
+            placeholder={t('customStyle')}
+            value={String(params.customStyle ?? '')}
+            onChange={(e) => setParams({ ...params, customStyle: e.currentTarget.value })}
+          />
+        )}
         <div role="group" aria-label={t('preset')} className="sa-presets">
           {choices.map((p) => (
             <button
               type="button"
               key={p.id}
               aria-pressed={p.id === contract.presetId}
+              data-tooltip={t('description.' + p.id)}
               onClick={() => {
                 const next = createSpriteAtlasContract({ presetId: p.id });
                 const nextParams = { ...params };
@@ -69,38 +86,44 @@ export function DraftSettings({
               }}
             >
               <strong>{t('preset.' + p.id)}</strong>
-              <span>
-                {t('metrics', { rows: p.rows, frames: p.frames })} · {p.cell.width} × {p.cell.height}
-              </span>
+              <div className="sa-metrics">
+                <span>{t('rowCount', { n: p.rows })}</span>
+                <span>
+                  {p.cell.width}&nbsp;×&nbsp;{p.cell.height}&nbsp;px
+                </span>
+              </div>
             </button>
           ))}
         </div>
-        <label>
-          {t('style')}
-          <select
-            value={contract.stylePreset}
-            onChange={(e) => setParams({ ...params, stylePreset: e.currentTarget.value })}
-          >
-            {styles.map((s) => (
-              <option key={s} value={s}>
-                {t('style.' + s)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {contract.stylePreset === 'custom' && (
-          <label>
-            {t('customStyle')}
-            <textarea
-              rows={3}
-              value={String(params.customStyle ?? '')}
-              onChange={(e) => setParams({ ...params, customStyle: e.currentTarget.value })}
-            />
-          </label>
-        )}
-        <p>{t(contract.transparent ? 'transparent' : 'background')}</p>
       </fieldset>
+      <div className="sa-foot">
+        <Row label={t('matte')} info={contract.transparent ? undefined : t('background')}>
+          {t(contract.transparent ? 'transparent' : 'opaque')}
+        </Row>
+        <Button type="button" disabled={busy || !!reason} data-tooltip={t('prepareTip')} onClick={create}>
+          {t('prepare')}
+        </Button>
+        {reason && (
+          <p role="status" className="cv-hint">
+            {t(reason)}
+          </p>
+        )}
+      </div>
     </>
+  );
+}
+
+/** Short facts: the label over its value, in aligned columns. */
+export function Facts({ items }: { items: [label: string, value: string][] }) {
+  return (
+    <dl className="sa-facts">
+      {items.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -115,45 +138,51 @@ export function DraftPreview({
 }) {
   const { t } = host;
   const { width, height } = atlasDimensions(contract);
+  const temporal = contract.frameSemantics === 'temporal';
   return (
     <section className="sa-stack">
-      <h3>{t('preset.' + contract.presetId)}</h3>
-      <p>{t('description.' + contract.presetId)}</p>
-      <div className="sa-bar">
-        <span>
-          {t('metrics', {
-            rows: contract.rows.length,
-            frames: contract.rows.reduce((n, r) => n + r.frames, 0),
-          })}
-        </span>
-        <span>
-          {t('cell')} · {contract.cell.width} × {contract.cell.height} px
-        </span>
-        <span>
-          {t('atlas')} · {width} × {height} px
-        </span>
+      <div>
+        <h2 className="sa-title">{t('preset.' + contract.presetId)}</h2>
+        <p className="cv-hint">{t('description.' + contract.presetId)}</p>
       </div>
-      <p>
-        {t(contract.frameSemantics)} · {t(contract.extractionMode)} · {t('camera.' + contract.camera)}
-      </p>
-      <p>
-        {t('planHint')} {contract.frameSemantics === 'temporal' && t('motionHint')}
-      </p>
-      <div className="sa-plan">
-        {contract.rows.map((r) => (
-          <div key={r.id}>
-            <strong>{r.id}</strong>
-            <span>
-              {r.frames} × {contract.cell.width} px
+      <Facts
+        items={[
+          [t('atlas'), `${width} × ${height} px`],
+          [t('cell'), `${contract.cell.width} × ${contract.cell.height} px`],
+          [t(temporal ? 'frames' : 'pieces'), String(contract.rows.reduce((n, r) => n + r.frames, 0))],
+          [t('content'), t(contract.frameSemantics)],
+          [t('view'), t('camera.' + contract.camera)],
+          [t('cut'), t(contract.extractionMode)],
+        ]}
+      />
+      <div className="cv-card sa-plan" data-temporal={temporal}>
+        <div className="sa-plan-head">
+          <h3>
+            {t('rows')} <span className="cv-hint">{contract.rows.length}</span>
+            <Info text={t('planHint')} label={t('rows')} />
+          </h3>
+          {temporal && (
+            <span className="cv-hint">
+              {t('motion')} <Info text={t('motionHint')} label={t('motion')} />
             </span>
-            <div className="sa-slots" aria-hidden="true">
+          )}
+        </div>
+        {contract.rows.map((r) => (
+          <div key={r.id} className="sa-plan-row">
+            <strong title={r.id}>{rowName(t, r.id)}</strong>
+            <div
+              className="sa-slots"
+              aria-hidden="true"
+              style={{
+                gridTemplateColumns: `repeat(${Math.max(contract.columns, r.frames)}, minmax(0, 1fr))`,
+              }}
+            >
               {Array.from({ length: r.frames }, (_, i) => (
                 <i key={i} />
               ))}
             </div>
-            {contract.frameSemantics === 'temporal' && (
-              <PlanSelector contract={contract} props={props} row={r} t={t} />
-            )}
+            <span className="cv-hint">{frameText(t, r.frames, temporal)}</span>
+            {temporal && <PlanSelector host={host} contract={contract} props={props} row={r} />}
             <PoseGuide row={r} t={t} lang={props.language === 'es' ? 'es' : 'en'} />
           </div>
         ))}

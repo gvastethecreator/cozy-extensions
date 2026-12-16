@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import type { ExtensionUiHost } from '@cozy-extensions/sdk';
 import type { PixelInput, PixelPreview } from './pixel';
 import type { SourceCheck } from './pixelSource';
 import { usePlayback } from './usePlayback';
+import { IconAction, Segments } from './view';
 
 /** One short line about the source, with the reason in a tooltip. It advises and never blocks. */
 export function SourceLine({ check, t }: { check: SourceCheck; t: ExtensionUiHost['t'] }) {
@@ -72,13 +73,12 @@ export function PixelViewer({
     <div className="px-art-view" ref={container}>
       <div className="px-art-row">
         <strong>{label}</strong>
-        <div className="px-art-row" role="group" aria-label={t('pixelScale')}>
-          {[1, 4].map((z) => (
-            <button type="button" key={z} aria-pressed={zoom === z} onClick={() => scale(z)}>
-              {z}×
-            </button>
-          ))}
-        </div>
+        <Segments
+          label={t('pixelScale')}
+          value={String(zoom)}
+          options={['1', '4'].map((value) => ({ value, label: value + '×' }))}
+          onChange={(value) => scale(Number(value))}
+        />
       </div>
       <div className="px-art-pair">
         {[
@@ -102,13 +102,17 @@ export function PixelViewer({
       {count > 1 && (
         <div className="px-art-row">
           {input.fps !== undefined && (
-            <button type="button" onClick={toggle}>
-              {t(playing ? 'pixelPause' : 'pixelPlay')}
-            </button>
+            <IconAction
+              icon={playing ? 'pause' : 'play'}
+              label={t(playing ? 'pixelPause' : 'pixelPlay')}
+              onClick={toggle}
+            />
           )}
-          <button type="button" onClick={() => setFrame((frame + count - 1) % count)}>
-            {t('previous')}
-          </button>
+          <IconAction
+            icon="left"
+            label={t('previous')}
+            onClick={() => setFrame((frame + count - 1) % count)}
+          />
           <input
             type="range"
             min={1}
@@ -116,14 +120,13 @@ export function PixelViewer({
             value={frame + 1}
             aria-label={label}
             aria-valuetext={label}
+            style={{ '--cv-fill': (100 * frame) / (count - 1) + '%' } as CSSProperties}
             onChange={(e) => setFrame(e.target.valueAsNumber - 1)}
           />
-          <button type="button" onClick={() => setFrame((frame + 1) % count)}>
-            {t('next')}
-          </button>
+          <IconAction icon="right" label={t('next')} onClick={() => setFrame((frame + 1) % count)} />
         </div>
       )}
-      <p>
+      <p className="cv-hint">
         {t('pixelSummary', { n: palette.length, w: width, h: height })}
         {outputPivot && ' · ' + t('pixelPivotResult') + ' (' + outputPivot.join(', ') + ')'}
       </p>
@@ -133,7 +136,6 @@ export function PixelViewer({
           <span key={color} title={color} style={{ backgroundColor: color }} />
         ))}
       </div>
-      <p>{t('pixelTip')}</p>
     </div>
   );
 }

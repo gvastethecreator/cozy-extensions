@@ -21,6 +21,17 @@ import pixelEs from '../../shared/pixel.es.json';
 import { PixelLibrary } from './PixelLibrary';
 import en from './en.json';
 import es from './es.json';
+import {
+  EmptyState,
+  Icon,
+  IconAction,
+  Notice,
+  Row as Line,
+  ViewHeader,
+  viewCss,
+  type Tone,
+} from '../../shared/view';
+import { RUN_TONES, rowName } from './names';
 import css from './atlas.css' with { type: 'text' };
 
 export default defineUi((host) => {
@@ -28,12 +39,15 @@ export default defineUi((host) => {
   host.registerMessages('es', { ...es, ...pixelEs });
   const { t } = host;
   const { Layout } = createComponents(host);
-  const { Button } = uiComponents(host);
+  const { Button, ControlDropdown, Loader, icons } = uiComponents(host);
   function View(props: ExtensionWorkflowViewProps) {
     return props.workspaceId ? (
       <Editor key={props.workspaceId} workspace={props.workspaceId} props={props} />
     ) : (
-      <p>{t('workspace')}</p>
+      <div className="cv sa-editor">
+        <style>{viewCss + css}</style>
+        <EmptyState icon={<Icon name="table" size={22} />} title={t('title')} text={t('workspace')} />
+      </div>
     );
   }
   function Editor({ workspace, props }: { workspace: string; props: ExtensionWorkflowViewProps }) {
@@ -163,7 +177,7 @@ export default defineUi((host) => {
             source: { runId: id, rowId: spec.id, compositionId: active.compositionId },
             ...active.contract.cell,
             frames: spec.frames,
-            title: active.title + ' · ' + spec.id,
+            title: active.title + ' · ' + rowName(t, spec.id),
             thumbnail: api.url(active, 'frame', spec.id, 0),
             semantics:
               semantics === 'temporal'
@@ -179,134 +193,204 @@ export default defineUi((host) => {
         />
       );
     }
+    const reload = () => {
+      void refresh();
+      void fetchActive();
+    };
+    const retry = (
+      <Button type="button" size="sm" variant="secondary" disabled={loading} onClick={reload}>
+        <icons.refresh size={14} />
+        {t('retry')}
+      </Button>
+    );
+    const imported = active?.rows.filter((r) => r.hasStrip).length ?? 0;
+    const [tone, state]: [Tone, string] = busy
+      ? ['busy', t('working')]
+      : unavailable || (failed && id)
+        ? ['bad', t('unavailable')]
+        : !id
+          ? ['off', t('draft')]
+          : active
+            ? [
+                RUN_TONES[active.status],
+                active.status === 'blocked'
+                  ? t('runBlocked')
+                  : t(active.status) +
+                    (canCompose(active)
+                      ? ''
+                      : ' · ' + t('counts', { ready: imported, total: active.rows.length })),
+              ]
+            : ['busy', t('loading')];
+    const savable = !!pending?.jobId && !!props.captureOutput;
+    const composable = !!active && canCompose(active);
     const controls = (
-      <div className="sa-controls sa-stack">
-        <style>{css}</style>
-        <button type="button" onClick={() => showGrid(true)} disabled={busy}>
-          {t('grid')}
-        </button>
-        <div className="sa-heading">
-          <strong>{t('recent')}</strong>
-          <button
-            type="button"
-            disabled={busy || loading}
-            onClick={() => {
-              void refresh();
-              void fetchActive();
-            }}
-          >
-            {t('refresh')}
-          </button>
-        </div>
-        {id || runs.length > 0 ? (
-          <select
-            value={id}
-            disabled={busy}
-            aria-label={t('recent')}
-            onChange={(e) => select(e.currentTarget.value)}
-          >
-            <option value="">{t('new')}</option>
-            {id && !runs.some((r) => r.id === id) && (
-              <option value={id}>{t(unavailable ? 'unavailable' : 'loading')}</option>
+      <div className="cv sa-controls">
+        <style>{viewCss + css}</style>
+        <ViewHeader icon={<Icon name="table" size={18} />} title={t('title')} tone={tone} state={state}>
+          <IconAction icon="sort" label={t('grid')} disabled={busy} onClick={() => showGrid(true)} />
+          {(id || runs.length > 0) && (
+            <IconAction
+              icon={<icons.refresh size={16} />}
+              label={t('refresh')}
+              disabled={busy || loading}
+              onClick={reload}
+            />
+          )}
+        </ViewHeader>
+        {failed && !unavailable && <Notice action={retry}>{t(id ? 'loadError' : 'runsError')}</Notice>}
+        {(id || runs.length > 0) && (
+          <fieldset className="sa-recent" disabled={busy}>
+            <ControlDropdown
+              title={t('recent')}
+              value={id}
+              options={[
+                { value: '', label: t('new') },
+                ...(id && !runs.some((r) => r.id === id)
+                  ? [{ value: id, label: t(unavailable ? 'unavailable' : 'loading') }]
+                  : []),
+                ...runs.map((r) => ({
+                  value: r.id,
+                  label:
+                    r.title +
+                    ' · ' +
+                    new Date(r.createdAt).toLocaleString(props.language, {
+                      day: 'numeric',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    }),
+                })),
+              ]}
+              onSelect={(runId) => select(runId)}
+            />
+            {id && (
+              <Button
+                type="button"
+                variant="secondary"
+                aria-label={t('new')}
+                data-tooltip={t('new')}
+                onClick={() => select('')}
+              >
+                <Icon name="plus" />
+              </Button>
             )}
-            {runs.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.title} ·{' '}
-                {new Date(r.createdAt).toLocaleString(props.language, {
-                  day: 'numeric',
-                  month: 'short',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <p>{t(loading ? 'loading' : 'noRuns')}</p>
+          </fieldset>
         )}
-        {failed && <p role="alert">{t('loadError')}</p>}
         {!id ? (
           <DraftSettings host={host} contract={draft} props={props} busy={busy} create={create} />
         ) : (
-          <>
-            <Button type="button" variant="secondary" disabled={busy} onClick={() => select('')}>
-              {t('new')}
-            </Button>
-            {active && (
-              <>
-                <strong>{t('preset.' + active.contract.presetId)}</strong>
-                <p>
-                  {t(active.status)} · {t(active.contract.frameSemantics)}
-                </p>
-                <p>
-                  {t('cell')} · {active.contract.cell.width} × {active.contract.cell.height} px ·{' '}
-                  {t('camera.' + active.contract.camera)}
-                </p>
-                <button
+          active && (
+            <>
+              <div>
+                <Line label={t('preset')}>{t('preset.' + active.contract.presetId)}</Line>
+                <Line label={t('content')}>{t(active.contract.frameSemantics)}</Line>
+                <Line label={t('cell')}>
+                  {active.contract.cell.width} × {active.contract.cell.height} px
+                </Line>
+                <Line label={t('view')}>{t('camera.' + active.contract.camera)}</Line>
+              </div>
+              {savable && (
+                <Button type="button" disabled={blocked} onClick={save}>
+                  <Icon name="photo" />
+                  {t('save')}
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant={savable || active.hasAtlas || !composable ? 'secondary' : 'default'}
+                disabled={blocked || !composable}
+                onClick={compose}
+              >
+                <Icon name="table" />
+                {t(active.hasAtlas ? 'composeAgain' : 'compose')}
+              </Button>
+              {!composable && <p className="cv-hint">{t('needRows')}</p>}
+              <div className="sa-pair">
+                <Button
                   type="button"
+                  variant="secondary"
                   disabled={blocked}
+                  data-tooltip={t('syncTip')}
                   onClick={() => mutate(() => api.action(id, 'reconcile'), 'synced')}
                 >
                   {t('sync')}
-                </button>
-                <Button type="button" disabled={blocked || !canCompose(active)} onClick={compose}>
-                  {t('compose')}
                 </Button>
-                {!canCompose(active) && <p>{t('needRows')}</p>}
-                {pixelKey && (
-                  <button type="button" disabled={blocked} onClick={() => convert(pixelKey)}>
-                    {t('pixel')} · {spec?.id}
-                  </button>
-                )}
-                {pending?.jobId && props.captureOutput && (
-                  <Button type="button" disabled={blocked} onClick={save}>
-                    {t('save')}
-                  </Button>
-                )}
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
                   disabled={blocked}
+                  data-tooltip={t('technicalTip')}
                   onClick={() => mutate(() => api.action(id, 'qa'), 'checked')}
                 >
                   {t('technical')}
-                </button>
-                <details>
-                  <summary>{t('diagnostics')}</summary>
-                  <p>{t('fixtureHint')}</p>
-                  <button
-                    type="button"
-                    disabled={blocked}
-                    onClick={() => mutate(() => api.action(id, 'compose-fixture'), 'fixtureReady')}
-                  >
-                    {t('test')}
-                  </button>
-                </details>
-              </>
-            )}
-          </>
+                </Button>
+              </div>
+              {pixelKey && spec && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={blocked}
+                  data-tooltip={t('pixelTip')}
+                  onClick={() => convert(pixelKey)}
+                >
+                  {t('pixel')}
+                </Button>
+              )}
+              <details className="sa-details">
+                <summary>{t('diagnostics')}</summary>
+                <p className="cv-hint">{t('fixtureHint')}</p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={blocked}
+                  onClick={() => mutate(() => api.action(id, 'compose-fixture'), 'fixtureReady')}
+                >
+                  {t('test')}
+                </Button>
+              </details>
+            </>
+          )
         )}
       </div>
     );
     return (
       <Layout controls={controls} editorLabel={t('editor')}>
-        <div className="sa-editor sa-stack">
-          {notice && <p role={notice.error ? 'alert' : 'status'}>{t(notice.key)}</p>}
-          {unavailable && <p role="alert">{t('loadError')}</p>}
-          {!id ? (
+        <div className="cv sa-editor">
+          {notice && (
+            <Notice
+              tone={notice.error ? 'error' : 'note'}
+              action={notice.error && notice.key === 'updateFailed' ? retry : undefined}
+            >
+              {t(notice.key)}
+            </Notice>
+          )}
+          {unavailable ? (
+            <EmptyState
+              icon={<Icon name="alert" size={22} />}
+              title={t(failed ? 'loadError' : 'runUnavailable')}
+              text={failed ? undefined : t('runUnavailableHint')}
+            >
+              <Button type="button" disabled={loading} onClick={reload}>
+                {t('retry')}
+              </Button>
+            </EmptyState>
+          ) : !id ? (
             <DraftPreview host={host} contract={draft} props={props} />
           ) : !active ? (
-            <p>{t(unavailable ? 'unavailable' : 'loading')}</p>
+            <div className="cv-empty">
+              <Loader label={t('loading')} />
+              <p>{t('loading')}</p>
+            </div>
           ) : !row ? (
-            <p>{t('noRows')}</p>
+            <EmptyState icon={<Icon name="table" size={22} />} title={t('emptyRows')} text={t('noRows')} />
           ) : (
             <div key={id} className="sa-stack">
-              <div className="sa-heading">
-                <h3>{active.title}</h3>
-                <span>
-                  {t(!canCompose(active) ? 'needRows' : !active.hasAtlas ? 'composeHint' : 'reviewHint')}
-                </span>
+              <div>
+                <h2 className="sa-title">{active.title}</h2>
+                {composable && <p className="cv-hint">{t(active.hasAtlas ? 'reviewHint' : 'composeHint')}</p>}
               </div>
-              <Rows run={active} row={row} select={(r) => select(id, r)} busy={busy} t={t} />
+              <Rows run={active} row={row} select={(r) => select(id, r)} busy={busy} host={host} />
               <div className="sa-stage">
                 <RowEditor
                   lang={props.language === 'es' ? 'es' : 'en'}
@@ -335,17 +419,17 @@ export default defineUi((host) => {
                             suggestion: t('blockedHint'),
                           },
                         }),
-                      'blocked',
+                      'rowBlocked',
                     )
                   }
                 />
                 <Output
+                  host={host}
                   api={api}
                   run={active}
                   row={row}
                   busy={blocked}
-                  t={t}
-                  review={() => mutate(() => api.action(id, 'visual-review'), 'approved')}
+                  review={() => mutate(() => api.action(id, 'visual-review'), 'reviewed')}
                   download={(kind) =>
                     void perform(async () => {
                       await api.download(active, kind);

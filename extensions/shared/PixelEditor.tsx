@@ -5,6 +5,7 @@ import type { PixelInput, PixelPreview, PixelSource } from './pixel';
 import type { SourceCheck } from './pixelSource';
 import { PixelViewer, SourceLine } from './PixelViewer';
 import { downloadBlob } from './download';
+import { Icon, IconAction, Info, Notice, Row, ViewHeader, viewCss } from './view';
 import css from './pixel.css' with { type: 'text' };
 
 type Semantics = PixelInput['semantics'];
@@ -48,7 +49,7 @@ export function PixelEditor({
   close: () => void;
 }) {
   const { Layout } = createComponents(host);
-  const { Button } = uiComponents(host);
+  const { Button, ControlDropdown } = uiComponents(host);
   const { t } = host;
   const { source, width, height, frames } = subject;
   const library = 'catalogImageId' in source;
@@ -191,16 +192,26 @@ export function PixelEditor({
     }
   }
   const controls = (
-    <div className="px-art-controls">
-      {!library && <style>{css}</style>}
-      <button type="button" disabled={busy} onClick={close}>
-        {t(library ? 'pixelDifferent' : 'pixelBack')}
-      </button>
-      <strong>{subject.title}</strong>
+    <div className="cv px-art-controls">
+      {!library && <style>{viewCss + css}</style>}
+      <ViewHeader
+        icon={<Icon name="photo" size={18} />}
+        title={t('pixel')}
+        info={t('pixelTip')}
+        tone={busy ? 'busy' : failure ? 'bad' : result ? 'good' : 'ready'}
+        state={busy ? t('loading') : subject.title}
+      >
+        <IconAction
+          icon="close"
+          label={t(library ? 'pixelDifferent' : 'pixelBack')}
+          disabled={busy}
+          onClick={close}
+        />
+      </ViewHeader>
       <fieldset disabled={busy} onChange={clear}>
         {library && (
           <>
-            <legend>{t('pixelGrid')}</legend>
+            <h3>{t('pixelGrid')}</h3>
             <div className="px-art-fields">
               <label>
                 {t('pixelCols')}
@@ -232,24 +243,25 @@ export function PixelEditor({
           </>
         )}
         {grid && (
-          <p>
-            {t('pixelCell')} · {w} × {h} px
-          </p>
+          <Row label={t('pixelCell')}>
+            {w} × {h} px
+          </Row>
         )}
         {check && <SourceLine check={check} t={t} />}
-        <label>
-          {t('pixelMode')}
-          <select value={semantics} onChange={(e) => setMode(e.target.value as Semantics)}>
-            {(Object.keys(modes) as Semantics[])
-              .filter((m) => library || temporal(m) === temporal(subject.semantics))
-              .map((m) => (
-                <option key={m} value={m}>
-                  {t(modes[m])}
-                </option>
-              ))}
-          </select>
-        </label>
-        <strong>{t('pixelGoal')}</strong>
+        <ControlDropdown
+          title={t('pixelMode')}
+          value={semantics}
+          options={(Object.keys(modes) as Semantics[])
+            .filter((m) => library || temporal(m) === temporal(subject.semantics))
+            .map((m) => ({ value: m, label: t(modes[m]) }))}
+          onSelect={(value) => {
+            clear();
+            setMode(value as Semantics);
+          }}
+        />
+        <h3>
+          {t('pixelGoal')} <Info text={t('pixelLimit')} label={t('pixelGoal')} />
+        </h3>
         <div className="px-art-fields">
           <label>
             {t('pixelWidth')}
@@ -291,16 +303,21 @@ export function PixelEditor({
                   onChange={(e) => rate(e.target.value)}
                 />
               </label>
-              <label>
-                {t('pixelLoop')}
-                <select value={repeat} onChange={(e) => setRepeat(e.target.value)}>
-                  <option value="">{t('pixelChooseLoop')}</option>
-                  <option value="loop">{t('pixelRepeat')}</option>
-                  <option value="once">{t('pixelOnce')}</option>
-                </select>
-              </label>
+              <ControlDropdown
+                title={t('pixelLoop')}
+                value={repeat}
+                options={[
+                  ...(repeat ? [] : [{ value: '', label: t('pixelChooseLoop') }]),
+                  { value: 'loop', label: t('pixelRepeat') },
+                  { value: 'once', label: t('pixelOnce') },
+                ]}
+                tooltip={t('pixelFlow')}
+                onSelect={(value) => {
+                  clear();
+                  setRepeat(value);
+                }}
+              />
             </div>
-            <p>{t('pixelFlow')}</p>
             {lockable && (
               <label className="px-art-check" tabIndex={0} data-tooltip={t('pixelLockTip')}>
                 <input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} />
@@ -316,7 +333,9 @@ export function PixelEditor({
         )}
         {pivot && (
           <>
-            <strong>{t('pixelPivot')}</strong>
+            <h3>
+              {t('pixelPivot')} <Info text={t('pixelPivotHint')} label={t('pixelPivot')} />
+            </h3>
             <div className="px-art-fields">
               <label>
                 X
@@ -341,29 +360,20 @@ export function PixelEditor({
                 />
               </label>
             </div>
-            <p>{t('pixelPivotHint')}</p>
           </>
         )}
       </fieldset>
-      {issue && <p role="status">{t(issue, { step, w, h })}</p>}
-      {failure && <p role="alert">{t(failure)}</p>}
+      {issue && <Notice tone="warning">{t(issue, { step, w, h })}</Notice>}
+      {failure && <Notice>{t(failure)}</Notice>}
       <Button type="button" disabled={busy || !!issue} onClick={() => void process(!!result)}>
+        {result && <Icon name="download" />}
         {t(busy ? 'loading' : result ? 'pixelDownload' : 'pixelShow')}
       </Button>
-      {result && <p>{t('pixelOutput')}</p>}
+      {result && <p className="cv-hint">{t('pixelOutput')}</p>}
     </div>
   );
   const canvas = (
-    <section className="px-art-canvas">
-      <h2>{t('pixel')}</h2>
-      {grid && (
-        <p>
-          {t('pixelCell')} · {w} × {h} px → {t('pixelGoal')} ·{' '}
-          {integer(cellWidth, 1024) && integer(cellHeight, 1024)
-            ? cellWidth + ' × ' + cellHeight + ' px'
-            : '—'}
-        </p>
-      )}
+    <section className="cv px-art-canvas">
       {result ? (
         <PixelViewer result={result} input={input} t={t} />
       ) : (
@@ -373,8 +383,7 @@ export function PixelEditor({
               <img src={subject.thumbnail} alt={subject.title} />
             </div>
           )}
-          <p>{t('pixelTip')}</p>
-          <p>{t('pixelLimit')}</p>
+          <p className="cv-hint">{t('pixelTip')}</p>
         </>
       )}
     </section>

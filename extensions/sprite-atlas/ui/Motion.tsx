@@ -1,4 +1,5 @@
 import type { ExtensionUiHost, ExtensionWorkflowViewProps } from '@cozy-extensions/sdk';
+import { uiComponents } from '@cozy-extensions/sdk/react';
 import { getMotionPreset, motionPresets } from '../../shared/motion';
 import {
   allowedMotion,
@@ -6,47 +7,44 @@ import {
   type SpriteAtlasContract as Contract,
   type SpriteAtlasRowSpec as Spec,
 } from '../shared/contract';
+import { rowName } from './names';
 
 type Text = ExtensionUiHost['t'];
 type Language = 'en' | 'es';
 export function PlanSelector({
+  host,
   contract,
   row,
   props,
-  t,
 }: {
+  host: ExtensionUiHost;
   contract: Contract;
   row: Spec;
   props: ExtensionWorkflowViewProps;
-  t: Text;
 }) {
+  const { t } = host;
+  const { ControlDropdown } = uiComponents(host);
   const lang = props.language === 'es' ? 'es' : 'en';
+  const plans = motionPresets.filter((m) => allowedMotion(row.id, m));
+  if (!plans.length) return <span className="cv-hint sa-motion">{t('free')}</span>;
   return (
-    <label>
-      {t('motion')}
-      <select
-        aria-label={t('motion') + ' · ' + row.id}
-        disabled={props.isGenerating}
+    <fieldset className="cv-bare sa-motion" disabled={props.isGenerating}>
+      <ControlDropdown
+        title={t('motion') + ' · ' + rowName(t, row.id)}
         value={row.motionPreset ?? 'free'}
-        onChange={(e) => {
-          const selected = e.currentTarget.value;
-          const plans = contract.rows.map((r) => (r.id === row.id ? selected : (r.motionPreset ?? 'free')));
+        options={[
+          { value: 'free', label: t('free') },
+          ...plans.map((m) => ({ value: m.id, label: `${m.name[lang]} · ${m.poses.length} × ${m.fps} FPS` })),
+        ]}
+        onSelect={(selected) => {
+          const chosen = contract.rows.map((r) => (r.id === row.id ? selected : (r.motionPreset ?? 'free')));
           const next = { ...props.params };
-          if (plans.every((id) => id === 'free')) delete next.motionByRow;
-          else next.motionByRow = plans;
+          if (chosen.every((id) => id === 'free')) delete next.motionByRow;
+          else next.motionByRow = chosen;
           props.setParams(next);
         }}
-      >
-        <option value="free">{t('free')}</option>
-        {motionPresets
-          .filter((m) => allowedMotion(row.id, m))
-          .map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.name[lang]} · {m.poses.length} × {m.fps} FPS
-            </option>
-          ))}
-      </select>
-    </label>
+      />
+    </fieldset>
   );
 }
 export function PoseGuide({ row, t, lang }: { row: Spec; t: Text; lang: Language }) {
