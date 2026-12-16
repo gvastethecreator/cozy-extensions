@@ -47,6 +47,11 @@ Thumbs.db
 !/extensions/visual-perception/assets/segmentation-icon.webp
 !/extensions/visual-perception/assets/shader-sheet-card.webp
 !/extensions/visual-perception/assets/shader-sheet-icon.webp
+!/extensions/animation-sequence/assets/animation-sequence.webp
+!/extensions/asset-pack/assets/asset-pack.webp
+!/extensions/parallax/assets/parallax-backgrounds.webp
+!/extensions/sprite-atlas/assets/sprite-atlas.webp
+!/extensions/character-lab/assets/character-lab.webp
 !/extensions/character-lab/assets/character-lab-control-atlas.webp
 !/extensions/character-lab/assets/character-lab-option-atlas.webp
 *.gif

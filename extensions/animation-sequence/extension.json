@@ -53,6 +53,7 @@
           },
           "category": "animation",
           "icon": "play",
+          "card": "assets/animation-sequence.webp",
           "paramsVersion": 1,
           "variation": "none",
           "tasks": {

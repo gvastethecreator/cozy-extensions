@@ -54,6 +54,7 @@
           },
           "category": "game-assets",
           "icon": "table",
+          "card": "assets/sprite-atlas.webp",
           "paramsVersion": 1,
           "variation": "none",
           "tasks": {

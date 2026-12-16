@@ -43,6 +43,7 @@
           "variation": "none",
           "category": "create",
           "icon": "layers",
+          "card": "assets/parallax-backgrounds.webp",
           "tasks": {
             "default": "image_generate",
             "supported": [

@@ -47,6 +47,7 @@
           "variation": "details",
           "category": "characters",
           "icon": "users",
+          "card": "assets/character-lab.webp",
           "tasks": {
             "default": "image_generate",
             "supported": [

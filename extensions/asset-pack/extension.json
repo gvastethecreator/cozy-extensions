@@ -52,6 +52,7 @@
           "variation": "details",
           "category": "game-assets",
           "icon": "grid",
+          "card": "assets/asset-pack.webp",
           "tasks": {
             "default": "image_generate",
             "supported": [
