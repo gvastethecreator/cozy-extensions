@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.sprite-sheet",
   "kind": "code",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "studio": ">=0.3.0",
   "title": "Sprite Sheet",
   "description": "Generate one sprite-sheet image from text and references.",

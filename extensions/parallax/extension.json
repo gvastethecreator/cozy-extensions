@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.parallax-backgrounds",
   "kind": "code",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "studio": ">=0.3.0",
   "title": "Parallax Backgrounds",
   "description": "Plan a layered scene. Export full-size Library layers, a composite and a scrolling GIF.",

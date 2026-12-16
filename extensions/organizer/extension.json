@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.organizer",
   "kind": "code",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "studio": ">=0.3.0",
   "title": "Cozy Organizer",
   "description": "Plans tags and collections for Library images. You review each plan before it changes anything, and every applied plan can be undone.",

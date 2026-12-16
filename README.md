@@ -23,7 +23,7 @@ packs/                release archives and index.json (not committed)
 
 `extensions/hello` is a small sample: one route, one agent tool and one view.
 
-[`extensions/cutout`](extensions/cutout/README.md) removes backgrounds by color or with a user-selected local WebGPU model. It adds a Library action, a review queue for agent requests and manual PNG, Studio JSON and Aseprite JSON exports. Its build needs Studio’s installed `onnxruntime-web` 1.23.2. Model weights are excluded.
+[`extensions/cutout`](extensions/cutout/README.md) (v0.2.0, Extension API 1.20.0) removes backgrounds by flat color or with a local WebGPU model downloaded on demand from Studio. It adds a Library action, a review queue for agent requests, Save to Library with confirmation, and manual PNG, Studio JSON and Aseprite JSON exports. Its build needs Studio's installed `onnxruntime-web` 1.23.2. Model weights are excluded.
 
 `extensions/character-sheet` adds Character Sheet to Create and supports `studio_plan_generation` and `studio_generate` with `recipeId: "character"`. It uses Extension API 1.7.0 and needs only `workflows.contribute`. While enabled, it takes the place of the built-in workflow and reads the same saved settings. Turning it off restores the built-in workflow.
 
@@ -71,7 +71,7 @@ Permissions are `workflows.contribute`, `workflows.runs`, `storage`, `catalog.re
 
 ### Convert a copy to pixel art
 
-In Sprite Atlas 1.2, select up to 32 images from a single Library workspace and open Sprite Atlas from the selection menu. Choose one sheet and enter its grid. You can also start from a row in a composed atlas, or from all the completed frames of Animation Sequence 1.2. The step is optional and local. It never changes the original files, generates new artwork or saves a copy to the Library.
+In Sprite Atlas 1.3, select up to 32 images from a single Library workspace and open Sprite Atlas from the selection menu. Choose one sheet and enter its grid. You can also start from a row in a composed atlas, or from all the completed frames of Animation Sequence 1.3. The step is optional and local. It never changes the original files, generates new artwork or saves a copy to the Library.
 
 Use a regular grid without gaps or margins, with a single state in reading order. Choose the target cell at the same aspect ratio and a limit of 2–256 colors. Animation and effects require a pivot measured from the upper left of the original cell, which starts at the middle of the lower edge, whole frames per second (1–60) and a loop choice. For stills or variants, the pivot is optional. Tile edges and variable frame durations need a different workflow.
 
@@ -111,7 +111,7 @@ The extension requires `workflows.contribute`, `workflows.runs`, `storage`, `cat
 
 ### Asset Pack export
 
-Asset Pack 1.1 requires Studio Extension API 1.11. Its permissions are `workflows.contribute`, `catalog.read`, `images.process` and `storage` (required by the image API). Choose **Export from Library** in the editor, select up to 24 images in order and choose one thumbnail as the platform icon. Review the measured pixels, set the background color, then prepare and download the ZIP. Export runs locally and leaves the Library unchanged.
+Asset Pack 1.1.1 requires Studio Extension API 1.11. Its permissions are `workflows.contribute`, `catalog.read`, `images.process` and `storage` (required by the image API). Choose **Export from Library** in the editor, select up to 24 images in order and choose one thumbnail as the platform icon. Review the measured pixels, set the background color, then prepare and download the ZIP. Export runs locally and leaves the Library unchanged.
 
 - Static PNG, JPEG and WebP sources can have up to 4,194,304 pixels and 32 MiB each. The ZIP is limited to 64 MiB. A changed or missing source requires a fresh selection.
 - Each square PNG uses the chosen cell size. A visible subject surrounded by transparent pixels can be fitted to the 2–4 px margin and checked for 1–95% coverage. `pack.json` records the pivot, geometry and checks. Contact sheets show the set over checkerboard, black and white.
@@ -128,7 +128,7 @@ Agents can inspect the controls with `studio_recipes`, then use the recipe id wi
 
 `extensions/organizer` is Cozy Organizer: it plans tags and collections for Library images, shows each plan for review, applies it through `ctx.catalog` and can undo every applied plan. It adds the `organizer_*` agent tools and a Library action.
 
-Organizer 0.3.0 needs Extension API 1.5.0. Updating requires approval for `wildcards.read`. With a local image tagger set up, switch on **Use wildcard lists for tags** in Organizer and select lists in priority order. This option starts off. Turning it off keeps your selections. Workspace tags come first. Literal list phrases fill any remaining slots up to 200 tags, with spaces converted to hyphens. Templates and nested references are excluded. List tags new to the workspace count toward **New tags per image**. At zero, the tagger reads no entries.
+Organizer 0.4.0 needs Extension API 1.5.0. Updating from 0.1.0 requires approval for `runtime` and `wildcards.read`. Each plan state has its own screen, and existing plans survive updates. With a local image tagger set up, switch on **Use wildcard lists for tags** in Organizer and select lists in priority order. This option starts off. Turning it off keeps your selections. Workspace tags come first. Literal list phrases fill any remaining slots up to 200 tags, with spaces converted to hyphens. Templates and nested references are excluded. List tags new to the workspace count toward **New tags per image**. At zero, the tagger reads no entries.
 
 Agents can read `organizer_get_settings`. Only when the user asks, set `useWildcardLists` through `organizer_update_settings`, search with `organizer_get_settings({ "wildcardQuery": "" })` and submit the selected `wildcardListIds` in order. If a selected list disappears, deselect its id before suggesting again. Text-only suggestions and manual plans do not use lists.
 
@@ -138,7 +138,7 @@ Z-Image Turbo and FLUX.2 klein 4B each have two experimental text-to-image varia
 
 Each variant generated one 1024 × 1024 image in a local test. The minimum VRAM requirement remains unknown (`minVramGb: 0`). File sizes describe disk use. A matching file name on an existing server does not verify that file’s hash or license.
 
-Version 1.1.0 needs Extension API 1.6.0. Updating from 1.0.0 asks for the new `comfy.launch` permission. In Settings → Extensions, choose a detected install, set the idle time for new servers and click Start. Approve that install in Studio when prompted, then start it again. Comfy Desktop needs a click on Launch in its own window. Revoking the grant cancels a pending start and prevents future starts. A running server stays available until stopped, idle or the extension is disabled. Studio stops only the servers it started.
+Version 1.2.0 needs Extension API 1.6.0. Updating from 1.0.0 asks for the new `comfy.launch` permission. In Settings → Extensions, choose a detected install, set the idle time for new servers and click Start. Approve that install in Studio when prompted, then start it again. Comfy Desktop needs a click on Launch in its own window. Revoking the grant cancels a pending start and prevents future starts. A running server stays available until stopped, idle or the extension is disabled. Studio stops only the servers it started.
 
 The revision 2 presets expose a checkpoint or diffusion model selector in Create. Studio lists that loader’s options from the saved ComfyUI server. Choosing a model overrides the pinned default for one run. Existing providers keep their saved controls.
 

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.timeline",
   "kind": "code",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "studio": ">=0.3.0",
   "title": "Timeline Frame",
   "description": "Create the frame before or after a shot.",

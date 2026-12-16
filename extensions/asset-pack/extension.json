@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.asset-pack",
   "kind": "code",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "studio": ">=0.3.0",
   "title": "Asset Pack",
   "description": "Generate one item at a time. Review Library images and export PNGs, contact sheets and app icons.",

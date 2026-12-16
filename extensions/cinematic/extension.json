@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.cinematic",
   "kind": "code",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "studio": ">=0.3.0",
   "title": "Cinematic Storyboard",
   "description": "Build storyboard grids with shot, lens, tone, and continuity controls.",

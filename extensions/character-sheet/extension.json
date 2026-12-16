@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.character-sheet",
   "kind": "code",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "studio": ">=0.3.0",
   "title": "Character Sheet",
   "description": "Generate character reference sheets with layout, shot, and style controls.",

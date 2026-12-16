@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.camera",
   "kind": "code",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "studio": ">=0.3.0",
   "title": "Camera View",
   "description": "Compose a subject from a described camera angle with orbit, elevation and zoom.",

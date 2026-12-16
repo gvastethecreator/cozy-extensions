@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.remaster",
   "kind": "code",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "studio": ">=0.3.0",
   "title": "Remaster",
   "description": "Restore or reinterpret a reference image with controlled fidelity.",

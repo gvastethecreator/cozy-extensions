@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.comfyui",
   "kind": "code",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "studio": ">=0.3.0",
   "title": "ComfyUI Starters",
   "description": "Starter workflows with pinned model files, licenses and low-VRAM variants. Start and stop local ComfyUI from Studio.",

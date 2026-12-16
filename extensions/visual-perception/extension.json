@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.visual-perception",
   "kind": "code",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "studio": ">=0.3.0",
   "title": "Visual Perception",
   "description": "Extract pixel-aligned normals, depth, masks and G-buffer maps.",
