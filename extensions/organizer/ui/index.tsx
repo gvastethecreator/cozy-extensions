@@ -7,6 +7,7 @@ import type { OrganizerPlan, OrganizerPlanGroup } from '../shared/plan';
 import { MAX_NEW_TAG_LIMIT, MAX_VOCABULARY, type OrganizerSettings } from '../shared/settings';
 import { normalizeTag } from '../shared/tags';
 import { organizerEn, organizerEs } from './messages';
+import { Dot, EmptyState, Icon, IconAction, Info, Notice, Progress as Bar, Segments, ViewHeader, viewCss, type Tone } from '../../shared/view';
 import css from './organizer.css' with { type: 'text' };
 
 interface ImageRow {
@@ -39,6 +40,17 @@ const KNOWN_ERRORS = new Set([
   'busy',
 ]);
 const POLL_MS = 1000;
+const TONES: Record<OrganizerPlan['status'], Tone> = {
+  analyzing: 'busy',
+  applying: 'busy',
+  pending_review: 'ready',
+  confirmed: 'ready',
+  applied: 'good',
+  undone: 'off',
+  cancelled: 'off',
+  partially_undone: 'bad',
+  failed: 'bad',
+};
 
 export default defineUi((host) => {
   host.registerMessages('en', organizerEn);
@@ -47,7 +59,7 @@ export default defineUi((host) => {
   const t = host.t;
 
   /** "1 image", "3 images": the count with the plural form of Studio's language. */
-  function counted(kind: 'images' | 'collections' | 'tags', count: number) {
+  function counted(kind: 'images' | 'collections' | 'tags' | 'review', count: number) {
     const form = new Intl.PluralRules(host.language()).select(count) === 'one' ? 'one' : 'other';
     return t(`count.${kind}.${form}`, { count });
   }
@@ -93,35 +105,6 @@ export default defineUi((host) => {
         ? t('error.apply_failed', { detail: error.message })
         : t(`error.${error.code}`);
     return error instanceof Error ? error.message : String(error);
-  }
-
-  /** Info icon whose explanation Studio shows as a tooltip (hover or keyboard focus). */
-  function Info({ text, label }: { text: string; label: string }) {
-    return (
-      <button type="button" className="org-info" data-tooltip={text} aria-label={label}>
-        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
-          <path d="M12 11v5M12 8h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-      </button>
-    );
-  }
-
-  /** Gear button that opens Settings → Extensions, where the local model is managed. */
-  function SettingsButton({ label }: { label: string }) {
-    return (
-      <button type="button" className="org-info" data-tooltip={label} aria-label={label} onClick={() => host.openSettings()}>
-        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-          <path
-            d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.2-1.3L14.4 3h-4l-.4 2.4a7.6 7.6 0 0 0-2.2 1.3l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.6l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.2 1.3l.4 2.4h4l.4-2.4a7.6 7.6 0 0 0 2.2-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3Z"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </button>
-    );
   }
 
   /** Keep selected ids removable even after their source disappears or the search changes. */
@@ -243,7 +226,7 @@ export default defineUi((host) => {
           <label className="org-row org-switch">
             <span className="org-row-label">{t('look')}</span>
             <Info text={t('look.info', { model: model?.label ?? '' })} label={t('look')} />
-            <SettingsButton label={t('tagger.manage')} />
+            <IconAction icon="settings" label={t('tagger.manage')} onClick={() => host.openSettings()} />
             <input
               type="checkbox"
               role="switch"
@@ -277,7 +260,7 @@ export default defineUi((host) => {
                 disabled={saving || (limit ?? 0) <= 0}
                 onClick={() => void save({ newTagLimit: (limit ?? 0) - 1 })}
               >
-                −
+                <Icon name="minus" size={14} />
               </button>
               <output aria-live="polite">{limit ?? 0}</output>
               <button
@@ -286,7 +269,7 @@ export default defineUi((host) => {
                 disabled={saving || (limit ?? 0) >= MAX_NEW_TAG_LIMIT}
                 onClick={() => void save({ newTagLimit: (limit ?? 0) + 1 })}
               >
-                +
+                <Icon name="plus" size={14} />
               </button>
             </div>
           </div>
@@ -316,6 +299,19 @@ export default defineUi((host) => {
     );
   }
 
+  type ViewError = { text: string; code: string | null };
+  const viewError = (error: unknown): ViewError => ({
+    text: errorText(error),
+    code: error instanceof OrganizerRequestError ? error.code : null,
+  });
+
+  const openSettings = () => (
+    <Button type="button" size="sm" variant="secondary" onClick={() => host.openSettings()}>
+      <Icon name="settings" size={14} />
+      {t('openSettings')}
+    </Button>
+  );
+
   /** "5 min ago" in Studio's language. */
   function ago(iso: string) {
     const seconds = (new Date(iso).getTime() - Date.now()) / 1000;
@@ -330,7 +326,7 @@ export default defineUi((host) => {
   }
 
   function StatusDot({ status }: { status: OrganizerPlan['status'] }) {
-    return <span className={`org-dot org-dot-${status}`} aria-hidden="true" />;
+    return <Dot tone={TONES[status]} />;
   }
 
   function Main({ active, handoff }: ExtensionViewProps) {
@@ -345,7 +341,8 @@ export default defineUi((host) => {
     const [scopeWorkspaces, setScopeWorkspaces] = useState<string[]>([]);
     const [guidance, setGuidance] = useState('');
     const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<ViewError | null>(null);
+    const [loaded, setLoaded] = useState(false);
     const [allPlans, setAllPlans] = useState(false);
     const [expanded, setExpanded] = useState<Set<string>>(new Set());
     const [look, setLook] = useState(true);
@@ -355,7 +352,7 @@ export default defineUi((host) => {
     const shownPlanId = useRef<string | null>(null);
     const mainRef = useRef<HTMLDivElement | null>(null);
     // The last error stays in the alert while it closes.
-    const lastError = useRef<string | null>(null);
+    const lastError = useRef<ViewError | null>(null);
 
     const showPlan = useCallback((next: OrganizerPlan | null) => {
       shownPlanId.current = next?.id ?? null;
@@ -374,8 +371,11 @@ export default defineUi((host) => {
         ]);
         setPlans(list.plans);
         setWorkspaces(spaces.workspaces);
-      } catch (reason) {
-        setError(`${t('error.load')} ${errorText(reason)}`);
+        setError((current) => (current?.code === 'load' ? null : current));
+      } catch {
+        setError({ text: t('error.load'), code: 'load' });
+      } finally {
+        setLoaded(true);
       }
     }, []);
 
@@ -412,7 +412,7 @@ export default defineUi((host) => {
             for (const row of rows) next.set(row.id, row);
             return next;
           }),
-        (reason: unknown) => setError(errorText(reason)),
+        (reason: unknown) => setError(viewError(reason)),
       );
     }, [plan?.id, plan?.updatedAt]);
 
@@ -442,7 +442,7 @@ export default defineUi((host) => {
         const next = await call<OrganizerPlan>(`plans/${encodeURIComponent(planId)}/cancel`, {});
         if (shownPlanId.current === planId) showPlan(next);
       } catch (reason) {
-        setError(errorText(reason));
+        setError(viewError(reason));
         setCancelling(false);
       } finally {
         void reload();
@@ -460,7 +460,7 @@ export default defineUi((host) => {
         showPlan(next);
         done?.(next);
       } catch (reason) {
-        setError(errorText(reason));
+        setError(viewError(reason));
         // The plan may have changed (drifted images left it, a batch failed): show its new state.
         if (plan) await call<OrganizerPlan>(`plans/${encodeURIComponent(plan.id)}`).then(showPlan, () => {});
       } finally {
@@ -479,12 +479,21 @@ export default defineUi((host) => {
           ...(guidance.trim() ? { guidance: guidance.trim() } : {}),
           ...(look && lookReady ? { look: true } : {}),
         }),
-        () => {
-          // On a phone the plan sits below the scope and the plans list: bring it into view.
-          if (window.matchMedia('(max-width: 760px)').matches)
-            mainRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-        },
+        revealPlan,
       );
+
+    /** In a narrow view the plan sits below the scope and the plans list: bring it into view. */
+    function revealPlan() {
+      const main = mainRef.current;
+      const side = main?.previousElementSibling;
+      if (!main || !(side instanceof HTMLElement) || main.offsetLeft > side.offsetLeft) return;
+      const still =
+        document.documentElement.dataset.motion === 'reduced' ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      requestAnimationFrame(() =>
+        main.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' }),
+      );
+    }
 
     /** The reviewed groups as the server takes them: left-out images removed. */
     const editedGroups = () =>
@@ -553,7 +562,10 @@ export default defineUi((host) => {
         <button
           type="button"
           aria-current={plan?.id === item.id ? 'true' : undefined}
-          onClick={() => showPlan(item)}
+          onClick={() => {
+            showPlan(item);
+            revealPlan();
+          }}
         >
           <StatusDot status={item.status} />
           <span>
@@ -570,38 +582,55 @@ export default defineUi((host) => {
     );
     if (error) lastError.current = error;
 
+    const analyzing = plans.find((item) => TONES[item.status] === 'busy');
+    const review = plans.filter((item) => EDITABLE.has(item.status)).length;
+    const [tone, state]: [Tone, string] = busy || analyzing
+      ? ['busy', t(`status.${analyzing?.status ?? 'analyzing'}`)]
+      : error?.code === 'load'
+        ? ['bad', t('state.offline')]
+        : !loaded
+          ? ['busy', t('state.loading')]
+          : review ? ['ready', counted('review', review)] : ['off', t('state.idle')];
+    const fix = !error ? null
+      : error.code === 'load' ? (
+        <Button type="button" size="sm" variant="secondary" onClick={() => void reload()}>
+          <icons.refresh size={14} />
+          {t('retryLoad')}
+        </Button>
+      ) : error.code === 'model_missing' ? openSettings()
+      : error.code === 'busy' && analyzing ? (
+        <Button type="button" size="sm" variant="secondary" onClick={() => { setError(null); showPlan(analyzing); }}>
+          {t('showPlan')}
+        </Button>
+      ) : null;
+
     return (
-      <section className="org-ext" data-testid="organizer-ext-view">
-        <style>{css}</style>
+      <section className="cv org-ext" data-testid="organizer-ext-view">
+        <style>{viewCss + css}</style>
+        <ViewHeader icon={<icons.tags size={18} />} title={t('title')} info={t('help')} tone={tone} state={state} />
         <div className="org-layout">
           <aside className="org-side">
             <div className="org-card">
               <header className="org-card-head">
-                <h2>{t('setup.title')}</h2>
-                <Info text={t('help')} label={t('title')} />
+                <h3>{t('setup.title')}</h3>
               </header>
               <div className="org-card-body">
-                <fieldset className="org-field">
-                  <legend>{t('scope')}</legend>
-                  <div className="org-segments" role="radiogroup" aria-label={t('scope')}>
-                    {scopes.map((value) => (
-                      <button
-                        key={value}
-                        type="button"
-                        role="radio"
-                        aria-checked={mode === value}
-                        onClick={() => setMode(value)}
-                      >
-                        {value === 'selection'
-                          ? t('scope.selection', { count: selection.length })
-                          : t(`scope.${value}`)}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
+                <div className="org-field">
+                  <span className="org-label">{t('scope')}</span>
+                  <Segments
+                    label={t('scope')}
+                    value={mode}
+                    options={scopes.map((value) => ({
+                      value,
+                      label: t(`scope.${value}`, { count: selection.length }),
+                    }))}
+                    onChange={setMode}
+                  />
+                </div>
                 <Reveal open={mode !== 'selection' && workspaces.length > 1}>
                   <fieldset className="org-field">
                     <legend>{t('workspaces')}</legend>
+                    <div className="org-spaces">
                     <label className="org-check">
                       <input
                         type="checkbox"
@@ -623,9 +652,10 @@ export default defineUi((host) => {
                             )
                           }
                         />
-                        {space.name}
+                        <span>{space.name}</span>
                       </label>
                     ))}
+                    </div>
                   </fieldset>
                 </Reveal>
                 <label className="org-field">
@@ -644,6 +674,7 @@ export default defineUi((host) => {
                 <Button
                   type="button"
                   className="org-suggest"
+                  variant={editable && groups.length ? 'secondary' : 'default'}
                   disabled={busy || savingSettings || plan?.status === 'analyzing'}
                   data-tooltip={look && lookReady ? t('suggest.hintLook') : t('suggest.hint')}
                   onClick={() => void suggest()}
@@ -656,7 +687,7 @@ export default defineUi((host) => {
             {plans.length ? (
               <div className="org-card">
                 <header className="org-card-head">
-                  <h2>{t('plans')}</h2>
+                  <h3>{t('plans')}</h3>
                   <span className="org-count">{plans.length}</span>
                 </header>
                 <ul className="org-plans">{plans.slice(0, SHOWN_PLANS).map(planRow)}</ul>
@@ -683,29 +714,24 @@ export default defineUi((host) => {
 
           <div className="org-card org-main" ref={mainRef}>
             <Reveal open={Boolean(error)}>
-              <p className="org-alert" role="alert">
-                <icons.alert size={16} />
-                <span>{lastError.current}</span>
-              </p>
+              <div className="org-error-slot">
+                <Notice action={fix}>{lastError.current?.text}</Notice>
+              </div>
             </Reveal>
             {busy && !plan ? (
               <div className="org-placeholder">
-                <Loader />
+                <Loader label={t('state.planning')} />
+                <p>{t('state.planning')}</p>
               </div>
             ) : null}
             {!plan && !busy ? (
-              <div className="org-placeholder">
-                <span className="org-placeholder-icon">
-                  <icons.tags size={22} />
-                </span>
-                <p>{t('empty')}</p>
-              </div>
+              <EmptyState icon={<icons.tags size={22} />} title={t('empty.title')} text={t('empty')} />
             ) : null}
             {plan ? (
               <div className="org-plan" key={plan.id}>
                 <header className="org-card-head org-plan-head">
                   <StatusDot status={plan.status} />
-                  <h2 aria-live="polite">{t(`status.${plan.status}`)}</h2>
+                  <h3 aria-live="polite">{t(`status.${plan.status}`)}</h3>
                   {plan.modelLabel ? <span>{plan.modelLabel}</span> : null}
                   <span>{counted('images', plan.totalImages)}</span>
                   {plan.unchangedIds.length ? (
@@ -720,8 +746,18 @@ export default defineUi((host) => {
                 <Reveal open={plan.status === 'analyzing'}>
                   <Progress plan={plan} cancelling={cancelling} onCancel={() => void cancel(plan.id)} />
                 </Reveal>
-                {groups.length === 0 && plan.status !== 'analyzing' ? (
-                  <p className="org-placeholder">{plan.status === 'cancelled' ? t('footer.cancelled') : t('noGroups')}</p>
+                {groups.length === 0 && plan.status === 'failed' ? (
+                  <div className="org-error-slot">
+                    <Notice action={plan.error === 'model_missing' ? openSettings() : undefined}>
+                      {footerText(plan, totals)}
+                    </Notice>
+                  </div>
+                ) : groups.length === 0 && plan.status !== 'analyzing' ? (
+                  plan.status === 'cancelled' ? (
+                    <EmptyState icon={<Icon name="close" size={22} />} title={t('status.cancelled')} text={t('nothingChanged')} />
+                  ) : (
+                    <EmptyState icon={<icons.check size={22} />} title={t('noGroups')} text={t('noGroups.info')} />
+                  )
                 ) : null}
                 {groups.length ? (
                   <ol className="org-groups">
@@ -749,9 +785,12 @@ export default defineUi((host) => {
                     ))}
                   </ol>
                 ) : null}
-                {plan.status === 'analyzing' || (plan.status === 'cancelled' && groups.length === 0) ? null : (
-                  <footer className="org-footer">
-                    <span>{footerText(plan, totals)}</span>
+                {plan.status === 'analyzing' || (groups.length === 0 && plan.operationIds.length === 0) ? null : (
+                  <footer className="org-footer" data-failed={plan.status === 'failed'}>
+                    <span>
+                      {plan.status === 'failed' ? <icons.alert size={16} /> : null}
+                      {footerText(plan, totals)}
+                    </span>
                     <div className="org-actions">
                       {busy ? <Loader /> : null}
                       {plan.operationIds.length > 0 &&
@@ -824,17 +863,13 @@ export default defineUi((host) => {
             {t('cancel')}
           </Button>
         </div>
-        <div
-          className="org-bar"
-          data-starting={starting}
-          role="progressbar"
-          aria-label={t('progress.looking')}
-          aria-valuemin={0}
-          aria-valuemax={progress.total || 1}
-          aria-valuenow={starting ? undefined : progress.done}
-        >
-          <span style={{ width: starting ? undefined : `${(100 * progress.done) / (progress.total || 1)}%` }} />
-        </div>
+        {starting ? (
+          <div className="cv-progress org-starting" role="progressbar" aria-label={t('progress.starting')}>
+            <span />
+          </div>
+        ) : (
+          <Bar label={t('progress.looking')} done={progress.done} total={progress.total} />
+        )}
       </div>
     );
   }
@@ -954,7 +989,7 @@ export default defineUi((host) => {
                   aria-label={t('group.removeTag', { tag })}
                   onClick={() => onChange({ tags: group.tags.filter((item) => item !== tag) })}
                 >
-                  ×
+                  <Icon name="close" size={12} />
                 </button>
               ) : null}
             </span>
