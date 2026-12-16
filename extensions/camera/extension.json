@@ -6,6 +6,12 @@
   "studio": ">=0.3.0",
   "title": "Camera View",
   "description": "Compose a subject from a described camera angle with orbit, elevation and zoom.",
+  "labels": {
+    "es": {
+      "title": "Vista de cámara",
+      "description": "Compón un sujeto desde un ángulo de cámara descrito, con órbita, elevación y zoom."
+    }
+  },
   "code": {
     "studioApi": "^1.8.0",
     "server": "server/index.js",

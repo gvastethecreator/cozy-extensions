@@ -6,6 +6,12 @@
   "studio": ">=0.3.0",
   "title": "Cinematic Storyboard",
   "description": "Build storyboard grids with shot, lens, tone, and continuity controls.",
+  "labels": {
+    "es": {
+      "title": "Guion gráfico cinematográfico",
+      "description": "Crea guiones gráficos en cuadrícula con controles de plano, lente, tono y continuidad."
+    }
+  },
   "code": {
     "studioApi": "^1.8.0",
     "server": "server/index.js",

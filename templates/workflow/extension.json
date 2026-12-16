@@ -6,6 +6,12 @@
   "studio": ">=0.3.0",
   "title": "Workflow Template",
   "description": "A starting point for a Create workflow extension.",
+  "labels": {
+    "es": {
+      "title": "Plantilla de flujo",
+      "description": "Un punto de partida para una extensión con un flujo de Crear."
+    }
+  },
   "code": {
     "studioApi": "^1.3.2",
     "server": "server/index.js",

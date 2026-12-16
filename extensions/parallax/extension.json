@@ -6,6 +6,12 @@
   "studio": ">=0.3.0",
   "title": "Parallax Backgrounds",
   "description": "Plan a layered scene. Export full-size Library layers, a composite and a scrolling GIF.",
+  "labels": {
+    "es": {
+      "title": "Fondos por capas",
+      "description": "Planifica una escena por capas. Exporta las capas a tamaño completo, una composición y un GIF con desplazamiento."
+    }
+  },
   "code": {
     "studioApi": "^1.11.0",
     "server": "server/index.js",

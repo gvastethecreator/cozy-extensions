@@ -6,6 +6,12 @@
   "studio": ">=0.3.0",
   "title": "Cozy Organizer",
   "description": "Plans tags and collections for Library images. You review each plan before it changes anything, and every applied plan can be undone.",
+  "labels": {
+    "es": {
+      "title": "Cozy Organizer",
+      "description": "Propone etiquetas y colecciones para las imágenes de la Biblioteca. Revisas cada plan antes de que cambie algo y puedes deshacer los planes aplicados."
+    }
+  },
   "code": {
     "studioApi": "^1.5.0",
     "server": "server/index.js",

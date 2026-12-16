@@ -6,6 +6,12 @@
   "studio": ">=0.3.0",
   "title": "Asset Pack",
   "description": "Generate one item at a time. Review Library images and export PNGs, contact sheets and app icons.",
+  "labels": {
+    "es": {
+      "title": "Recursos e iconos",
+      "description": "Genera los elementos uno a uno. Revisa las imágenes de la Biblioteca y exporta PNG, hojas de contacto e iconos de aplicación."
+    }
+  },
   "code": {
     "studioApi": "^1.11.0",
     "server": "server/index.js",

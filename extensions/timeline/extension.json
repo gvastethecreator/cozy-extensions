@@ -6,6 +6,12 @@
   "studio": ">=0.3.0",
   "title": "Timeline Frame",
   "description": "Create the frame before or after a shot.",
+  "labels": {
+    "es": {
+      "title": "Fotograma de línea de tiempo",
+      "description": "Crea el fotograma anterior o posterior a un plano."
+    }
+  },
   "code": {
     "studioApi": "^1.9.0",
     "server": "server/index.js",

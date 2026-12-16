@@ -6,6 +6,12 @@
   "studio": ">=0.3.0",
   "title": "Sprite Atlas",
   "description": "Plan and generate row strips, review individual cells and export a PNG atlas and JSON manifest.",
+  "labels": {
+    "es": {
+      "title": "Atlas de sprites",
+      "description": "Prepara y genera las filas, revisa las celdas y exporta el atlas PNG y el manifiesto JSON."
+    }
+  },
   "code": {
     "studioApi": "^1.15.0",
     "server": "server/index.js",

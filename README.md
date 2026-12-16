@@ -167,7 +167,7 @@ bun run pack           # build, then write packs/<id>-<version>.zip and packs/in
 
 ## Writing an extension
 
-- **Manifest.** `extension.json` has `kind: "code"`, an id `publisher.name`, the Studio and API version ranges, the permissions, the tools with their JSON Schemas, and the rail item. Studio validates it with the same parser `bun run check` uses.
+- **Manifest.** `extension.json` has `kind: "code"`, an id `publisher.name`, the Studio and API version ranges, the permissions, the tools with their JSON Schemas, and the rail item. `title` and `description` are English; `labels.es` holds the same two texts in Spanish, and Studio shows them when its interface is in Spanish. Studio validates it with the same parser `bun run check` uses.
 - **Server.** The default export of `server/index.ts` is `defineServer((ctx) => ({ routes, tools, start, stop }))`. `routes.fetch` answers `/api/ext/<id>/*`. `ctx` is the only door to Studio: storage, settings, the Library, events and logs, each behind a permission.
 - **UI.** The default export of `ui/index.tsx` is `defineUi((host) => ({ views: { main }, workflows }))`. React comes from Studio's page: the build keeps `react`, `react/jsx-runtime` and `react-dom` external, so never bundle another copy. Use `host.ui` primitives and Studio's CSS tokens with styles scoped to your view's root; do not rely on Studio's utility classes.
 - **Tools.** Each tool in the manifest needs a handler with the same name, wrapped in `defineTool`. Studio checks the agent's access level before it calls the handler; the handler still validates its arguments.

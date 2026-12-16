@@ -82,6 +82,7 @@ async function packExtension(name: string, sign: boolean): Promise<ExtensionRele
     id: built.id,
     version: built.version,
     title: manifest.title,
+    ...(manifest.labels && { labels: manifest.labels }),
     tag: `${built.id}-v${built.version}`,
     archive: archiveName,
     sha256: sha256(archive),
@@ -99,7 +100,8 @@ async function packExtension(name: string, sign: boolean): Promise<ExtensionRele
     };
   }
   if (sign) {
-    if (!signer) throw new Error('Signing is not set up yet; releases are checked by sha256 until a signer is set up.');
+    if (!signer)
+      throw new Error('Signing is not set up yet; releases are checked by sha256 until a signer is set up.');
     entry.signature = await signer(entry);
   }
   return entry;
@@ -122,5 +124,6 @@ if (import.meta.main) {
   const parsed = shared.parseExtensionReleaseIndex(index);
   if (!parsed.ok) throw new Error(`index.json: ${parsed.issues.join('; ')}`);
   await writeFile(path.join(PACKS_DIR, 'index.json'), `${JSON.stringify(index, null, 2)}\n`);
-  for (const entry of entries) console.log(`packed ${entry.archive} ${entry.bytes} bytes sha256 ${entry.sha256}`);
+  for (const entry of entries)
+    console.log(`packed ${entry.archive} ${entry.bytes} bytes sha256 ${entry.sha256}`);
 }

@@ -6,6 +6,12 @@
   "studio": ">=0.3.0",
   "title": "ComfyUI Starters",
   "description": "Starter workflows with pinned model files, licenses and low-VRAM variants. Start and stop local ComfyUI from Studio.",
+  "labels": {
+    "es": {
+      "title": "Flujos iniciales de ComfyUI",
+      "description": "Flujos iniciales con archivos de modelo fijados, licencias y variantes para poca VRAM. Inicia y detén tu ComfyUI local desde Studio."
+    }
+  },
   "code": {
     "studioApi": "^1.6.0",
     "server": "server/index.js",

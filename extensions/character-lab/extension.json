@@ -6,6 +6,12 @@
   "studio": ">=0.3.0",
   "title": "Character Lab",
   "description": "Create character poses, sprite sheets, scenes, variations and transformations.",
+  "labels": {
+    "es": {
+      "title": "Laboratorio de personajes",
+      "description": "Crea poses, hojas de sprites, escenas, variantes y transformaciones de personajes."
+    }
+  },
   "code": {
     "studioApi": "^1.16.0",
     "server": "server/index.js",
@@ -40,7 +46,7 @@
           "paramsVersion": 1,
           "variation": "details",
           "category": "characters",
-          "icon": "user",
+          "icon": "users",
           "tasks": {
             "default": "image_generate",
             "supported": [

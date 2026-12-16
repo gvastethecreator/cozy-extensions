@@ -6,6 +6,12 @@
   "studio": ">=0.3.0",
   "title": "Remaster",
   "description": "Restore or reinterpret a reference image with controlled fidelity.",
+  "labels": {
+    "es": {
+      "title": "Remasterizar",
+      "description": "Restaura o reinterpreta una imagen de referencia con fidelidad controlada."
+    }
+  },
   "code": {
     "studioApi": "^1.8.0",
     "server": "server/index.js",

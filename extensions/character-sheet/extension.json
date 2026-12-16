@@ -6,6 +6,12 @@
   "studio": ">=0.3.0",
   "title": "Character Sheet",
   "description": "Generate character reference sheets with layout, shot, and style controls.",
+  "labels": {
+    "es": {
+      "title": "Hoja de personaje",
+      "description": "Genera hojas de referencia de un personaje con controles de diseño, plano y estilo."
+    }
+  },
   "code": {
     "studioApi": "^1.7.0",
     "server": "server/index.js",

@@ -6,6 +6,12 @@
   "studio": ">=0.3.0",
   "title": "Hello",
   "description": "A small sample code extension: one route, one agent tool and one view.",
+  "labels": {
+    "es": {
+      "title": "Hola",
+      "description": "Una extensión de código de muestra: una ruta, una herramienta para agentes y una vista."
+    }
+  },
   "code": {
     "studioApi": "^1.0.0",
     "server": "server/index.js",

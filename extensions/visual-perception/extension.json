@@ -6,6 +6,12 @@
   "studio": ">=0.3.0",
   "title": "Visual Perception",
   "description": "Extract pixel-aligned normals, depth, masks and G-buffer maps.",
+  "labels": {
+    "es": {
+      "title": "Percepción visual",
+      "description": "Extrae mapas de normales, profundidad, máscaras y G-buffer alineados con la imagen."
+    }
+  },
   "code": {
     "studioApi": "^1.10.0",
     "server": "server/index.js",

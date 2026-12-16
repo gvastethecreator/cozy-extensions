@@ -6,6 +6,12 @@
   "studio": ">=0.3.0",
   "title": "Animation Sequence",
   "description": "Plan frames, generate and correct individual poses, and export a GIF.",
+  "labels": {
+    "es": {
+      "title": "Secuencia de animación",
+      "description": "Planifica los fotogramas, genera y corrige cada pose y exporta un GIF."
+    }
+  },
   "code": {
     "studioApi": "^1.14.0",
     "server": "server/index.js",

@@ -6,6 +6,12 @@
   "studio": ">=0.3.0",
   "title": "Cutout",
   "description": "Remove a background by color or with a local WebGPU model. Preview and export a transparent PNG with Studio or Aseprite JSON.",
+  "labels": {
+    "es": {
+      "title": "Recorte",
+      "description": "Quita un fondo por color o con un modelo WebGPU local. Revisa y exporta un PNG transparente con JSON de Studio o Aseprite."
+    }
+  },
   "code": {
     "studioApi": "^1.20.0",
     "server": "server/index.js",
