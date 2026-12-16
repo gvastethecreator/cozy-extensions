@@ -68,6 +68,7 @@ export function useHostModel(host: ExtensionUiHost, enabled: boolean) {
     bytes,
     loading,
     error,
+    refresh,
     download: () => model && act('runtime/download', { modelId: model.id }),
     cancel: () => act('runtime/cancel'),
     unload() {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { defineUi, type ExtensionViewProps } from '@cozy-extensions/sdk';
 import { uiComponents } from '@cozy-extensions/sdk/react';
 import { IMAGE_TYPES, type Job, type Options } from '../cutout';
@@ -7,6 +7,20 @@ import { useHostModel } from './model';
 import { openImage, processImage, sample } from './images';
 import { useQueue } from './queue';
 import { en, es } from './messages';
+import {
+  Dot,
+  EmptyState,
+  Icon,
+  IconAction,
+  Info,
+  Notice,
+  Progress,
+  Row,
+  Segments,
+  ViewHeader,
+  viewCss,
+  type Tone,
+} from '../../shared/view';
 import css from './cutout.css' with { type: 'text' };
 
 type Result = Awaited<ReturnType<typeof processImage>> & { from: HTMLCanvasElement };
@@ -17,10 +31,14 @@ const names = ['cutout.png', 'cutout.studio.json', 'cutout.aseprite.json'];
 export default defineUi((host) => {
   host.registerMessages('en', en);
   host.registerMessages('es', es);
-  const { Button } = uiComponents(host);
+  const { Button, icons } = uiComponents(host);
   const { t, api } = host;
 
-  function Downloads({ result, target }: { result: Result; target: Target | null }) {
+  const number = (value: number, digits = 1) =>
+    new Intl.NumberFormat(host.language(), { maximumFractionDigits: digits }).format(value);
+  const mib = (bytes: number) => number(bytes / 1048576);
+
+  function ResultCard({ result, target }: { result: Result; target: Target | null }) {
     const [links, setLinks] = useState<string[]>([]);
     const [save, setSave] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
     useEffect(() => setSave('idle'), [result]);
@@ -36,8 +54,10 @@ export default defineUi((host) => {
       setSave('saving');
       try {
         const saved = await host.library.saveResult({
-          file: result.files[0], workspaceId: target.workspaceId,
-          sourceImageId: target.sourceImageId, relation: t('title'),
+          file: result.files[0],
+          workspaceId: target.workspaceId,
+          sourceImageId: target.sourceImageId,
+          relation: t('title'),
           ...(target.name ? { title: cutoutTitle(target.name) } : {}),
         });
         setSave(saved ? 'saved' : 'idle');
@@ -50,74 +70,173 @@ export default defineUi((host) => {
       setLinks(urls);
       return () => urls.forEach((url) => URL.revokeObjectURL(url));
     }, [result]);
-    return <div className="cutout-downloads">
-      <h3>{t('download')}</h3>
-      <div className="cutout-save">
-        {save === 'saved'
-          ? <p role="status">{t('savedLibrary')} · <a href="#library">{t('openLibrary')}</a></p>
-          : <Button type="button" disabled={!ready || save === 'saving'} title={t('saveLibraryTip')}
-              onClick={() => void toLibrary()}>{t(save === 'saving' ? 'savingLibrary' : 'saveLibrary')}</Button>}
-        {save === 'failed' && <p role="status">{t('saveLibraryError')}</p>}
+    return (
+      <div className="cv-card cutout-result">
+        <h3>
+          {t('download')} <Info text={t('edges')} label={t('edgesLabel')} />
+        </h3>
+        {save === 'saved' ? (
+          <p className="cutout-saved" role="status">
+            <icons.check size={16} />
+            <span>{t('savedLibrary')}</span>
+            <a href="#library">{t('openLibrary')}</a>
+          </p>
+        ) : (
+          <Button
+            type="button"
+            disabled={!ready || save === 'saving'}
+            data-tooltip={t('saveLibraryTip')}
+            onClick={() => void toLibrary()}
+          >
+            <Icon name="photo" />
+            {t(save === 'saving' ? 'savingLibrary' : 'saveLibrary')}
+          </Button>
+        )}
+        {save === 'failed' && <Notice>{t('saveLibraryError')}</Notice>}
+        <ul className="cutout-files">
+          {links.map((url, i) => (
+            <li key={url}>
+              <a href={url} download={names[i]} data-tooltip={t('downloadFile', { name: names[i]! })}>
+                <Icon name={i ? 'braces' : 'photo'} />
+                <span>{t(['png', 'studio', 'aseprite'][i]!)}</span>
+                <Icon name="download" />
+              </a>
+            </li>
+          ))}
+        </ul>
       </div>
-      {links.map((url, i) =>
-        <a key={url} href={url} download={names[i]}>{t(['png', 'studio', 'aseprite'][i])}</a>)}
-      <p>{t('edges')}</p>
-    </div>;
+    );
   }
 
-  const mib = (bytes: number) => (bytes / 1048576).toFixed(1);
-  function Info({ text }: { text: string }) {
-    return <button type="button" className="cutout-info" data-tooltip={text} aria-label={text}>
-      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
-        <path d="M12 11v5M12 8h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      </svg>
-    </button>;
+  /** The image's name in the Library, or the end of its id while Studio answers. */
+  function ImageName({ id }: { id: string }) {
+    const [name, setName] = useState('');
+    useEffect(() => {
+      let live = true;
+      api.json<{ name: string | null }>('workspace?id=' + encodeURIComponent(id)).then(
+        (image) => {
+          if (live) setName(image.name ?? '');
+        },
+        () => {},
+      );
+      return () => {
+        live = false;
+      };
+    }, [id]);
+    return <strong title={id}>{name || '…' + id.slice(-12)}</strong>;
   }
 
-  // The model is Studio's download. Missing, downloading and ready are the only three states.
-  function ModelCard({ hosted, disabled }: { hosted: ReturnType<typeof useHostModel>; disabled: boolean }) {
-    const { model, status, bytes, loading } = hosted;
-    const job = status?.job?.modelId === model?.id ? status?.job : null;
-    const size = model ? mib(model.bytes) : '';
-    if (!model) return <p role="status">{hosted.error ? t(hosted.error) : t('loading')}</p>;
-    const body = (() => {
-      if (job?.state === 'running') {
-        const checking = job.phase === 'checking';
-        return <>
-          <div className="cutout-bar" role="progressbar" aria-label={t('downloading')} aria-valuemin={0}
-            aria-valuemax={job.totalBytes} aria-valuenow={job.bytesDone}>
-            <span style={{ width: `${Math.min(100, (job.bytesDone / job.totalBytes) * 100)}%` }} />
+  // The model is Studio's download: missing, downloading, checking, ready or failed, with its fix.
+  function ModelRows({ hosted, disabled }: { hosted: ReturnType<typeof useHostModel>; disabled: boolean }) {
+    const { model, status, bytes, loading, error } = hosted;
+    if (!model)
+      return error ? (
+        <Notice
+          action={
+            <Button type="button" size="sm" variant="secondary" onClick={() => void hosted.refresh()}>
+              <icons.refresh size={14} />
+              {t('retry')}
+            </Button>
+          }
+        >
+          {t(error)}
+        </Notice>
+      ) : (
+        <p className="cv-hint" role="status">
+          {t('loading')}
+        </p>
+      );
+    const job = status?.job?.modelId === model.id ? status.job : null;
+    const running = job?.state === 'running' ? job : null;
+    const size = mib(model.bytes);
+    const stopped = job && !running && job.state !== 'done' && !model.installed ? job : null;
+    const failure =
+      stopped && stopped.state !== 'cancelled'
+        ? t(stopped.error === 'disk_full' ? 'diskFull' : 'downloadError')
+        : error
+          ? t(error)
+          : '';
+    const [tone, state]: [Tone, string] = running
+      ? ['busy', running.phase === 'checking' ? t('checkingFile') : t('downloading')]
+      : model.installed
+        ? loading
+          ? ['busy', t('checking')]
+          : bytes
+            ? ['good', t('verified')]
+            : error
+              ? ['bad', t('unusable')]
+              : ['off', t('unloaded')]
+        : failure
+          ? ['bad', t('failed')]
+          : stopped
+            ? ['off', t('paused')]
+            : ['off', t('missing')];
+    const settings = (
+      <Button type="button" size="sm" variant="secondary" onClick={() => host.openSettings()}>
+        <Icon name="settings" size={14} />
+        {t('openSettings')}
+      </Button>
+    );
+    return (
+      <>
+        <div>
+          <Row label={t('modelName')} info={t('modelTip', { size })}>
+            {model.label}
+          </Row>
+          {!model.installed && <Row label={t('license')}>MIT</Row>}
+          <Row label={t('state')}>
+            <span className="cutout-state" role="status">
+              <Dot tone={tone} />
+              {state}
+            </span>
+            {bytes && (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={disabled}
+                data-tooltip={t('forgetTip')}
+                onClick={hosted.unload}
+              >
+                {t('forget')}
+              </Button>
+            )}
+          </Row>
+        </div>
+        {running && (
+          <div className="cutout-download">
+            <Progress label={t('downloading')} done={running.bytesDone} total={running.totalBytes} />
+            <div className="cv-row">
+              <span className="cv-hint">
+                {t('progress', { done: mib(running.bytesDone), total: mib(running.totalBytes) })}
+                {running.phase !== 'checking' &&
+                  running.bytesPerSecond > 0 &&
+                  ` · ${mib(running.bytesPerSecond)} MiB/s`}
+              </span>
+              <Button type="button" size="sm" variant="secondary" onClick={() => void hosted.cancel()}>
+                {t('cancel')}
+              </Button>
+            </div>
           </div>
-          <div className="cutout-row">
-            <span>{checking ? t('checkingFile') : `${mib(job.bytesDone)} / ${mib(job.totalBytes)} MiB`}
-              {!checking && job.bytesPerSecond > 0 && ` · ${mib(job.bytesPerSecond)} MiB/s`}</span>
-            <Button size="sm" variant="secondary" onClick={() => void hosted.cancel()}>{t('cancel')}</Button>
-          </div>
-        </>;
-      }
-      if (model.installed) return bytes ? <div className="cutout-row">
-        <strong>{t('verified')}</strong>
-        <Button size="sm" variant="secondary" disabled={disabled} onClick={hosted.unload}>{t('forget')}</Button>
-      </div> : <Button variant="secondary" disabled={disabled || loading} onClick={hosted.load}>
-        {loading ? t('checking') : t('load')}
-      </Button>;
-      const partial = job && job.state !== 'done' && job.bytesDone > 0;
-      return <Button variant="secondary" disabled={disabled} onClick={() => void hosted.download()}>
-        {partial ? t('resume') : t('getModel', { size })}
-      </Button>;
-    })();
-    const failure = job && job.state !== 'running' && job.state !== 'done'
-      ? t(job.state === 'cancelled' ? 'cancelled' : job.error === 'disk_full' ? 'diskFull' : 'downloadError') : '';
-    return <div className="cutout-model">
-      <div className="cutout-row">
-        <strong>{model.label}</strong>
-        <Info text={t('modelTip', { size })} />
-      </div>
-      {!model.installed && <p>{t('licenseLine')}</p>}
-      {body}
-      {(failure || hosted.error) && <p role="status">{failure || t(hosted.error)}</p>}
-    </div>;
+        )}
+        {failure && (
+          <Notice action={error === 'badModel' || stopped?.error === 'disk_full' ? settings : undefined}>
+            {failure}
+          </Notice>
+        )}
+        {!running && !model.installed && (
+          <Button type="button" disabled={disabled} onClick={() => void hosted.download()}>
+            <Icon name="download" />
+            {stopped && stopped.bytesDone > 0 ? t('resume') : t('getModel', { size })}
+          </Button>
+        )}
+        {model.installed && !bytes && !loading && error !== 'badModel' && (
+          <Button type="button" disabled={disabled} onClick={hosted.load}>
+            {t('load')}
+          </Button>
+        )}
+      </>
+    );
   }
 
   function Main({ active, handoff }: ExtensionViewProps) {
@@ -127,7 +246,8 @@ export default defineUi((host) => {
     const [mode, setMode] = useState<Options['mode']>('color');
     const [color, setColor] = useState('#ffffff');
     const [tolerance, setTolerance] = useState(18);
-    const [gpu, setGpu] = useState(false);
+    // Null while the browser answers.
+    const [gpu, setGpu] = useState<boolean | null>(null);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState('');
     const [selection, setSelection] = useState<string[]>([]);
@@ -136,14 +256,18 @@ export default defineUi((host) => {
     const last = useRef<number | null>(null);
     const imageInput = useRef<HTMLInputElement>(null);
     const preview = useRef<HTMLDivElement>(null);
-    const hosted = useHostModel(host, active && gpu && mode === 'model');
+    const hosted = useHostModel(host, active && !!gpu && mode === 'model');
     const model = hosted.bytes;
-    const queue = useQueue(host, active, gpu && !!model);
+    const queue = useQueue(host, active, !!gpu && !!model);
     const showing = original || !result ? source : result.canvas;
     const disabled = !!busy;
 
     useEffect(() => {
-      if (active) void findAdapter().then((value) => setGpu(!!value), () => setGpu(false));
+      if (active)
+        void findAdapter().then(
+          (value) => setGpu(!!value),
+          () => setGpu(false),
+        );
     }, [active]);
     useEffect(() => {
       if (showing) {
@@ -170,11 +294,19 @@ export default defineUi((host) => {
     function resolveTarget(from: HTMLCanvasElement, sourceImageId: string | null, fileName = '') {
       newest.current = from;
       setTarget(null);
-      void api.json<{ workspaceId: string; name: string | null }>('workspace' + (sourceImageId ? '?id=' + encodeURIComponent(sourceImageId) : ''))
-        .then(({ workspaceId, name }) => {
-          if (newest.current === from)
-            setTarget({ from, workspaceId, sourceImageId, name: name ?? fileName });
-        }, () => { if (newest.current === from) setTarget(null); });
+      void api
+        .json<{ workspaceId: string; name: string | null }>(
+          'workspace' + (sourceImageId ? '?id=' + encodeURIComponent(sourceImageId) : ''),
+        )
+        .then(
+          ({ workspaceId, name }) => {
+            if (newest.current === from)
+              setTarget({ from, workspaceId, sourceImageId, name: name ?? fileName });
+          },
+          () => {
+            if (newest.current === from) setTarget(null);
+          },
+        );
     }
 
     async function open(input: string | File, ids: string[] = [], position = 0) {
@@ -183,7 +315,11 @@ export default defineUi((host) => {
         const canvas = await openImage(api, input);
         edit();
         setSource(canvas);
-        resolveTarget(canvas, typeof input === 'string' ? input : null, typeof input === 'string' ? '' : input.name.replace(/\.[^.]*$/, ''));
+        resolveTarget(
+          canvas,
+          typeof input === 'string' ? input : null,
+          typeof input === 'string' ? '' : input.name.replace(/\.[^.]*$/, ''),
+        );
         setSelection(ids);
         setIndex(position);
         setColor(sample(canvas, 0, 0));
@@ -204,7 +340,7 @@ export default defineUi((host) => {
       try {
         let canvas = source;
         if (job) {
-          if (!await send?.('running', job.jobId)) throw new Error('queue');
+          if (!(await send?.('running', job.jobId))) throw new Error('queue');
           claimed = true;
           failure = 'imageError';
           canvas = await openImage(api, job.imageId);
@@ -233,98 +369,333 @@ export default defineUi((host) => {
       }
     }
 
-    return <section className="cutout" aria-label={t('title')}>
-      <style>{css}</style>
-      <header>
-        <h2>{t('title')}</h2>
-        <input ref={imageInput} type="file" hidden accept={IMAGE_TYPES.join(',')} onChange={(event) => {
-          const file = event.target.files?.[0];
-          if (file) void open(file);
-          event.target.value = '';
-        }} />
-        <Button type="button" variant="secondary" disabled={disabled} onClick={() => imageInput.current?.click()}>
-          {t('choose')}
+    const size = source ? `${number(source.width)} × ${number(source.height)} px` : '';
+    const [tone, state]: [Tone, string] = busy
+      ? ['busy', t(busy)]
+      : result
+        ? ['good', t('done', { size })]
+        : source
+          ? ['ready', t('opened', { size })]
+          : ['off', t('noImage')];
+    const pick = () => imageInput.current?.click();
+    const needsModel = mode === 'model' && !!gpu && !model;
+    const sampling = !!source && original && mode === 'color';
+    const useColor = (
+      <Button
+        type="button"
+        size="sm"
+        variant="secondary"
+        onClick={() => {
+          setMode('color');
+          edit();
+        }}
+      >
+        {t('useColor')}
+      </Button>
+    );
+    const fixes: Record<string, ReactNode> = {
+      modelError: useColor,
+      noPixels:
+        mode === 'color' && tolerance > 0 ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              setTolerance(Math.floor(tolerance / 2));
+              edit();
+            }}
+          >
+            {t('lessTolerance')}
+          </Button>
+        ) : null,
+      queueError: (
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          onClick={() => {
+            setError('');
+            void queue.current.current?.('sync');
+          }}
+        >
+          <icons.refresh size={14} />
+          {t('retry')}
         </Button>
-      </header>
-      <div className="cutout-layout">
-        <div className="cutout-stage">
-          {selection.length > 1 && <div className="cutout-row">
-            <Button size="sm" variant="secondary" disabled={disabled || index === 0} aria-label={t('previous')}
-              onClick={() => void open(selection[index - 1], selection, index - 1)}>←</Button>
-            <span>{t('library')} · {index + 1} / {selection.length}</span>
-            <Button size="sm" variant="secondary" disabled={disabled || index === selection.length - 1} aria-label={t('next')}
-              onClick={() => void open(selection[index + 1], selection, index + 1)}>→</Button>
-          </div>}
-          {source ? <>
-            <div className="cutout-row">
-              <span>{source.width} × {source.height} px</span>
-              {result && <div className="cutout-tabs">
-                {[true, false].map((item) => <button key={String(item)} aria-pressed={original === item}
-                  onClick={() => setOriginal(item)}>{t(item ? 'original' : 'result')}</button>)}
-              </div>}
-            </div>
-            <div className="cutout-preview" ref={preview} data-sample={!disabled && original && mode === 'color'}
-              onClick={(event) => {
-                if (disabled || !original || mode !== 'color' || event.target !== source) return;
-                const rect = source.getBoundingClientRect();
-                setColor(sample(source, Math.floor((event.clientX - rect.left) * source.width / rect.width),
-                  Math.floor((event.clientY - rect.top) * source.height / rect.height)));
-                edit();
-              }} />
-          </> : <div className="cutout-empty">
-            <svg width="80" height="68" viewBox="0 0 80 68" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="9" y="12" width="62" height="45" rx="7" strokeDasharray="5 4"/>
-              <circle cx="29" cy="27" r="5"/><path d="M16 50 31 37 39 43 54 27 66 40"/>
-            </svg>
-            <h3>{t('empty')}</h3>
-            <p>{t('formats')}</p>
-          </div>}
-        </div>
-        <aside>
-          <div className="cutout-controls">
-            <h3>{t('background')}</h3>
-            <div className="cutout-tabs">
-              {(['color', 'model'] as const).map((key) => <button key={key} disabled={disabled}
-                aria-pressed={key === mode} onClick={() => { if (mode !== key) { setMode(key); edit(); } }}>
-                {t(key)}
-              </button>)}
-            </div>
-            {mode === 'color' ? <>
-              <label className="cutout-row">{t('swatch')} <span>{color.toUpperCase()}</span>
-                <input type="color" value={color} disabled={disabled} onChange={(event) => {
-                  setColor(event.target.value); edit();
-                }} />
-              </label>
-              <p>{t('sample')}</p>
-              <label><span className="cutout-row">{t('tolerance')} <output>{tolerance}</output></span>
-                <input type="range" min={0} max={255} value={tolerance} disabled={disabled}
-                  onChange={(event) => { setTolerance(Number(event.target.value)); edit(); }}/>
-              </label>
-            </> : gpu ? <ModelCard hosted={hosted} disabled={disabled} /> : <p>{t('gpu')}</p>}
-            <Button disabled={disabled || !source || (mode === 'model' && (!gpu || !model))}
-              onClick={() => void run()}>{t(busy || 'action')}</Button>
-            <div role="status">{error && t(error)}</div>
-          </div>
-          {result && <Downloads result={result} target={target} />}
-          {queue.offline && <p role="status">{t('offline')}</p>}
-          {queue.jobs.length > 0 && <div className="cutout-requests">
-            <h3>{t('queue')} · {queue.jobs.length}</h3>
-            {result && <p>{t('saveFirst')}</p>}
-            {queue.jobs.map((job) => <div key={job.jobId}>
-              <strong>{t(job.options.mode)} · {job.imageId}</strong>
-              {job.options.mode === 'color' && <p>{job.options.color} · {t('tolerance')} {job.options.tolerance}</p>}
-              <div className="cutout-row">
-                <Button size="sm" variant="secondary"
-                  disabled={disabled || (job.options.mode === 'model' && (!model || !gpu))}
-                  onClick={() => void run(job)}>{t('run')}</Button>
-                <Button size="sm" variant="ghost" disabled={disabled}
-                  onClick={() => void queue.current.current?.('dismissed', job.jobId)}>{t('dismiss')}</Button>
+      ),
+    };
+
+    return (
+      <section className="cv cutout" aria-label={t('title')}>
+        <style>{viewCss + css}</style>
+        <input
+          ref={imageInput}
+          type="file"
+          hidden
+          accept={IMAGE_TYPES.join(',')}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) void open(file);
+            event.target.value = '';
+          }}
+        />
+        <ViewHeader icon={<icons.scissors size={18} />} title={t('title')} tone={tone} state={state}>
+          {source && (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={disabled}
+              data-tooltip={t('formats')}
+              onClick={pick}
+            >
+              <Icon name="photo" />
+              {t('choose')}
+            </Button>
+          )}
+        </ViewHeader>
+        <div className="cutout-layout">
+          <div className="cv-card cutout-stage">
+            {(selection.length > 1 || result) && (
+              <div className="cutout-bar">
+                {selection.length > 1 && (
+                  <div className="cutout-pager" role="group" aria-label={t('library')}>
+                    <IconAction
+                      icon="left"
+                      label={t('previous')}
+                      disabled={disabled || index === 0}
+                      onClick={() => void open(selection[index - 1]!, selection, index - 1)}
+                    />
+                    <span>{t('position', { n: index + 1, total: selection.length })}</span>
+                    <IconAction
+                      icon="right"
+                      label={t('next')}
+                      disabled={disabled || index === selection.length - 1}
+                      onClick={() => void open(selection[index + 1]!, selection, index + 1)}
+                    />
+                  </div>
+                )}
+                {result && (
+                  <Segments
+                    label={t('compare')}
+                    value={original ? 'original' : 'result'}
+                    options={(['original', 'result'] as const).map((value) => ({ value, label: t(value) }))}
+                    onChange={(value) => setOriginal(value === 'original')}
+                  />
+                )}
               </div>
-            </div>)}
-          </div>}
-        </aside>
-      </div>
-    </section>;
+            )}
+            {error === 'imageError' && (
+              <Notice
+                action={
+                  <Button type="button" size="sm" variant="secondary" onClick={pick}>
+                    {t('chooseOther')}
+                  </Button>
+                }
+              >
+                {t(error)}
+              </Notice>
+            )}
+            {source ? (
+              <>
+                <div
+                  className="cutout-preview"
+                  ref={preview}
+                  data-sample={!disabled && sampling}
+                  data-busy={busy === 'processing'}
+                  onClick={(event) => {
+                    if (disabled || !sampling || event.target !== source) return;
+                    const rect = source.getBoundingClientRect();
+                    setColor(
+                      sample(
+                        source,
+                        Math.floor(((event.clientX - rect.left) * source.width) / rect.width),
+                        Math.floor(((event.clientY - rect.top) * source.height) / rect.height),
+                      ),
+                    );
+                    edit();
+                  }}
+                />
+                {sampling && (
+                  <p className="cv-hint cutout-hint">
+                    <Icon name="picker" size={14} />
+                    {t('sampleHint')}
+                  </p>
+                )}
+              </>
+            ) : error === 'imageError' ? null : (
+              <EmptyState icon={<Icon name="photo" size={22} />} title={t('empty')} text={t('formats')}>
+                <Button type="button" disabled={disabled} onClick={pick}>
+                  {t('choose')}
+                </Button>
+              </EmptyState>
+            )}
+          </div>
+          <aside>
+            <div className="cv-card">
+              <h3>{t('background')}</h3>
+              <Segments
+                label={t('background')}
+                value={mode}
+                disabled={disabled}
+                options={(['color', 'model'] as const).map((value) => ({ value, label: t(value) }))}
+                onChange={(value) => {
+                  setMode(value);
+                  edit();
+                }}
+              />
+              {mode === 'color' ? (
+                <div>
+                  <Row label={t('swatch')} info={t('sample')}>
+                    <span>{color.toUpperCase()}</span>
+                    <input
+                      type="color"
+                      value={color}
+                      disabled={disabled}
+                      aria-label={t('swatch')}
+                      onChange={(event) => {
+                        setColor(event.target.value);
+                        edit();
+                      }}
+                    />
+                  </Row>
+                  <Row label={t('tolerance')} info={t('toleranceTip')}>
+                    <output>{tolerance}</output>
+                  </Row>
+                  <input
+                    type="range"
+                    min={0}
+                    max={255}
+                    value={tolerance}
+                    disabled={disabled}
+                    aria-label={t('tolerance')}
+                    style={{ '--cv-fill': `${(tolerance / 255) * 100}%` } as CSSProperties}
+                    onChange={(event) => {
+                      setTolerance(Number(event.target.value));
+                      edit();
+                    }}
+                  />
+                </div>
+              ) : gpu === null ? (
+                <p className="cv-hint" role="status">
+                  {t('loading')}
+                </p>
+              ) : gpu ? (
+                <ModelRows hosted={hosted} disabled={disabled} />
+              ) : (
+                <Notice tone="warning" action={useColor}>
+                  {t('gpu')} <Info text={t('gpuTip')} label={t('gpuLabel')} />
+                </Notice>
+              )}
+              {!(mode === 'model' && gpu === false) && (
+                <Button
+                  type="button"
+                  variant={result || needsModel || !source ? 'secondary' : 'default'}
+                  disabled={disabled || !source || (mode === 'model' && (!gpu || !model))}
+                  onClick={() => void run()}
+                >
+                  {busy === 'processing' ? (
+                    <span className="cutout-spin">
+                      <icons.refresh size={16} />
+                    </span>
+                  ) : (
+                    <icons.scissors size={16} />
+                  )}
+                  {t(busy === 'processing' ? busy : 'action')}
+                </Button>
+              )}
+              {error && error !== 'imageError' && <Notice action={fixes[error]}>{t(error)}</Notice>}
+            </div>
+            {result && <ResultCard result={result} target={target} />}
+            {queue.offline ? (
+              <Notice
+                tone="warning"
+                action={
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => void queue.current.current?.('sync')}
+                  >
+                    <icons.refresh size={14} />
+                    {t('retry')}
+                  </Button>
+                }
+              >
+                {t('offline')}
+              </Notice>
+            ) : (
+              queue.jobs.length > 0 && (
+                <div className="cv-card">
+                  <h3>
+                    {t('queue')} <span className="cv-hint">{queue.jobs.length}</span>
+                  </h3>
+                  {result && <p className="cv-hint">{t('saveFirst')}</p>}
+                  <ul className="cutout-jobs">
+                    {queue.jobs.map((job) => {
+                      const blocked = job.options.mode === 'model' && (!model || !gpu);
+                      return (
+                        <li key={job.jobId}>
+                          <ImageName id={job.imageId} />
+                          <span className="cv-hint">
+                            {job.options.mode === 'color' ? (
+                              <>
+                                <i
+                                  className="cutout-chip"
+                                  style={{ background: job.options.color }}
+                                  aria-hidden="true"
+                                />
+                                {job.options.color.toUpperCase()} · {t('tolerance')} {job.options.tolerance}
+                              </>
+                            ) : (
+                              t(blocked ? 'modelNeeded' : 'model')
+                            )}
+                          </span>
+                          <div className="cutout-job-actions">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              disabled={disabled}
+                              onClick={() => void queue.current.current?.('dismissed', job.jobId)}
+                            >
+                              {t('dismiss')}
+                            </Button>
+                            {blocked && gpu !== false ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                disabled={disabled || mode === 'model'}
+                                onClick={() => {
+                                  setMode('model');
+                                  edit();
+                                }}
+                              >
+                                {t('prepareModel')}
+                              </Button>
+                            ) : (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                disabled={disabled || blocked}
+                                onClick={() => void run(job)}
+                              >
+                                {t('run')}
+                              </Button>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )
+            )}
+          </aside>
+        </div>
+      </section>
+    );
   }
   return { views: { main: Main } };
 });

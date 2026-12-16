@@ -1,0 +1,252 @@
+/* The shared view parts. Studio's customUI tokens only; every class starts with cv-. */
+.cv {
+  --cv-gap: var(--space-3, 12px);
+  --cv-pad: var(--space-4, 16px);
+  --cv-ease: var(--motion-ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+  --cv-time: var(--motion-duration, 200ms);
+  --cv-fast: var(--motion-duration-fast, 150ms);
+  color: var(--wb-ink);
+  font-size: var(--type-sm, 13px);
+  line-height: 1.45;
+}
+.cv :is(h2, h3, p) { margin: 0; }
+.cv h2 { font-size: var(--type-ui, 15px); font-weight: 600; }
+.cv h3 { font-size: var(--type-sm, 13px); font-weight: 600; }
+.cv-hint { color: var(--wb-muted); font-size: var(--type-xs, 12px); }
+
+/* Header: the view's icon in a well, its name, one quiet line of state and the actions. */
+.cv-header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+}
+.cv-well {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--wb-radius);
+  background: var(--accent-tint, var(--wb-well));
+  color: var(--wb-accent-ink, var(--wb-ink));
+}
+.cv-header-text { display: grid; flex: 1 1 auto; gap: 1px; min-width: 0; }
+.cv-header h2 { display: flex; gap: 4px; align-items: center; min-height: 20px; line-height: 20px; }
+.cv-header p {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  color: var(--wb-muted);
+  font-size: var(--type-xs, 12px);
+  font-variant-numeric: tabular-nums;
+}
+.cv-header p > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-header-actions { display: flex; flex: none; gap: 8px; align-items: center; }
+@media (max-width: 600px) {
+  /* Beside the main action there is no room for one line: wrap instead of cutting the state. */
+  .cv-header p { align-items: flex-start; }
+  .cv-header p > span:last-child { overflow: visible; white-space: normal; text-wrap: balance; }
+  .cv-header .cv-dot { margin-top: 5px; }
+}
+
+.cv-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--wb-muted);
+}
+.cv-dot[data-tone='off'] { opacity: 0.75; }
+.cv-dot[data-tone='busy'] { background: var(--wb-warning); animation: cv-pulse 1.4s ease-in-out infinite; }
+.cv-dot[data-tone='ready'] { background: var(--wb-accent); }
+.cv-dot[data-tone='good'] { background: var(--wb-success); }
+.cv-dot[data-tone='bad'] { background: var(--wb-danger); }
+
+.cv-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cv-gap);
+  align-content: start;
+  min-width: 0;
+  padding: var(--cv-pad);
+  border: var(--wb-border-width, 1px) solid var(--wb-line);
+  border-radius: var(--wb-radius);
+  background: var(--wb-panel);
+  box-shadow: var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 4px 12px rgb(0 0 0 / 0.06));
+}
+
+/* Rows: a quiet label on the left, the value at the right edge. */
+.cv-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; min-height: 32px; }
+.cv-row-label { display: inline-flex; gap: 2px; align-items: center; min-width: 0; color: var(--wb-muted); }
+.cv-row-value {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.cv-info, .cv-action {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wb-muted);
+  transition: color var(--cv-fast) ease, background-color var(--cv-fast) ease;
+}
+.cv-info { width: 22px; height: 22px; border-radius: 50%; cursor: help; }
+.cv-action { width: 32px; height: 32px; border-radius: var(--wb-radius); cursor: pointer; }
+:is(.cv-info, .cv-action):not(:disabled):hover {
+  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
+  color: var(--wb-ink);
+}
+.cv-action[aria-pressed='true'] { background: var(--accent-tint, var(--wb-well)); color: var(--wb-ink); }
+.cv-action:disabled { opacity: 0.4; cursor: default; }
+.cv :is(button, input, a, textarea, summary):focus-visible { outline: 2px solid var(--wb-accent); outline-offset: 1px; }
+
+.cv-segments {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  padding: 3px;
+  border-radius: calc(var(--wb-radius) + 3px);
+  background: var(--wb-well);
+  box-shadow: var(--well-shadow, none);
+}
+.cv-segments button {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: var(--wb-radius);
+  background: transparent;
+  color: var(--wb-muted);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--cv-fast) ease, color var(--cv-fast) ease;
+}
+.cv-segments button:not(:disabled):hover { color: var(--wb-ink); }
+.cv-segments button[aria-checked='true'] { background: var(--accent-tint, var(--wb-panel)); color: var(--wb-ink); font-weight: 600; }
+.cv-segments button:disabled { cursor: default; opacity: 0.6; }
+
+/* A reason and its fix, side by side with the icon. */
+.cv-notice {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: var(--wb-radius);
+  background: color-mix(in srgb, var(--cv-tone) 10%, var(--wb-panel));
+  overflow-wrap: anywhere;
+  animation: cv-enter var(--cv-time) var(--cv-ease);
+}
+.cv-notice[data-tone='error'] { --cv-tone: var(--wb-danger); }
+.cv-notice[data-tone='warning'] { --cv-tone: var(--wb-warning); }
+.cv-notice[data-tone='note'] { --cv-tone: var(--wb-muted); }
+.cv-notice > svg { flex: none; margin-top: 1px; color: var(--cv-tone); }
+.cv-notice > div { display: grid; flex: 1; gap: 8px; justify-items: start; min-width: 0; }
+
+.cv-empty {
+  display: grid;
+  gap: 6px;
+  align-content: center;
+  justify-items: center;
+  min-height: 220px;
+  padding: var(--space-6, 24px);
+  text-align: center;
+  animation: cv-enter var(--cv-time) var(--cv-ease);
+}
+.cv-empty .cv-well { width: 44px; height: 44px; margin-bottom: 6px; }
+.cv-empty strong { font-size: var(--type-ui, 15px); font-weight: 600; }
+.cv-empty p { max-width: 44ch; color: var(--wb-muted); text-wrap: balance; }
+.cv-empty > button { margin-top: 10px; }
+
+.cv-progress {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--wb-ink) 12%, transparent);
+}
+.cv-progress span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--wb-accent, currentColor);
+  transition: width 400ms var(--cv-ease);
+}
+
+/* Sliders: a thin track and a round thumb, like Studio's. */
+.cv input[type='range'] { width: 100%; height: 20px; margin: 0; appearance: none; background: transparent; cursor: pointer; }
+.cv input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--wb-accent) var(--cv-fill, 0%), color-mix(in srgb, var(--wb-ink) 16%, transparent) var(--cv-fill, 0%));
+}
+.cv input[type='range']::-moz-range-track { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--wb-ink) 16%, transparent); }
+.cv input[type='range']::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--wb-accent); }
+.cv input[type='range']::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border: 0;
+  border-radius: 50%;
+  appearance: none;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--wb-line), 0 1px 3px rgb(0 0 0 / 0.3);
+}
+.cv input[type='range']::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px var(--wb-line), 0 1px 3px rgb(0 0 0 / 0.3); }
+.cv input[type='range']:disabled { cursor: default; opacity: 0.5; }
+
+/* Checkboxes: a quiet box, filled with the accent when chosen. */
+.cv input[type='checkbox']:not([role='switch']) {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid color-mix(in srgb, var(--wb-ink) 34%, transparent);
+  border-radius: 5px;
+  appearance: none;
+  background: var(--wb-well);
+  cursor: pointer;
+  transition: background-color var(--cv-fast) ease;
+}
+.cv input[type='checkbox']:not([role='switch']):checked { border-color: transparent; background: var(--wb-accent); }
+.cv input[type='checkbox']:not([role='switch']):checked::after {
+  width: 9px;
+  height: 5px;
+  border: solid #fff;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+  content: '';
+}
+.cv input[type='checkbox']:disabled { cursor: default; opacity: 0.6; }
+
+/* A Studio dropdown whose label is already beside it: the label stays for screen readers. */
+.cv-bare > div > span:first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes cv-pulse { 50% { opacity: 0.35; } }
+@keyframes cv-enter { from { opacity: 0; transform: translateY(4px); } }
+
+/* Reduced motion, from the system or from Studio's own setting. */
+@media (prefers-reduced-motion: reduce) {
+  .cv, .cv *, .cv *::after { animation: none !important; transition-duration: 0s !important; transition-delay: 0s !important; }
+}
+:root[data-motion='reduced'] :is(.cv, .cv *, .cv *::after) { animation: none !important; transition-duration: 0s !important; transition-delay: 0s !important; }
