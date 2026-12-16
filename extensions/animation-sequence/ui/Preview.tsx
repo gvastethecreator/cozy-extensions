@@ -1,22 +1,30 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { uiComponents } from '@cozy-extensions/sdk/react';
 import type { ExtensionUiHost } from '@cozy-extensions/sdk';
 import type { AnimationSequenceRunView as Run, AnimationSequenceFramePlan as Plan } from '../shared/contract';
 import { NumberInput } from './Controls';
 import { accepted } from './handoff';
 import type { Api } from './api';
+import { Dot, IconAction } from '../../shared/view';
+import { FRAME_TONES } from './names';
 import { MotionReview, type MotionProps } from './MotionPlan';
 
 type ImageProps = { url: string; label: string; fallback: string };
 function Picture({ url, label, fallback }: ImageProps) {
   const [failed, unavailable] = useState('');
-  if (failed === url) return <span role="status">{fallback}</span>;
+  if (failed === url)
+    return (
+      <span role="status" className="as-placeholder">
+        {fallback}
+      </span>
+    );
   return <img src={url} alt={label} onError={() => unavailable(url)} />;
 }
 
 export function Preview({
+  host,
   motion,
   lang,
-  t,
   api,
   run,
   plan,
@@ -24,7 +32,7 @@ export function Preview({
   choose,
   busy,
 }: {
-  t: ExtensionUiHost['t'];
+  host: ExtensionUiHost;
   lang: MotionProps['lang'];
   motion?: MotionProps['motion'];
   api: Api;
@@ -34,6 +42,8 @@ export function Preview({
   choose: (i: number) => void;
   busy: boolean;
 }) {
+  const { t } = host;
+  const { Button } = uiComponents(host);
   const [playing, play] = useState(false);
   const [position, seek] = useState(selected);
   const [fps, rate] = useState(run?.contract.fps ?? 12);
@@ -66,36 +76,28 @@ export function Preview({
     return () => window.clearTimeout(timer);
   }, [index, playing, fps, loop, count]);
   return (
-    <section ref={container} className="as-preview" aria-label={t('preview')}>
+    <div className="as-stack">
       {run && (
-        <>
+        <section ref={container} className="cv-card" aria-label={t('preview')}>
           <div className="as-screen">
             {src ? (
               <Picture url={src} label={frame(index)} fallback={t('unavailable')} />
             ) : (
-              <p>
+              <p className="cv-hint">
                 {frame(index)} · {t('gap')}
               </p>
             )}
           </div>
-          <div className="as-bar">
-            <button
-              type="button"
+          <div className="as-transport">
+            <IconAction
+              icon={playing ? 'pause' : 'play'}
+              label={t(playing ? 'pause' : 'play')}
               disabled={!available}
               onClick={() => {
                 if (!loop && !playing && index === count - 1) seek(0);
                 play(!playing);
               }}
-            >
-              {t(playing ? 'pause' : 'play')}
-            </button>
-            <NumberInput label={t('previewFps')} min={1} max={60} value={fps} commit={rate} />
-            <label className="as-toggle">
-              <input type="checkbox" checked={loop} onChange={(e) => repeat(e.currentTarget.checked)} />
-              {t('loop')}
-            </label>
-          </div>
-          <div className="as-bar">
+            />
             <input
               type="range"
               min={1}
@@ -103,69 +105,84 @@ export function Preview({
               value={index + 1}
               aria-label={t('scrub')}
               aria-valuetext={frame(index)}
+              style={{ '--cv-fill': (100 * index) / Math.max(1, count - 1) + '%' } as CSSProperties}
               onChange={(e) => {
                 play(false);
                 seek(e.currentTarget.valueAsNumber - 1);
               }}
             />
-            <span>
-              {index + 1} / {count}
+            <span className="cv-hint">
+              {index + 1}/{count}
             </span>
-            <button type="button" onClick={() => choose(index)} disabled={busy || index === selected}>
-              {t('selectCurrent')}
-            </button>
+            <IconAction icon="repeat" label={t('loop')} pressed={loop} onClick={() => repeat(!loop)} />
+            <div data-tooltip={t('previewFps')}>
+              <NumberInput label="FPS" min={1} max={60} value={fps} commit={rate} />
+            </div>
           </div>
-          {count !== available && <p>{t('gaps', { n: count - available })}</p>}
-        </>
+          {index !== selected && !playing && (
+            <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => choose(index)}>
+              {t('selectCurrent', { n: index + 1 })}
+            </Button>
+          )}
+        </section>
       )}
-      <div className="as-heading">
-        <strong>{t('strip')}</strong>
-        <span>{t('total', { n: count })}</span>
-      </div>
-      <div className="as-tiles" role="group" aria-label={t('strip')}>
-        {plan.frames.map((item, i) => {
-          const image = source(i);
-          const status = state(i)?.status ?? 'planned';
-          return (
-            <button
-              type="button"
-              key={item.id}
-              aria-pressed={i === selected}
-              aria-label={frame(i) + ' · ' + t(status)}
-              disabled={busy}
-              onClick={() => {
-                play(false);
-                seek(i);
-                choose(i);
-              }}
-              onKeyDown={(e) => {
-                const delta = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
-                if (delta) {
-                  e.preventDefault();
-                  const next =
-                    delta < 0 ? e.currentTarget.previousElementSibling : e.currentTarget.nextElementSibling;
-                  if (next instanceof HTMLButtonElement) {
-                    next.focus();
-                    next.click();
+      <section className="cv-card">
+        <div className="as-heading">
+          <h3>{t('strip')}</h3>
+          <span className="cv-hint">
+            {run ? t('done', { n: available, total: count }) : t('total', { n: count })}
+          </span>
+        </div>
+        <div className="as-tiles" role="group" aria-label={t('strip')}>
+          {plan.frames.map((item, i) => {
+            const image = source(i);
+            const status = state(i)?.status ?? 'planned';
+            return (
+              <button
+                type="button"
+                key={item.id}
+                aria-pressed={i === selected}
+                aria-label={frame(i) + ' · ' + t(status)}
+                disabled={busy}
+                onClick={() => {
+                  play(false);
+                  seek(i);
+                  choose(i);
+                }}
+                onKeyDown={(e) => {
+                  const delta = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+                  if (delta) {
+                    e.preventDefault();
+                    const next =
+                      delta < 0 ? e.currentTarget.previousElementSibling : e.currentTarget.nextElementSibling;
+                    if (next instanceof HTMLButtonElement) {
+                      next.focus();
+                      next.click();
+                    }
                   }
-                }
-              }}
-            >
-              {image ? (
-                <Picture url={image} label="" fallback={t('unavailable')} />
-              ) : (
-                <span className={motion ? 'as-placeholder as-pose' : 'as-placeholder'}>
-                  {motion ? motion.poses[i][lang] : t(item.semanticPhase)}
+                }}
+              >
+                {image ? (
+                  <Picture url={image} label="" fallback={t('unavailable')} />
+                ) : (
+                  <span className="as-placeholder">
+                    {motion ? motion.poses[i][lang] : t(item.semanticPhase)}
+                  </span>
+                )}
+                <span className="as-tile-name">
+                  <strong>{item.ordinal}</strong> {t(item.strategy)}
                 </span>
-              )}
-              <strong>
-                {item.ordinal} · {t(item.strategy)}
-              </strong>
-              <span>{t(status)}</span>
-            </button>
-          );
-        })}
-      </div>
+                {run && (
+                  <span className="as-status">
+                    <Dot tone={FRAME_TONES[status]} />
+                    {t(status)}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </section>
       {motion && (
         <MotionReview
           key={JSON.stringify([
@@ -179,6 +196,6 @@ export function Preview({
           ready={!!run && run.frames.every((f) => f.status === 'generated' && !!f.catalogImageId)}
         />
       )}
-    </section>
+    </div>
   );
 }

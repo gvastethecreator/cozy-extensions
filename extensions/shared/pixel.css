@@ -19,13 +19,14 @@
 .px-art-library .px-art-canvas { padding: 0; overflow: visible; }
 .px-art-canvas > *, .px-art-controls > * { flex: none; }
 .px-art-controls h3 { display: flex; gap: 4px; align-items: center; min-height: 22px; margin-top: 4px; }
-.px-art-controls label { display: flex; flex-direction: column; gap: 6px; min-width: 0; color: var(--wb-muted); font-size: var(--type-xs, 12px); }
-.px-art-controls label.px-art-check { flex-direction: row; gap: 8px; align-items: center; min-height: 32px; color: var(--wb-ink); font-size: inherit; cursor: pointer; }
+.px-art-controls label { display: flex; flex-direction: column; gap: 6px; min-width: 0; color: var(--wb-muted); font-size: var(--type-xs, 12px); font-weight: 600; text-indent: 4px; }
+.px-art-controls label > input { font-weight: 400; text-indent: 0; }
+.px-art-controls label.px-art-check { flex-direction: row; gap: 8px; align-items: center; min-height: 32px; color: var(--wb-ink); font-size: inherit; font-weight: inherit; text-indent: 0; cursor: pointer; }
 .px-art-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
 .px-art-controls input:not([type=checkbox]) {
   width: 100%;
-  min-height: 36px;
-  padding: 6px 10px;
+  height: 32px;
+  padding: 4px 10px;
   border: 1px solid var(--wb-control-border, var(--wb-line));
   border-radius: var(--wb-radius);
   background: var(--wb-well);

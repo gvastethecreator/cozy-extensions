@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { getMotionPreset, motionPresets, motionViews } from '../../shared/motion';
 import type { ExtensionUiHost, ExtensionWorkflowViewProps } from '@cozy-extensions/sdk';
 import { uiComponents } from '@cozy-extensions/sdk/react';
+import { Info, Row, Segments } from '../../shared/view';
 import {
   ANIMATION_SEQUENCE_METHODS,
   ANIMATION_SEQUENCE_ASPECT_RATIOS,
@@ -24,8 +25,8 @@ export function NumberInput({
 }) {
   const [text, edit] = useState<string | null>(null);
   return (
-    <label className="as-number">
-      {label}
+    <label className="as-field">
+      <span>{label}</span>
       <input
         type="number"
         min={min}
@@ -48,6 +49,23 @@ export function NumberInput({
   );
 }
 
+function Check({
+  label,
+  checked,
+  onChange,
+}: {
+  label: ReactNode;
+  checked: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <label className="as-check">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.currentTarget.checked)} />
+      {label}
+    </label>
+  );
+}
+
 export function Settings({
   host,
   props,
@@ -61,7 +79,7 @@ export function Settings({
   busy: boolean;
   prepare: () => void;
 }) {
-  const { Button, ControlDropdown } = uiComponents(host);
+  const { Button, ControlDropdown, icons } = uiComponents(host);
   const { t } = host;
   const { params, prompt, setParams } = props;
   const patch = (key: string, value: unknown) => setParams({ ...params, [key]: value });
@@ -70,9 +88,10 @@ export function Settings({
   const picker = (
     key: 'aspectRatio' | 'imageSize' | 'method' | 'continuity' | 'background',
     options: readonly string[],
+    title = t(key),
   ) => (
     <ControlDropdown
-      title={t(key)}
+      title={title}
       value={contract[key]}
       options={options.map((value) => ({
         value,
@@ -83,51 +102,34 @@ export function Settings({
   );
   return (
     <>
-      <Button type="button" disabled={busy || !prompt.trim()} onClick={prepare}>
-        {t('prepare')}
-      </Button>
-      {!prompt.trim() && <p role="status">{t('needPrompt')}</p>}
       <fieldset className="as-settings" disabled={busy}>
-        <label>
-          {t('motionPreset')}
-          <select
+        <div className={motion && motion.views.length > 1 ? 'as-pair' : undefined}>
+          <ControlDropdown
+            title={t('motionPreset')}
+            tooltip={t('presetNote')}
             value={motion?.id ?? ''}
-            onChange={(e) => {
+            options={[
+              { value: '', label: t('freeMotion') },
+              ...motionPresets.map((item) => ({ value: item.id, label: item.name[lang] })),
+            ]}
+            onSelect={(id) => {
               const next = { ...params };
               delete next.motionView;
-              if (e.currentTarget.value) next.motionPreset = e.currentTarget.value;
+              if (id) next.motionPreset = id;
               else delete next.motionPreset;
               setParams(next);
             }}
-          >
-            <option value="">{t('freeMotion')}</option>
-            {motionPresets.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name[lang]}
-              </option>
-            ))}
-          </select>
-        </label>
-        {motion ? (
-          <>
-            {motion.views.length > 1 && (
-              <label>
-                {t('motionView')}
-                <select
-                  value={contract.motionView}
-                  onChange={(e) => patch('motionView', e.currentTarget.value)}
-                >
-                  {motion.views.map((view) => (
-                    <option value={view} key={view}>
-                      {motionViews[view][lang]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <p>{t('presetNote')}</p>
-          </>
-        ) : (
+          />
+          {motion && motion.views.length > 1 && (
+            <ControlDropdown
+              title={t('motionView')}
+              value={contract.motionView ?? motion.views[0]!}
+              options={motion.views.map((view) => ({ value: view, label: motionViews[view][lang] }))}
+              onSelect={(view) => patch('motionView', view)}
+            />
+          )}
+        </div>
+        {!motion && (
           <div className="as-pair">
             <NumberInput
               label={t('frames')}
@@ -145,9 +147,13 @@ export function Settings({
             />
           </div>
         )}
+        <div className="as-pair">
+          {picker('aspectRatio', ANIMATION_SEQUENCE_ASPECT_RATIOS)}
+          {picker('imageSize', ['1K', '2K', '4K'])}
+        </div>
         {(['identityAnchor', 'motionDriver'] as const).map((key) => (
-          <label key={key}>
-            {t(key)}
+          <label key={key} className="as-field">
+            <span>{t(key)}</span>
             <textarea
               rows={2}
               value={String(params[key] ?? '')}
@@ -156,45 +162,66 @@ export function Settings({
             />
           </label>
         ))}
-        {picker('aspectRatio', ANIMATION_SEQUENCE_ASPECT_RATIOS)}
-        {picker('imageSize', ['1K', '2K', '4K'])}
-        {!motion && picker('method', ANIMATION_SEQUENCE_METHODS)}
-        {!motion && picker('continuity', ANIMATION_SEQUENCE_CONTINUITY)}
-        <NumberInput
-          label={t('variants')}
-          min={1}
-          max={4}
-          value={contract.variantsPerFrame}
-          commit={(n) => patch('variantsPerFrame', n)}
-        />
-        {!motion &&
-          (['cyclic', 'pinEdges', 'styleLock'] as const).map((key) => (
-            <label className="as-toggle" key={key}>
-              <input
-                type="checkbox"
-                checked={contract[key]}
-                onChange={(e) => patch(key, e.currentTarget.checked)}
-              />
-              {t(key)}
-            </label>
-          ))}
-        {props.outputBackground === 'transparent' ? (
-          <p>{t('transparent')}</p>
-        ) : (
-          picker('background', ['preserve', 'solid'])
+        <Row label={t('variants')}>
+          <Segments
+            label={t('variants')}
+            value={String(contract.variantsPerFrame)}
+            disabled={busy}
+            options={['1', '2', '3', '4'].map((value) => ({ value, label: value }))}
+            onChange={(value) => patch('variantsPerFrame', Number(value))}
+          />
+        </Row>
+        {!motion && (
+          <Check label={t('cyclic')} checked={contract.cyclic} onChange={(on) => patch('cyclic', on)} />
         )}
-        {contract.background === 'solid' && (
-          <label className="as-toggle">
-            {t('color')}{' '}
-            <input
-              type="color"
-              value={contract.matteColor}
-              onChange={(e) => patch('matteColor', e.currentTarget.value)}
-            />
-          </label>
-        )}
-        <p>{t('backgroundHint')}</p>
+        <details className="as-details">
+          <summary>{t('more')}</summary>
+          {!motion && (
+            <>
+              <div className="as-pair">
+                {picker('method', ANIMATION_SEQUENCE_METHODS)}
+                {picker('continuity', ANIMATION_SEQUENCE_CONTINUITY)}
+              </div>
+              {(['pinEdges', 'styleLock'] as const).map((key) => (
+                <Check key={key} label={t(key)} checked={contract[key]} onChange={(on) => patch(key, on)} />
+              ))}
+            </>
+          )}
+          {props.outputBackground === 'transparent' ? (
+            <Row label={t('background')}>{t('transparent')}</Row>
+          ) : (
+            <div className="as-background">
+              {picker('background', ['preserve', 'solid'])}
+              {contract.background === 'solid' && (
+                <input
+                  type="color"
+                  aria-label={t('color')}
+                  data-tooltip={t('color')}
+                  value={contract.matteColor}
+                  onChange={(e) => patch('matteColor', e.currentTarget.value)}
+                />
+              )}
+              <Info text={t('backgroundHint')} label={t('background')} />
+            </div>
+          )}
+        </details>
       </fieldset>
+      <div className="as-foot">
+        <Button
+          type="button"
+          disabled={busy || !prompt.trim()}
+          data-tooltip={t('draftNote')}
+          onClick={prepare}
+        >
+          <icons.sparkles size={16} />
+          {t('prepare')}
+        </Button>
+        {!prompt.trim() && (
+          <p role="status" className="cv-hint">
+            {t('needPrompt')}
+          </p>
+        )}
+      </div>
     </>
   );
 }

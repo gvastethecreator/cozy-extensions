@@ -61,8 +61,8 @@ export function PixelEditor({
   const [fpsInput, rate] = useState(subject.fps?.toString() ?? '');
   const [repeat, setRepeat] = useState(subject.loop === undefined ? '' : subject.loop ? 'loop' : 'once');
   const [withPivot, include] = useState(false),
-    [x, setX] = useState(''),
-    [y, setY] = useState('');
+    [pivotX, setX] = useState<string | null>(null),
+    [pivotY, setY] = useState<string | null>(null);
   const [lock, setLock] = useState(false);
   const [check, setCheck] = useState<SourceCheck | null>(null);
   const [result, show] = useState<PixelPreview | null>(null);
@@ -103,6 +103,9 @@ export function PixelEditor({
     (!library || (!(width % columns) && !(height % rows)));
   const w = library && grid ? width / columns : width,
     h = library && grid ? height / rows : height;
+  // A sprite usually stands on the middle of its lower edge.
+  const x = pivotX ?? String(w / 2),
+    y = pivotY ?? String(h);
   const step = w / gcd(w, h);
   const suggested = Math.max(1, Math.floor(Math.min(w, 64, (64 * w) / h) / step)) * step;
   // Preselect only when the blocks are certain and the output cell is a whole division of the source cell.
@@ -150,8 +153,8 @@ export function PixelEditor({
   }
   function editGrid() {
     setTarget(null);
-    setX('');
-    setY('');
+    setX(null);
+    setY(null);
   }
   async function process(exporting: boolean) {
     if (busy || issue || (exporting && !result)) return;
