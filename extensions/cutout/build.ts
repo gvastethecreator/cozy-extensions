@@ -5,16 +5,16 @@ import path from 'node:path';
 // Unmodified external-WASM WebGPU distribution, including its Asyncify glue.
 // Pin the entire set together. A different build needs a new GPU partition audit.
 const runtime = {
-  'ort.webgpu.min.mjs': '8ae8f1340dd86f8aaa5acc0fd5ec2f42ae874ffd7c9cd804281b73fd177c9864',
-  'ort-wasm-simd-threaded.asyncify.mjs': '249b4dc791f081d33bd11760bfd669fe85f97289e679bbeb291b874272125dff',
-  'ort-wasm-simd-threaded.asyncify.wasm': 'babec0bbddb6d3082623b99b7e1391b75e0729bcca076ff8424d7753af97fada',
+  'ort.webgpu.min.mjs': '329cd956772397a1aedd668e911195d39afefb182f6fc14aafa4f08ac8d8f379',
+  'ort-wasm-simd-threaded.asyncify.mjs': '59cf781530e1a16df2a291d78798e3ec1152467edaec402d6f9599d85047c302',
+  'ort-wasm-simd-threaded.asyncify.wasm': 'ca319e9539cd0f1e291cf56074760121eaf39650f5dbf84b6e52c07f4b2944ec',
 };
 
 export async function copyCutoutEngine(studio: string, out: string) {
   const root = path.join(studio, 'node_modules', 'onnxruntime-web');
   const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
-  if (pkg.version !== '1.23.2' || pkg.license !== 'MIT')
-    throw new Error('Cutout needs Studio’s onnxruntime-web 1.23.2 (MIT).');
+  if (pkg.version !== '1.31.1' || pkg.license !== 'MIT')
+    throw new Error('Cutout needs Studio’s onnxruntime-web 1.31.1 (MIT).');
   for (const [name, sha] of Object.entries(runtime)) {
     const bytes = await readFile(path.join(root, 'dist', name));
     if (createHash('sha256').update(bytes).digest('hex') !== sha)
