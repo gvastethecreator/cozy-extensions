@@ -65,6 +65,8 @@ export interface OrganizerPlan {
   groups: OrganizerPlanGroup[];
   unchangedIds: string[];
   operationIds: string[];
+  /** Operations already reversed by an interrupted Undo, so a retry skips them. */
+  undoneOperationIds?: string[];
   /** Units already written (`group|part|image`), so a failed run finishes only the rest. */
   appliedBatches?: string[];
   skippedImageIds: string[];

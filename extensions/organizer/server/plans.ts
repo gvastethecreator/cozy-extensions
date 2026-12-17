@@ -259,41 +259,45 @@ export async function confirmPlan(
   planId: unknown,
   edits?: { groups?: unknown },
 ): Promise<OrganizerPlan> {
-  const existing = readPlan(context, planId);
-  const retry = existing.status === 'failed';
-  if (existing.status !== 'pending_review' && existing.status !== 'confirmed' && !retry)
-    throw fail(
-      'plan_status',
-      `The organizer plan cannot do that in its current status (${existing.status}).`,
-      409,
-    );
-  let groups = existing.groups;
-  let skipped = existing.skippedImageIds;
-  if (edits?.groups !== undefined && !retry) {
-    const edited = editableGroups(edits.groups, new Set(existing.workspaceIds));
-    const original = planImageIds(existing);
-    const outside = edited.flatMap((group) => group.imageIds).filter((id) => !original.has(id));
-    if (outside.length) throw invalid(`${outside.length} images are not part of the reviewed plan.`);
-    const included = edited.filter((group) => group.imageIds.length > 0);
-    const found = await queryCatalog(context.catalog, {
-      imageIds: [...new Set(included.flatMap((group) => group.imageIds))],
+  const id = requiredId(planId, 'planId');
+  return withPlanLock(id, async () => {
+    const existing = readPlan(context, id);
+    const retry =
+      existing.status === 'failed' && existing.confirmedAt !== null && existing.groups.length > 0;
+    if (existing.status !== 'pending_review' && existing.status !== 'confirmed' && !retry)
+      throw fail(
+        'plan_status',
+        `The organizer plan cannot do that in its current status (${existing.status}).`,
+        409,
+      );
+    let groups = existing.groups;
+    let skipped = existing.skippedImageIds;
+    if (edits?.groups !== undefined && !retry) {
+      const edited = editableGroups(edits.groups, new Set(existing.workspaceIds));
+      const original = planImageIds(existing);
+      const outside = edited.flatMap((group) => group.imageIds).filter((imageId) => !original.has(imageId));
+      if (outside.length) throw invalid(`${outside.length} images are not part of the reviewed plan.`);
+      const included = edited.filter((group) => group.imageIds.length > 0);
+      const found = await queryCatalog(context.catalog, {
+        imageIds: [...new Set(included.flatMap((group) => group.imageIds))],
+      });
+      const resolved = resolveGroups(
+        included,
+        new Map(found.images.map((image) => [image.id, image])),
+      );
+      groups = [...resolved.groups, ...edited.filter((group) => group.imageIds.length === 0)];
+      skipped = [...new Set([...skipped, ...resolved.skipped])];
+    }
+    const at = now();
+    return context.store.save({
+      ...existing,
+      groups,
+      skippedImageIds: skipped,
+      status: 'confirmed',
+      error: null,
+      confirmedAt: existing.confirmedAt ?? at,
+      updatedAt: at,
     });
-    const resolved = resolveGroups(
-      included,
-      new Map(found.images.map((image) => [image.id, image])),
-    );
-    groups = [...resolved.groups, ...edited.filter((group) => group.imageIds.length === 0)];
-    skipped = [...new Set([...skipped, ...resolved.skipped])];
-  }
-  const at = now();
-  return context.store.save({
-    ...existing,
-    groups,
-    skippedImageIds: skipped,
-    status: 'confirmed',
-    error: null,
-    confirmedAt: existing.confirmedAt ?? at,
-    updatedAt: at,
   });
 }
 
@@ -391,81 +395,84 @@ export async function applyPlan(
   planId: unknown,
   source?: 'ui' | 'agent',
 ): Promise<OrganizerPlan> {
-  let existing = readPlan(context, planId);
-  if (existing.status === 'applied') return existing;
-  if (existing.status !== 'confirmed')
-    throw fail(
-      'plan_not_confirmed',
-      'Confirm the organizer plan in Studio before applying it.',
-      409,
-    );
-  const drift = await dropDriftedImages(context, existing);
-  if (drift.drifted.length > 0)
-    throw fail(
-      'plan_stale',
-      `${drift.drifted.length} images changed since the plan was made and left it. Review the plan again.`,
-      409,
-    );
-  existing = drift.plan;
+  const id = requiredId(planId, 'planId');
+  return withPlanLock(id, async () => {
+    let existing = readPlan(context, id);
+    if (existing.status === 'applied') return existing;
+    if (existing.status !== 'confirmed')
+      throw fail(
+        'plan_not_confirmed',
+        'Confirm the organizer plan in Studio before applying it.',
+        409,
+      );
+    const drift = await dropDriftedImages(context, existing);
+    if (drift.drifted.length > 0)
+      throw fail(
+        'plan_stale',
+        `${drift.drifted.length} images changed since the plan was made and left it. Review the plan again.`,
+        409,
+      );
+    existing = drift.plan;
 
-  const applied = new Set(existing.appliedBatches ?? []);
-  const batches = planBatches(existing.groups, applied);
-  if (batches.length === 0) {
-    if (applied.size > 0) {
-      // Every batch was written before (a retried run): the plan is applied.
-      const at = now();
-      return context.store.save({
-        ...existing,
-        status: 'applied',
-        appliedAt: existing.appliedAt ?? at,
-        updatedAt: at,
-      });
+    const applied = new Set(existing.appliedBatches ?? []);
+    const batches = planBatches(existing.groups, applied);
+    if (batches.length === 0) {
+      if (applied.size > 0) {
+        // Every batch was written before (a retried run): the plan is applied.
+        const at = now();
+        return context.store.save({
+          ...existing,
+          status: 'applied',
+          appliedAt: existing.appliedAt ?? at,
+          updatedAt: at,
+        });
+      }
+      throw invalid('Select at least one group with images to apply.');
     }
-    throw invalid('Select at least one group with images to apply.');
-  }
-  const perWorkspace = new Map<string, number>();
-  for (const batch of batches)
-    perWorkspace.set(batch.workspaceId, (perWorkspace.get(batch.workspaceId) ?? 0) + 1);
-  const crowded = [...perWorkspace.values()].find((count) => count > MAX_RUN_OPERATIONS_PER_WORKSPACE);
-  if (crowded !== undefined)
-    throw fail(
-      'too_many_batches',
-      `This plan needs ${crowded} changes in one workspace; the most is ${MAX_RUN_OPERATIONS_PER_WORKSPACE}. Apply fewer groups.`,
-    );
+    const perWorkspace = new Map<string, number>();
+    for (const batch of batches)
+      perWorkspace.set(batch.workspaceId, (perWorkspace.get(batch.workspaceId) ?? 0) + 1);
+    const crowded = [...perWorkspace.values()].find((count) => count > MAX_RUN_OPERATIONS_PER_WORKSPACE);
+    if (crowded !== undefined)
+      throw fail(
+        'too_many_batches',
+        `This plan needs ${crowded} changes in one workspace; the most is ${MAX_RUN_OPERATIONS_PER_WORKSPACE}. Apply fewer groups.`,
+      );
 
-  let current = context.store.save({ ...existing, status: 'applying', error: null, updatedAt: now() });
-  for (const batch of batches) {
-    try {
-      // eslint-disable-next-line no-await-in-loop -- each batch is saved before the next one.
-      const result = await context.catalog.organize({
-        source: source ?? existing.source,
-        workspaceId: batch.workspaceId,
-        imageIds: batch.imageIds,
-        ...(batch.addTags ? { addTags: batch.addTags } : {}),
-        ...(batch.addToCollection ? { addToCollection: batch.addToCollection } : {}),
-      });
-      // Every written batch is saved at once, so a crash leaves an undoable record.
-      current = context.store.save({
-        ...current,
-        operationIds: result.operationId
-          ? [...current.operationIds, result.operationId]
-          : current.operationIds,
-        appliedBatches: [...(current.appliedBatches ?? []), ...batch.units],
-        updatedAt: now(),
-      });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to apply organize batches.';
-      context.store.save({
-        ...current,
-        status: 'failed',
-        error: message.slice(0, 500),
-        updatedAt: now(),
-      });
-      throw fail('apply_failed', message.slice(0, 300), 409);
+    let current = context.store.save({ ...existing, status: 'applying', error: null, updatedAt: now() });
+    for (const batch of batches) {
+      try {
+        // eslint-disable-next-line no-await-in-loop -- each batch is saved before the next one.
+        const result = await context.catalog.organize({
+          source: source ?? existing.source,
+          workspaceId: batch.workspaceId,
+          imageIds: batch.imageIds,
+          ...(batch.addTags ? { addTags: batch.addTags } : {}),
+          ...(batch.addToCollection ? { addToCollection: batch.addToCollection } : {}),
+        });
+        // Every written batch is saved at once, so a crash leaves an undoable record.
+        current = context.store.save({
+          ...current,
+          operationIds: result.operationId
+            ? [...current.operationIds, result.operationId]
+            : current.operationIds,
+          appliedBatches: [...(current.appliedBatches ?? []), ...batch.units],
+          updatedAt: now(),
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Failed to apply organize batches.';
+        context.store.save({
+          ...current,
+          status: 'failed',
+          error: message.slice(0, 500),
+          updatedAt: now(),
+        });
+        throw fail('apply_failed', message.slice(0, 300), 409);
+      }
     }
-  }
-  const at = now();
-  return context.store.save({ ...current, status: 'applied', appliedAt: at, updatedAt: at });
+    const at = now();
+    return context.store.save({ ...current, status: 'applied', appliedAt: at, updatedAt: at });
+  });
 }
 
 /**
@@ -475,62 +482,72 @@ export async function applyPlan(
  * plan is then `partially_undone`.
  */
 export async function undoPlan(context: PlanContext, planId: unknown): Promise<OrganizerPlan> {
-  const existing = readPlan(context, planId);
-  if (existing.status === 'undone') return existing;
-  if (
-    existing.status !== 'applied' &&
-    existing.status !== 'failed' &&
-    existing.status !== 'partially_undone'
-  )
-    throw fail(
-      'plan_status',
-      `The organizer plan cannot do that in its current status (${existing.status}).`,
-      409,
-    );
-  const { blockingOperationId } = await context.catalog.checkUndo(existing.operationIds);
-  if (blockingOperationId)
-    throw fail(
-      'newer_change',
-      `Undo the newer change ${blockingOperationId} first. Open Recent changes in Tags or Collections.`,
-      409,
-    );
+  const id = requiredId(planId, 'planId');
+  return withPlanLock(id, async () => {
+    const existing = readPlan(context, id);
+    if (existing.status === 'undone') return existing;
+    if (
+      existing.status !== 'applied' &&
+      existing.status !== 'failed' &&
+      existing.status !== 'partially_undone'
+    )
+      throw fail(
+        'plan_status',
+        `The organizer plan cannot do that in its current status (${existing.status}).`,
+        409,
+      );
+    const undone = new Set(existing.undoneOperationIds ?? []);
+    const pendingOperationIds = existing.operationIds.filter((opId) => !undone.has(opId));
+    const { blockingOperationId } = await context.catalog.checkUndo(pendingOperationIds);
+    if (blockingOperationId)
+      throw fail(
+        'newer_change',
+        `Undo the newer change ${blockingOperationId} first. Open Recent changes in Tags or Collections.`,
+        409,
+      );
 
-  const skipped = new Set(existing.skippedImageIds);
-  const missing = new Set(existing.undoMissingOperationIds ?? []);
-  // Newest first, so collection creation and tag deltas unwind cleanly.
-  for (const operationId of [...existing.operationIds].reverse()) {
-    let result: Awaited<ReturnType<Catalog['undo']>>;
-    try {
-      // eslint-disable-next-line no-await-in-loop -- undo runs newest first, one at a time.
-      result = await context.catalog.undo(operationId);
-    } catch (error) {
-      if ((error as { code?: unknown }).code === 'newer_change') {
-        // A change landed between the check and this batch: keep what was reversed, say so.
+    const skipped = new Set(existing.skippedImageIds);
+    const missing = new Set(existing.undoMissingOperationIds ?? []);
+    // Newest first, so collection creation and tag deltas unwind cleanly.
+    for (const operationId of [...pendingOperationIds].reverse()) {
+      let result: Awaited<ReturnType<Catalog['undo']>>;
+      try {
+        // eslint-disable-next-line no-await-in-loop -- undo runs newest first, one at a time.
+        result = await context.catalog.undo(operationId);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Undo failed.';
         context.store.save({
           ...existing,
           skippedImageIds: [...skipped],
-          error: error instanceof Error ? error.message.slice(0, 500) : 'newer_change',
+          undoneOperationIds: [...undone],
+          undoMissingOperationIds: [...missing],
+          error: message.slice(0, 500),
           updatedAt: now(),
         });
-        throw fail('newer_change', error instanceof Error ? error.message : 'A newer change is active.', 409);
+        if ((error as { code?: unknown }).code === 'newer_change') {
+          // A change landed between the check and this batch: keep what was reversed, say so.
+          throw fail('newer_change', error instanceof Error ? error.message : 'A newer change is active.', 409);
+        }
+        throw error;
       }
-      throw error;
+      if (!result) {
+        missing.add(operationId);
+        continue;
+      }
+      undone.add(operationId);
+      for (const skippedId of result.skippedImageIds) skipped.add(skippedId);
     }
-    if (!result) {
-      missing.add(operationId);
-      continue;
-    }
-    for (const id of result.skippedImageIds) skipped.add(id);
-  }
-  const at = now();
-  return context.store.save({
-    ...existing,
-    status: missing.size > 0 ? 'partially_undone' : 'undone',
-    skippedImageIds: [...skipped],
-    undoMissingOperationIds: [...missing],
-    error: null,
-    undoneAt: at,
-    updatedAt: at,
+    const at = now();
+    return context.store.save({
+      ...existing,
+      status: missing.size > 0 ? 'partially_undone' : 'undone',
+      skippedImageIds: [...skipped],
+      undoneOperationIds: [...undone],
+      undoMissingOperationIds: [...missing],
+      error: null,
+      undoneAt: at,
+      updatedAt: at,
+    });
   });
 }
 
@@ -788,6 +805,21 @@ function textResults(found: OrganizerScopeResult, guidanceText: string | null): 
 
 /** Plans that are looking at images, so Cancel can stop them. One runs at a time (one GPU). */
 const analyses = new Map<string, { abort: AbortController; done: Promise<void> }>();
+let reservingAnalysis = false;
+
+// Only one analyze() runs at a time and live cancelPlan() awaits run.done, so withPlanLock only
+// needs to serialize confirmPlan, applyPlan, undoPlan, and orphaned cancelPlan.
+const planLocks = new Map<string, Promise<unknown>>();
+async function withPlanLock<T>(planId: string, work: () => Promise<T>): Promise<T> {
+  const previous = planLocks.get(planId) ?? Promise.resolve();
+  const next = previous.catch(() => undefined).then(work);
+  planLocks.set(planId, next);
+  try {
+    return await next;
+  } finally {
+    if (planLocks.get(planId) === next) planLocks.delete(planId);
+  }
+}
 
 /** Stops every running analysis; the server's `stop()` calls it. */
 export async function stopAnalyses() {
@@ -890,72 +922,91 @@ export async function suggestPlan(
   const scope = planScope(input);
   const look = input.look === true || input.lookAtImages === true;
   if (look) {
-    if (analyses.size > 0)
+    if (analyses.size > 0 || reservingAnalysis)
       throw fail('busy', 'Another plan is looking at images. Wait for it or cancel it.', 409);
-    const summary = await context.runtime.status().catch(() => null);
-    if (!summary?.available || !summary.models.some((model) => model.installed))
-      throw fail('model_missing', 'Download a model in Settings → Extensions first.', 409);
+    reservingAnalysis = true;
   }
-  const found = await queryCatalog(context.catalog, {
-    workspaceIds: scope.workspaceIds.length ? scope.workspaceIds : undefined,
-    imageIds: scope.mode === 'selection' && scope.imageIds.length ? scope.imageIds : undefined,
-    unorganizedOnly: scope.mode === 'unorganized',
-  });
-  if (found.images.length === 0) throw fail('no_images', 'No images matched this scope.');
-  const at = now();
-  const base: OrganizerPlan = {
-    id: `org_${crypto.randomUUID().slice(0, 12)}`,
-    source,
-    engine: look ? 'local' : 'suggest',
-    agentLabel:
-      source === 'agent' ? (optionalString(input.agentLabel, 'agentLabel', 120) ?? 'External Agent') : 'Suggest',
-    status: look ? 'analyzing' : 'pending_review',
-    workspaceIds: scope.workspaceIds.length
-      ? scope.workspaceIds
-      : [...new Set(found.images.map((image) => image.workspaceId))],
-    mode: scope.mode,
-    guidance: scope.guidance,
-    totalImages: found.images.length,
-    ...(found.truncated ? { truncated: true } : {}),
-    groups: [],
-    unchangedIds: [],
-    operationIds: [],
-    skippedImageIds: [],
-    error: null,
-    createdAt: at,
-    updatedAt: at,
-    confirmedAt: null,
-    appliedAt: null,
-    undoneAt: null,
-  };
-  if (look) {
-    const plan = context.store.save({
-      ...base,
-      progress: { phase: 'starting', done: 0, total: found.images.length },
+  try {
+    if (look) {
+      const summary = await context.runtime.status().catch(() => null);
+      if (!summary?.available || !summary.models.some((model) => model.installed))
+        throw fail('model_missing', 'Download a model in Settings → Extensions first.', 409);
+    }
+    const found = await queryCatalog(context.catalog, {
+      workspaceIds: scope.workspaceIds.length ? scope.workspaceIds : undefined,
+      imageIds: scope.mode === 'selection' && scope.imageIds.length ? scope.imageIds : undefined,
+      unorganizedOnly: scope.mode === 'unorganized',
     });
-    const abort = new AbortController();
-    const done = analyze(context, plan, found, abort.signal).finally(() => analyses.delete(plan.id));
-    analyses.set(plan.id, { abort, done });
-    return plan;
+    if (found.images.length === 0) throw fail('no_images', 'No images matched this scope.');
+    const at = now();
+    const base: OrganizerPlan = {
+      id: `org_${crypto.randomUUID().slice(0, 12)}`,
+      source,
+      engine: look ? 'local' : 'suggest',
+      agentLabel:
+        source === 'agent' ? (optionalString(input.agentLabel, 'agentLabel', 120) ?? 'External Agent') : 'Suggest',
+      status: look ? 'analyzing' : 'pending_review',
+      workspaceIds: scope.workspaceIds.length
+        ? scope.workspaceIds
+        : [...new Set(found.images.map((image) => image.workspaceId))],
+      mode: scope.mode,
+      guidance: scope.guidance,
+      totalImages: found.images.length,
+      ...(found.truncated ? { truncated: true } : {}),
+      groups: [],
+      unchangedIds: [],
+      operationIds: [],
+      skippedImageIds: [],
+      error: null,
+      createdAt: at,
+      updatedAt: at,
+      confirmedAt: null,
+      appliedAt: null,
+      undoneAt: null,
+    };
+    if (look) {
+      const plan = context.store.save({
+        ...base,
+        progress: { phase: 'starting', done: 0, total: found.images.length },
+      });
+      const abort = new AbortController();
+      const done = analyze(context, plan, found, abort.signal).finally(() => analyses.delete(plan.id));
+      analyses.set(plan.id, { abort, done });
+      return plan;
+    }
+    const merged = mergeResults([...textResults(found, scope.guidance).values()], found);
+    return context.store.save({
+      ...base,
+      groups: merged.groups,
+      unchangedIds: merged.unchangedIds,
+      ...(merged.newTags.length ? { newTags: merged.newTags } : {}),
+    });
+  } finally {
+    if (look) reservingAnalysis = false;
   }
-  const merged = mergeResults([...textResults(found, scope.guidance).values()], found);
-  return context.store.save({
-    ...base,
-    groups: merged.groups,
-    unchangedIds: merged.unchangedIds,
-    ...(merged.newTags.length ? { newTags: merged.newTags } : {}),
-  });
 }
 
 /** Stops a plan that is looking at images; it ends `cancelled`. */
 export async function cancelPlan(context: PlanContext, planId: unknown): Promise<OrganizerPlan> {
-  const plan = readPlan(context, planId);
-  const run = analyses.get(plan.id);
+  const id = requiredId(planId, 'planId');
+  const run = analyses.get(id);
   if (!run) {
-    if (plan.status === 'analyzing' || plan.status === 'cancelled') return plan;
-    throw fail('plan_status', `The organizer plan cannot do that in its current status (${plan.status}).`, 409);
+    return withPlanLock(id, async () => {
+      const plan = readPlan(context, id);
+      if (plan.status === 'cancelled') return plan;
+      if (plan.status === 'analyzing') {
+        const { progress: _progress, ...rest } = plan;
+        return context.store.save({
+          ...rest,
+          status: 'cancelled',
+          error: null,
+          updatedAt: now(),
+        });
+      }
+      throw fail('plan_status', `The organizer plan cannot do that in its current status (${plan.status}).`, 409);
+    });
   }
   run.abort.abort();
   await run.done;
-  return readPlan(context, plan.id);
+  return readPlan(context, id);
 }
