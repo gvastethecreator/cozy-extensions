@@ -55,15 +55,15 @@ function createContext(overrides: {
       }),
       tags: async () => [],
       collections: async () => [],
-      organize: async (input) =>
+      organize: async (input: Parameters<PlanContext['catalog']['organize']>[0]) =>
         overrides.organize ? overrides.organize(input) : { operationId: 'op-1' },
-      undo: async (operationId) =>
+      undo: async (operationId: Parameters<PlanContext['catalog']['undo']>[0]) =>
         overrides.undo ? overrides.undo(operationId) : { skippedImageIds: [] },
-      checkUndo: async (operationIds) =>
+      checkUndo: async (operationIds: Parameters<PlanContext['catalog']['checkUndo']>[0]) =>
         overrides.checkUndo
           ? overrides.checkUndo(operationIds)
           : { blockingOperationId: null },
-      image: async (id) => images.find((img) => img.id === id) ?? null,
+      image: async (id: Parameters<PlanContext['catalog']['image']>[0]) => images.find((img) => img.id === id) ?? null,
       workspaces: async () => [{ id: 'ws-1', name: 'Default' }],
     } as unknown as PlanContext['catalog'],
     runtime: {
@@ -84,7 +84,7 @@ function createContext(overrides: {
       newTagLimit: 2,
       wildcardListIds: [],
     }),
-    log: { info: () => undefined, warn: () => undefined },
+    log: { info: () => undefined, warn: () => undefined, error: () => undefined },
   };
 }
 
