@@ -607,7 +607,13 @@ export default defineUi((host) => {
     return (
       <section className="cv org-ext" data-testid="organizer-ext-view">
         <style>{viewCss + css}</style>
-        <ViewHeader icon={<icons.tags size={18} />} title={t('title')} info={t('help')} tone={tone} state={state} />
+        <ViewHeader icon={<icons.tags size={18} />} title={t('title')} info={t('help')} tone={tone} state={state}
+          badge={
+            <span className="org-beta" data-tooltip={t('beta.hint')}>
+              {t('beta')}
+              <span className="org-sr">{t('beta.hint')}</span>
+            </span>
+          } />
         <div className="org-layout">
           <aside className="org-side">
             <div className="org-card">

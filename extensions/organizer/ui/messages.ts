@@ -1,6 +1,8 @@
 // The Organizer view's texts. Studio registers them under ext.cozy.organizer.*.
 export const organizerEn: Record<string, string> = {
   title: 'Organizer',
+  beta: 'Beta',
+  'beta.hint': 'It works, but it is still being polished.',
   help: 'Proposes tags and collections, shows them for review and changes nothing until you apply. It never moves, archives or deletes images, and every run can be undone.',
   scope: 'Scope',
   'scope.selection': 'Selection ({count})',
@@ -120,6 +122,8 @@ export const organizerEn: Record<string, string> = {
 
 export const organizerEs: Record<string, string> = {
   title: 'Organizador',
+  beta: 'Beta',
+  'beta.hint': 'Funciona, pero todavía se está puliendo.',
   help: 'Propone etiquetas y colecciones, te las muestra para revisar y no cambia nada hasta que aplicas. Nunca mueve, archiva ni borra imágenes, y cada corrida se puede deshacer.',
   scope: 'Alcance',
   'scope.selection': 'Selección ({count})',

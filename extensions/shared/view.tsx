@@ -103,6 +103,7 @@ export function ViewHeader({
   icon,
   title,
   info,
+  badge,
   tone,
   state,
   children,
@@ -110,6 +111,7 @@ export function ViewHeader({
   icon: ReactNode;
   title: string;
   info?: string;
+  badge?: ReactNode;
   tone: Tone;
   state: string;
   children?: ReactNode;
@@ -122,6 +124,7 @@ export function ViewHeader({
       <div className="cv-header-text">
         <h2>
           {title}
+          {badge}
           {info ? <Info text={info} label={title} /> : null}
         </h2>
         <p role="status">
