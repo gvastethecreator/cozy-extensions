@@ -34,6 +34,12 @@ export function createCameraRecipeParams(input: CameraRecipeInput): CameraRecipe
   };
 }
 
+// Host params round-trip through the viewport on every pointer move.
+export function cameraHostParams(input: CameraRecipeInput): CameraRecipeParams {
+  const { azimuth, elevation, distance } = input;
+  return { ...createCameraRecipeParams(input), azimuth, elevation, distance };
+}
+
 const directive = (label: string, value: string) => ({ label, value });
 
 export const camera = defineWorkflow({

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { getCameraGeometryConstraints } from '../shared/cameraAngles';
-import { camera, createCameraRecipeParams } from '../shared/camera';
+import { camera, cameraHostParams, createCameraRecipeParams } from '../shared/camera';
 
 describe('camera recipe', () => {
   it('translates camera controls into provider-independent recipe params', () => {
@@ -25,6 +25,17 @@ describe('camera recipe', () => {
         distance: 100,
       }),
     ).toThrow('Invalid camera azimuth');
+  });
+
+  it('preserves half-degree steps across host updates while rounding the instructions', async () => {
+    const first = cameraHostParams({ azimuth: 0.5, elevation: -0.5, distance: 100.25 });
+    expect(first).toMatchObject({ azimuth: 0.5, elevation: -0.5, distance: 100.25 });
+    const next = cameraHostParams({ ...first, azimuth: first.azimuth + 0.5 });
+    expect(next.azimuth).toBe(1);
+    const spec = await camera.buildSpec({
+      recipeId: 'camera', task: null, prompt: 'A vase', negativePrompt: '', references: [], params: first,
+    });
+    expect(spec.directives.sections[1].directives[0].value).toContain('1 degrees');
   });
 
   it('keeps camera position and geometry wording on the same zone', () => {

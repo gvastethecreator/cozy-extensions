@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   STAGE_VIEW_FOV,
   STAGE_TARGET_Y,
@@ -18,20 +18,13 @@ function useLatestRef<T>(value: T) {
 
 const loadThree = () => import('three');
 
-type CameraAction = {
-  key: keyof CameraViewportState;
-  value: number | ((prev: number) => number);
-  range: CameraViewportRange;
-};
-
 function clampToRange(value: number, range: CameraViewportRange) {
   return Math.min(range.max, Math.max(range.min, value));
 }
 
-// Every write (sliders, drag, wheel, restored drafts) stays inside the recipe's accepted ranges.
-function cameraReducer(prev: CameraViewportState, action: CameraAction): CameraViewportState {
-  const next = typeof action.value === 'function' ? action.value(prev[action.key]) : action.value;
-  return { ...prev, [action.key]: clampToRange(next, action.range) };
+function finite(value: unknown, fallback: number) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : fallback;
 }
 
 export interface CameraViewportState {
@@ -49,7 +42,8 @@ export type CameraViewportRanges = Record<keyof CameraViewportState, CameraViewp
 
 export interface UseCameraViewportOptions {
   aspectRatio: string;
-  initialState?: Partial<CameraViewportState>;
+  state: Partial<CameraViewportState>;
+  onStateChange: (next: CameraViewportState) => void;
   ranges: CameraViewportRanges;
   /** Floor labels for the subject's front and back. */
   labels?: CameraStageLabels;
@@ -77,41 +71,53 @@ const turnDelta = (from: number, to: number) => ((((to - from) % 360) + 540) % 3
 
 export const useCameraViewport = ({
   aspectRatio,
-  initialState,
+  state,
+  onStateChange,
   ranges,
   labels = DEFAULT_LABELS,
 }: UseCameraViewportOptions): UseCameraViewportResult => {
-  const initialCamera: CameraViewportState = {
-    azimuth: clampToRange(initialState?.azimuth ?? 0, ranges.azimuth),
-    elevation: clampToRange(initialState?.elevation ?? 0, ranges.elevation),
-    distance: clampToRange(initialState?.distance ?? 100, ranges.distance),
-  };
-  const [cameraState, dispatch] = useReducer(cameraReducer, initialCamera);
+  const cameraState = useMemo<CameraViewportState>(
+    () => ({
+      azimuth: clampToRange(finite(state.azimuth, 0), ranges.azimuth),
+      elevation: clampToRange(finite(state.elevation, 0), ranges.elevation),
+      distance: clampToRange(finite(state.distance, 100), ranges.distance),
+    }),
+    [state.azimuth, state.elevation, state.distance, ranges],
+  );
   const { azimuth, elevation, distance } = cameraState;
+  const stateRef = useLatestRef(cameraState);
+  const changeRef = useLatestRef(onStateChange);
   const rangesRef = useLatestRef(ranges);
   const labelsRef = useLatestRef(labels);
 
+  const setAxis = useCallback(
+    (key: keyof CameraViewportState, value: number | ((prev: number) => number)) => {
+      const current = stateRef.current;
+      const next = typeof value === 'function' ? value(current[key]) : value;
+      const pose = { ...current, [key]: clampToRange(next, rangesRef.current[key]) };
+      stateRef.current = pose;
+      changeRef.current(pose);
+    },
+    [changeRef, rangesRef, stateRef],
+  );
   const setAzimuth = useCallback(
-    (value: number | ((prev: number) => number)) =>
-      dispatch({ key: 'azimuth', value, range: rangesRef.current.azimuth }),
-    [rangesRef],
+    (value: number | ((prev: number) => number)) => setAxis('azimuth', value),
+    [setAxis],
   );
   const setElevation = useCallback(
-    (value: number | ((prev: number) => number)) =>
-      dispatch({ key: 'elevation', value, range: rangesRef.current.elevation }),
-    [rangesRef],
+    (value: number | ((prev: number) => number)) => setAxis('elevation', value),
+    [setAxis],
   );
   const setDistance = useCallback(
-    (value: number | ((prev: number) => number)) =>
-      dispatch({ key: 'distance', value, range: rangesRef.current.distance }),
-    [rangesRef],
+    (value: number | ((prev: number) => number)) => setAxis('distance', value),
+    [setAxis],
   );
 
   const [viewportError, setViewportError] = useState(false);
   const mountRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<CameraStage | null>(null);
   const requestRenderRef = useRef<() => void>(() => {});
-  const targetRef = useRef<CameraViewportState>(initialCamera);
+  const targetRef = useRef<CameraViewportState>(cameraState);
 
   useEffect(() => {
     targetRef.current = { azimuth, elevation, distance };

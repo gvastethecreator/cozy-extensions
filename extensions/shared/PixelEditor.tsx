@@ -69,6 +69,7 @@ export function PixelEditor({
   const [busy, work] = useState(false),
     [failure, fail] = useState('');
   const mounted = useRef(true);
+  const requestEpoch = useRef(0);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -79,6 +80,10 @@ export function PixelEditor({
   const sourceKey = JSON.stringify(source);
   useEffect(() => {
     let current = true;
+    requestEpoch.current++;
+    work(false);
+    show(null);
+    fail('');
     setCheck(null);
     const body = 'catalogImageId' in source ? { ...source, columns: 1, rows: 1 } : source;
     host.api
@@ -158,6 +163,8 @@ export function PixelEditor({
   }
   async function process(exporting: boolean) {
     if (busy || issue || (exporting && !result)) return;
+    const epoch = ++requestEpoch.current;
+    const current = () => mounted.current && requestEpoch.current === epoch;
     work(true);
     fail('');
     try {
@@ -169,7 +176,7 @@ export function PixelEditor({
       });
       if (!response.ok) {
         const code = (await response.json().catch(() => null))?.code;
-        if (mounted.current) {
+        if (current()) {
           show(null);
           fail(
             code === 'source'
@@ -183,15 +190,18 @@ export function PixelEditor({
         }
       } else if (exporting) {
         const zip = await response.blob();
-        if (mounted.current) downloadBlob(zip, 'pixel-art.zip');
+        if (current()) downloadBlob(zip, 'pixel-art.zip');
       } else {
         const preview: PixelPreview = await response.json();
-        if (mounted.current) show(preview);
+        if (current()) show(preview);
       }
     } catch {
-      if (mounted.current) fail('pixelFailed');
+      if (current()) {
+        show(null);
+        fail('pixelFailed');
+      }
     } finally {
-      if (mounted.current) work(false);
+      if (current()) work(false);
     }
   }
   const controls = (

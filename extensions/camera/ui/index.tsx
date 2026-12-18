@@ -1,8 +1,8 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { defineUi, type ExtensionWorkflowViewProps } from '@cozy-extensions/sdk';
 import { createComponents, uiComponents } from '@cozy-extensions/sdk/react';
 import schema from '../schemas/camera.params.json';
-import { camera, createCameraRecipeParams } from '../shared/camera';
+import { camera, cameraHostParams, createCameraRecipeParams } from '../shared/camera';
 import { parseAspectRatio, useCameraViewport } from './useCameraViewport';
 import en from './en.json';
 import es from './es.json';
@@ -20,9 +20,12 @@ export default defineUi((host) => {
   const { t } = host;
 
   function View({ params, setParams, aspectRatio, references }: ExtensionWorkflowViewProps) {
+    const writePose = (next: { azimuth: number; elevation: number; distance: number }) =>
+      setParams(cameraHostParams(next));
     const { mountRef, cameraState, setAzimuth, setElevation, setDistance, viewportError } = useCameraViewport({
       aspectRatio,
-      initialState: params,
+      state: params,
+      onStateChange: writePose,
       ranges,
       labels: { front: t('front'), back: t('back') },
     });
@@ -31,13 +34,6 @@ export default defineUi((host) => {
       () => createCameraRecipeParams({ azimuth: orbit, elevation: height, distance: zoom }),
       [orbit, height, zoom],
     );
-    // The host first registers the saved params, which may predate the derived direction fields.
-    useEffect(() => {
-      if (Object.entries(pose).every(([key, value]) => params[key] === value)) return;
-      let active = true;
-      queueMicrotask(() => { if (active) setParams(pose); });
-      return () => { active = false; };
-    }, [params, pose, setParams]);
 
     const axes = [
       { key: 'azimuth', label: t('orbit'), unit: '°', set: setAzimuth },

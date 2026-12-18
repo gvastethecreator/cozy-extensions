@@ -256,6 +256,8 @@ export default defineUi((host) => {
     const last = useRef<number | null>(null);
     const imageInput = useRef<HTMLInputElement>(null);
     const preview = useRef<HTMLDivElement>(null);
+    const documentEpoch = useRef(0);
+    const working = useRef(false);
     const hosted = useHostModel(host, active && !!gpu && mode === 'model');
     const model = hosted.bytes;
     const queue = useQueue(host, active, !!gpu && !!model);
@@ -268,6 +270,9 @@ export default defineUi((host) => {
           (value) => setGpu(!!value),
           () => setGpu(false),
         );
+    }, [active]);
+    useEffect(() => {
+      if (!active) documentEpoch.current++;
     }, [active]);
     useEffect(() => {
       if (showing) {
@@ -288,10 +293,19 @@ export default defineUi((host) => {
       setOriginal(true);
       setError('');
     }
+    function clearDocument() {
+      documentEpoch.current++;
+      edit();
+      setSource(null);
+      setTarget(null);
+      setSelection([]);
+      setIndex(0);
+    }
 
     // The newest source wins: an older answer arrives late and is ignored.
     const newest = useRef<HTMLCanvasElement | null>(null);
     function resolveTarget(from: HTMLCanvasElement, sourceImageId: string | null, fileName = '') {
+      const epoch = documentEpoch.current;
       newest.current = from;
       setTarget(null);
       void api
@@ -300,19 +314,24 @@ export default defineUi((host) => {
         )
         .then(
           ({ workspaceId, name }) => {
-            if (newest.current === from)
+            if (newest.current === from && epoch === documentEpoch.current)
               setTarget({ from, workspaceId, sourceImageId, name: name ?? fileName });
           },
           () => {
-            if (newest.current === from) setTarget(null);
+            if (newest.current === from && epoch === documentEpoch.current) setTarget(null);
           },
         );
     }
 
     async function open(input: string | File, ids: string[] = [], position = 0) {
+      if (working.current) return;
+      working.current = true;
+      clearDocument();
+      const epoch = documentEpoch.current;
       setBusy('opening');
       try {
         const canvas = await openImage(api, input);
+        if (epoch !== documentEpoch.current) return;
         edit();
         setSource(canvas);
         resolveTarget(
@@ -324,15 +343,27 @@ export default defineUi((host) => {
         setIndex(position);
         setColor(sample(canvas, 0, 0));
       } catch {
-        setError('imageError');
+        if (epoch === documentEpoch.current) {
+          clearDocument();
+          setError('imageError');
+        }
       } finally {
+        working.current = false;
         setBusy('');
       }
     }
 
     async function run(job?: Job) {
+      if (working.current) return;
+      working.current = true;
+      const epoch = documentEpoch.current;
+      const current = () => epoch === documentEpoch.current;
       const options: Options = job?.options ?? (mode === 'color' ? { mode, color, tolerance } : { mode });
       const send = queue.current.current;
+      const report = (action: string) =>
+        job && current() && send && queue.current.current === send
+          ? send(action, job.jobId)
+          : Promise.resolve(false);
       setBusy('processing');
       setError('');
       let failure = 'queueError';
@@ -340,7 +371,7 @@ export default defineUi((host) => {
       try {
         let canvas = source;
         if (job) {
-          if (!(await send?.('running', job.jobId))) throw new Error('queue');
+          if (!(await report('running'))) throw new Error('queue');
           claimed = true;
           failure = 'imageError';
           canvas = await openImage(api, job.imageId);
@@ -348,6 +379,7 @@ export default defineUi((host) => {
         if (!canvas) return;
         failure = options.mode === 'model' ? 'modelError' : 'imageError';
         const output = await processImage(api, canvas, options, model);
+        if (!current()) return;
         if (job) {
           setSource(canvas);
           resolveTarget(canvas, job.imageId);
@@ -360,11 +392,12 @@ export default defineUi((host) => {
         }
         setResult({ ...output, from: canvas });
         setOriginal(false);
-        if (job) await send?.('preview', job.jobId);
+        if (job) await report('preview');
       } catch (reason) {
-        setError(reason instanceof Error && reason.message === 'empty' ? 'noPixels' : failure);
-        if (job && claimed) await send?.('failed', job.jobId);
+        if (current()) setError(reason instanceof Error && reason.message === 'empty' ? 'noPixels' : failure);
+        if (job && claimed) await report('failed');
       } finally {
+        working.current = false;
         setBusy('');
       }
     }
