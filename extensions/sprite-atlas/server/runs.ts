@@ -4,14 +4,10 @@ import type {
   ExtensionRunParticipant,
 } from '@cozy-extensions/sdk';
 import { RECIPE_ID } from '../shared/workflow';
-import {
-  createSpriteAtlasContractParams,
-  requiresIdleAnchor,
-  type SpriteAtlasRowState as Row,
-} from '../shared/contract';
+import { createSpriteAtlasContractParams, requiresIdleAnchor } from '../shared/contract';
 import { ToolError } from '@cozy-extensions/sdk';
 import { supported, type rowFiles } from './rows';
-import { check, imported, now, type RecordOfRun as Run, type Store } from './store';
+import { check, imported, now, type RecordOfRun as Run, type StoredRow as Row, type Store } from './store';
 
 function pending(job: { status: string }) {
   return job.status === 'running' || job.status === 'queued';
@@ -30,6 +26,22 @@ function watchRows(run: Run) {
   const previous = run.rows.map((f) => [f.status, f.rawPath]);
   return () => run.rows.some((f, i) => f.status !== previous[i][0] || f.rawPath !== previous[i][1]);
 }
+function startReplacement(run: Run, row: Row, nextJobId: string) {
+  if (imported(row)) {
+    const { rawPath, sourceSha256, normalization, catalogImageId, jobId } = row;
+    const anchor = run.anchor?.rowId === row.id ? run.anchor : null;
+    row.dispatch!.previousStrip = { rawPath, sourceSha256, normalization, catalogImageId, jobId, anchor };
+  }
+  if (run.anchor?.rowId === row.id) run.anchor = null;
+  row.jobId = nextJobId;
+  row.rawPath = null;
+  row.sourceSha256 = null;
+  row.normalization = null;
+  row.catalogImageId = null;
+  row.status = 'generating';
+  row.blocked = null;
+}
+
 function record(run: Run, job: Job) {
   const row = run.rows.find((f) => f.id === job.runItemId);
   const key = job.dispatchId;
@@ -46,11 +58,10 @@ function record(run: Run, job: Job) {
   const current = row.dispatch;
   if (current?.dispatchId !== key) {
     if (current?.dispatchId) (run.superseded ??= []).push(current.dispatchId);
-    row.dispatch = { dispatchId: key, jobIds: [], jobs: [], dispatchedAt: now() };
-    row.jobId = job.id;
-    if (run.anchor?.rowId === row.id) run.anchor = null;
-    row.status = 'generating';
-    row.blocked = null;
+    row.dispatch = {
+      dispatchId: key, jobIds: [], jobs: [], dispatchedAt: now(), previousStrip: current?.previousStrip,
+    };
+    startReplacement(run, row, job.id);
   }
   const dispatch = row.dispatch!;
   const links = (dispatch.jobs ??= []);
@@ -63,6 +74,9 @@ function record(run: Run, job: Job) {
           (previous.status === job.status && previous.catalogId === job.catalogId))))
   )
     return false;
+  // A retry of a failed batch can arrive after its old strip was restored.
+  if (imported(row) && !dispatch.jobIds.includes(row.jobId ?? '') && (pending(job) || job.status === 'completed'))
+    startReplacement(run, row, job.id);
   const link = { id: job.id, status: job.status, catalogId: job.catalogId, attempt: job.attempt };
   if (previous) Object.assign(previous, link);
   else {
@@ -128,16 +142,28 @@ export function runService(ctx: ExtensionServerContext, store: Store, files: Ret
       if (image?.workspaceId === run.workspaceId && supported(image.mimeType)) {
         try {
           await files.attach(run, row, job.catalogId);
+          delete row.dispatch.previousStrip;
+          return true;
         } catch (error) {
-          if (error instanceof ToolError && error.code === 'geometry_mismatch') {
-            row.catalogImageId = job.catalogId;
-            block(row, 'geometry_mismatch', error.message);
-          } else block(row, 'no_image_returned', 'Could not import this row. Check it and sync again.');
+          if (!row.dispatch.previousStrip) {
+            if (error instanceof ToolError && error.code === 'geometry_mismatch') {
+              row.catalogImageId = job.catalogId;
+              block(row, 'geometry_mismatch', error.message);
+            } else block(row, 'no_image_returned', 'Could not import this row. Check it and sync again.');
+            return true;
+          }
         }
-        return true;
       }
     }
-    if (row.dispatch.jobs?.some(pending) || row.status === 'blocked') return changed;
+    if (row.dispatch.jobs?.some(pending)) return changed;
+    if (row.dispatch.previousStrip) {
+      const { anchor, ...strip } = row.dispatch.previousStrip;
+      Object.assign(row, strip, { status: 'raw_imported', blocked: null, updatedAt: now() });
+      if (anchor) run.anchor = anchor;
+      delete row.dispatch.previousStrip;
+      return true;
+    }
+    if (row.status === 'blocked') return changed;
     block(
       row,
       job.status === 'completed' ? 'no_image_returned' : 'runner_failed',
@@ -220,9 +246,9 @@ export function runService(ctx: ExtensionServerContext, store: Store, files: Ret
         const run = await store.load(job.runId, job.workspaceId);
         const row = run.rows.find((f) => f.id === job.runItemId);
         if (!row) return false;
-        const prior = imported(row);
+        const invalidated = watchRows(run);
         if (!(await settle(run, row, job))) return false;
-        await store.save(run, !prior);
+        await store.save(run, invalidated());
         return true;
       }),
   };

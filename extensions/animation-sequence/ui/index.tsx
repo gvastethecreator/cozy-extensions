@@ -58,7 +58,7 @@ export default defineUi((host) => {
     const { params, setParams, prompt, outputBackground, generateBlock } = props;
     const api = useMemo(() => sequenceApi(host, workspace), [workspace]);
     const id = typeof params.runId === 'string' ? params.runId : '';
-    const { active, runs, loading, failed, refresh, fetchActive, unavailable, update } = useRuns(
+    const { active, runs, loading, failed, refresh, fetchActive, unavailable, stale, update } = useRuns(
       host,
       api,
       workspace,
@@ -204,7 +204,10 @@ export default defineUi((host) => {
       }, 'exportFailed');
     }
 
-    const pixelKey = active && ready ? JSON.stringify([active.id, active.updatedAt]) : '';
+    const pixelKey =
+      active && ready
+        ? JSON.stringify([active.id, active.frames.map((frame) => frame.catalogImageId ?? frame.id)])
+        : '';
     if (pixel && pixel === pixelKey && active) {
       const first = active.frames.find((item) => item.index === 0);
       return (
@@ -265,7 +268,7 @@ export default defineUi((host) => {
             />
           )}
         </ViewHeader>
-        {failed && !unavailable && (
+        {(failed || stale) && !unavailable && (
           <Notice action={again(reload)}>{t(id ? 'loadError' : 'runsError')}</Notice>
         )}
         {(id || runs.length > 0) && (

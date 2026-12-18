@@ -1,21 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ExtensionUiHost } from '@cozy-extensions/sdk';
-type RecordOfRun = { id: string; updatedAt: string; workspaceId?: string };
+import { mergeRuns, type RecordOfRun } from './runList';
 type RunSource<Run> = {
   get(id: string): Promise<Run>;
   list(): Promise<{ runs: Run[] }>;
 };
-
-// List and detail reads can complete in either order. Keep one record per run so a
-// delayed list cannot remove a new sequence or rewind the selected item's state.
-function mergeRuns<Run extends RecordOfRun>(current: Run[], incoming: Run[]) {
-  const byId = new Map(current.map((run) => [run.id, run]));
-  for (const row of incoming) {
-    const prior = byId.get(row.id);
-    if (!prior || prior.updatedAt <= row.updatedAt) byId.set(row.id, row);
-  }
-  return [...byId.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-}
 
 export function useRuns<Run extends RecordOfRun>(
   host: ExtensionUiHost,
@@ -29,9 +18,12 @@ export function useRuns<Run extends RecordOfRun>(
   const [failed, fail] = useState(false);
   const [loaded, show] = useState('');
   const [unavailable, warn] = useState(false);
-  const active = id && loaded === id ? (runs.find((row) => row.id === id) ?? null) : null;
+  const active = id && loaded === id
+    ? (runs.find((row) => row.id === id && row.workspaceId === workspace) ?? null)
+    : null;
   const listTicket = useRef(0);
   const ticket = useRef(0);
+  const detailWrites = useRef(new Map<string, number>());
   const refresh = useCallback(async () => {
     const stamp = ++listTicket.current;
     load(true);
@@ -41,8 +33,13 @@ export function useRuns<Run extends RecordOfRun>(
       if (stamp === listTicket.current)
         list((all) =>
           mergeRuns(
-            all,
+            all.filter((row) => row.workspaceId === workspace),
             data.runs.filter((row) => row.workspaceId === workspace),
+            {
+              replace: true,
+              selectedId: id,
+              keepMissing: (run) => detailWrites.current.get(run.id) === stamp,
+            },
           ),
         );
     } catch {
@@ -50,10 +47,11 @@ export function useRuns<Run extends RecordOfRun>(
     } finally {
       if (stamp === listTicket.current) load(false);
     }
-  }, [api, workspace]);
+  }, [api, workspace, id]);
   const update = useCallback(
     (next: Run) => {
       if (next.workspaceId !== workspace) throw new Error();
+      detailWrites.current.set(next.id, listTicket.current);
       show(next.id);
       list((all) => mergeRuns(all, [next]));
       warn(false);
@@ -108,7 +106,17 @@ export function useRuns<Run extends RecordOfRun>(
       window.removeEventListener('online', refetch);
     };
   }, [host, workspace, id, recipeId, fetchActive, refresh]);
-  return { runs, refresh, active, update, unavailable, loading, failed, fetchActive };
+  return {
+    runs,
+    refresh,
+    active,
+    update,
+    unavailable: unavailable && !active,
+    stale: unavailable && !!active,
+    loading,
+    failed,
+    fetchActive,
+  };
 }
 
 type PromptSource = {

@@ -54,7 +54,7 @@ export default defineUi((host) => {
     const { params, setParams, prompt, outputBackground } = props;
     const api = useMemo(() => atlasApi(host, workspace), [workspace]);
     const id = typeof params.runId === 'string' ? params.runId : '';
-    const { active, runs, update, refresh, fetchActive, unavailable, loading, failed } = useRuns(
+    const { active, runs, update, refresh, fetchActive, unavailable, stale, loading, failed } = useRuns(
       host,
       api,
       workspace,
@@ -164,7 +164,7 @@ export default defineUi((host) => {
     const spec = active?.contract.rows.find((s) => s.id === row?.id);
     const pixelKey =
       active?.hasAtlas && spec && active.contract.frameSemantics !== 'tiles'
-        ? JSON.stringify([id, active.compositionId ?? active.updatedAt, spec.id])
+        ? JSON.stringify([id, active.compositionId ?? 'legacy', spec.id])
         : '';
     if (pixel && pixel === pixelKey && active && spec) {
       const semantics = active.contract.frameSemantics;
@@ -237,7 +237,7 @@ export default defineUi((host) => {
             />
           )}
         </ViewHeader>
-        {failed && !unavailable && <Notice action={retry}>{t(id ? 'loadError' : 'runsError')}</Notice>}
+        {(failed || stale) && !unavailable && <Notice action={retry}>{t(id ? 'loadError' : 'runsError')}</Notice>}
         {(id || runs.length > 0) && (
           <fieldset className="sa-recent" disabled={busy}>
             <ControlDropdown

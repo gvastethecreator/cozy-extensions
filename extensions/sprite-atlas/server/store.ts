@@ -10,7 +10,15 @@ import {
   type SpriteAtlasRowState as Row,
   type SpriteAtlasRunView,
 } from '../shared/contract';
-export type RecordOfRun = Run & {
+// The previous strip belongs to the pending dispatch, never to the public row view.
+type StoredDispatch = NonNullable<Row['dispatch']> & {
+  previousStrip?: Pick<Row, 'rawPath' | 'sourceSha256' | 'normalization' | 'catalogImageId' | 'jobId'> & {
+    anchor: Run['anchor'];
+  };
+};
+export type StoredRow = Omit<Row, 'dispatch'> & { dispatch: StoredDispatch | null };
+export type RecordOfRun = Omit<Run, 'rows'> & {
+  rows: StoredRow[];
   superseded?: string[];
   fixture?: string;
   composition?: string | null;
@@ -46,9 +54,10 @@ export function view(run: RecordOfRun): SpriteAtlasRunView {
     hasAtlas: hasAtlas(run),
     compositionId: composition?.slice(6, -4) ?? null,
     hasFixture: !!fixture,
-    rows: rows.map(({ promptPath, layoutGuidePath, rawPath, normalization, ...row }) => {
+    rows: rows.map(({ promptPath, layoutGuidePath, rawPath, normalization, dispatch, ...row }) => {
+      const jobs = dispatch && (({ previousStrip, ...rest }) => rest)(dispatch);
       const details = normalization && (({ sourcePath, ...rest }) => rest)(normalization);
-      return { ...row, hasStrip: !!rawPath, hasRepeat: !!repeats?.[row.id], normalization: details };
+      return { ...row, dispatch: jobs, hasStrip: !!rawPath, hasRepeat: !!repeats?.[row.id], normalization: details };
     }),
   };
 }
@@ -136,7 +145,11 @@ export function storage(ctx: ExtensionServerContext) {
           row.frames > 0 &&
           row.frames <= 64,
       );
-      for (const file of [row.rawPath, row.normalization?.sourcePath, row.promptPath, row.layoutGuidePath])
+      const previous = row.dispatch?.previousStrip;
+      for (const file of [
+        row.rawPath, row.normalization?.sourcePath, row.promptPath, row.layoutGuidePath,
+        previous?.rawPath, previous?.normalization?.sourcePath,
+      ])
         if (file) check(file.startsWith(runDir + '/'));
     }
     if (hasAtlas(run))
