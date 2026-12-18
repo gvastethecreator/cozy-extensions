@@ -42,16 +42,34 @@ export function useHostModel(host: ExtensionUiHost, enabled: boolean) {
     return () => clearInterval(timer);
   }, [enabled, running, refresh]);
 
+  // The answer is accepted only while its inputs still hold: Unload or a mode switch during the
+  // fetch drops the bytes instead of pinning 110 MiB and advertising a model nobody wants.
+  const modelFile = model?.installed ? model.files[0] : undefined;
   useEffect(() => {
-    if (!enabled || !wanted || !model?.installed || bytes || loading || failed.current) return;
+    if (!enabled || !wanted || !modelFile || bytes || failed.current) {
+      setLoading(false);
+      return;
+    }
+    let stale = false;
     setLoading(true);
-    loadModel(api, model.files[0]!)
-      .then(setBytes, () => {
-        failed.current = true;
-        setError('badModel');
-      })
-      .finally(() => setLoading(false));
-  }, [enabled, wanted, model, bytes, loading, api]);
+    loadModel(api, modelFile)
+      .then(
+        (next) => {
+          if (!stale) setBytes(next);
+        },
+        () => {
+          if (stale) return;
+          failed.current = true;
+          setError('badModel');
+        },
+      )
+      .finally(() => {
+        if (!stale) setLoading(false);
+      });
+    return () => {
+      stale = true;
+    };
+  }, [enabled, wanted, modelFile, bytes, api]);
 
   async function act(path: string, body?: object) {
     setError('');
