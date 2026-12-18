@@ -340,7 +340,15 @@ export default defineUi((host) => {
     const [selection, setSelection] = useState<string[]>([]);
     const [scopeWorkspaces, setScopeWorkspaces] = useState<string[]>([]);
     const [guidance, setGuidance] = useState('');
-    const [busy, setBusy] = useState(false);
+    const [operation, setOperation] = useState<
+      | { kind: 'idle' }
+      | { kind: 'suggesting' }
+      | { kind: 'applying'; planId: string }
+      | { kind: 'undoing'; planId: string }
+    >({ kind: 'idle' });
+    // One operation at a time: the kind says what is running and for which plan, so the header
+    // never calls an apply "Analyzing" and a settlement lands only on its own plan.
+    const busy = operation.kind !== 'idle';
     const [error, setError] = useState<ViewError | null>(null);
     const [loaded, setLoaded] = useState(false);
     const [allPlans, setAllPlans] = useState(false);
@@ -348,7 +356,6 @@ export default defineUi((host) => {
     const [look, setLook] = useState(true);
     const [lookReady, setLookReady] = useState(false);
     const [savingSettings, setSavingSettings] = useState(false);
-    const [cancelling, setCancelling] = useState(false);
     const shownPlanId = useRef<string | null>(null);
     const mainRef = useRef<HTMLDivElement | null>(null);
     // The last error stays in the alert while it closes.
@@ -356,7 +363,6 @@ export default defineUi((host) => {
 
     const showPlan = useCallback((next: OrganizerPlan | null) => {
       shownPlanId.current = next?.id ?? null;
-      setCancelling(false);
       setPlan(next);
       setGroups(next ? next.groups.map((group) => ({ ...group, tags: [...group.tags] })) : []);
       setExcluded(new Set());
@@ -436,35 +442,50 @@ export default defineUi((host) => {
       return () => clearTimeout(timer);
     }, [active, plan, showPlan, reload]);
 
+    // Cancel stays out of the operation union: it is not gated by busy, so sharing the state
+    // would release the buttons of an Apply or Undo still in flight when the cancel settles.
+    const [cancellingId, setCancellingId] = useState<string | null>(null);
     const cancel = async (planId: string) => {
-      setCancelling(true);
+      setCancellingId(planId);
       try {
         const next = await call<OrganizerPlan>(`plans/${encodeURIComponent(planId)}/cancel`, {});
         if (shownPlanId.current === planId) showPlan(next);
       } catch (reason) {
         setError(viewError(reason));
-        setCancelling(false);
       } finally {
+        setCancellingId(null);
         void reload();
       }
     };
 
     const run = async (
       work: () => Promise<OrganizerPlan>,
-      done?: (next: OrganizerPlan) => void,
+      done: ((next: OrganizerPlan) => void) | undefined,
+      op: { kind: 'suggesting' } | { kind: 'applying'; planId: string } | { kind: 'undoing'; planId: string },
     ) => {
-      setBusy(true);
+      setOperation(op);
       setError(null);
+      // A write settles on its own plan only: opening another plan meanwhile must not be
+      // overwritten by the answer of the one the operation belongs to.
+      const guard = 'planId' in op ? op.planId : null;
+      const settle = (next: OrganizerPlan) => {
+        if (guard === null || shownPlanId.current === guard) showPlan(next);
+      };
       try {
         const next = await work();
-        showPlan(next);
+        settle(next);
         done?.(next);
       } catch (reason) {
         setError(viewError(reason));
-        // The plan may have changed (drifted images left it, a batch failed): show its new state.
-        if (plan) await call<OrganizerPlan>(`plans/${encodeURIComponent(plan.id)}`).then(showPlan, () => {});
+        // The plan may have changed (drifted images left it, a batch failed): show its new state,
+        // but only while it is still the plan on screen — never over one the user opened since.
+        const failedId = plan?.id;
+        if (failedId)
+          await call<OrganizerPlan>(`plans/${encodeURIComponent(failedId)}`).then((next) => {
+            if (shownPlanId.current === failedId) showPlan(next);
+          }, () => {});
       } finally {
-        setBusy(false);
+        setOperation({ kind: 'idle' });
         void reload();
       }
     };
@@ -480,6 +501,7 @@ export default defineUi((host) => {
           ...(look && lookReady ? { look: true } : {}),
         }),
         revealPlan,
+        { kind: 'suggesting' },
       );
 
     /** In a narrow view the plan sits below the scope and the plans list: bring it into view. */
@@ -520,9 +542,14 @@ export default defineUi((host) => {
             retry ? { apply: true } : { groups: editedGroups(), apply: true },
           ),
         afterWrite,
+        { kind: 'applying', planId },
       );
     const undo = (planId: string) =>
-      run(() => call<OrganizerPlan>(`plans/${encodeURIComponent(planId)}/undo`, {}), afterWrite);
+      run(
+        () => call<OrganizerPlan>(`plans/${encodeURIComponent(planId)}/undo`, {}),
+        afterWrite,
+        { kind: 'undoing', planId },
+      );
 
     const editable = plan ? EDITABLE.has(plan.status) : false;
     const updateGroup = (id: string, change: Partial<OrganizerPlanGroup>) =>
@@ -584,8 +611,23 @@ export default defineUi((host) => {
 
     const analyzing = plans.find((item) => TONES[item.status] === 'busy');
     const review = plans.filter((item) => EDITABLE.has(item.status)).length;
-    const [tone, state]: [Tone, string] = busy || analyzing
-      ? ['busy', t(`status.${analyzing?.status ?? 'analyzing'}`)]
+    const operationState =
+      operation.kind === 'suggesting'
+        ? t('state.planning')
+        : operation.kind === 'applying'
+          ? t('status.applying')
+          : operation.kind === 'undoing'
+            ? t('state.undoing')
+            : t('status.analyzing');
+    const [tone, state]: [Tone, string] = busy || analyzing || cancellingId
+      ? [
+          'busy',
+          cancellingId
+            ? t('state.cancelling')
+            : analyzing
+              ? t(`status.${analyzing.status}`)
+              : operationState,
+        ]
       : error?.code === 'load'
         ? ['bad', t('state.offline')]
         : !loaded
@@ -726,8 +768,8 @@ export default defineUi((host) => {
             </Reveal>
             {busy && !plan ? (
               <div className="org-placeholder">
-                <Loader label={t('state.planning')} />
-                <p>{t('state.planning')}</p>
+                <Loader label={operationState} />
+                <p>{operationState}</p>
               </div>
             ) : null}
             {!plan && !busy ? (
@@ -750,7 +792,11 @@ export default defineUi((host) => {
                 </header>
                 {plan.truncated ? <p className="org-hint">{t('summary.truncated', { count: plan.totalImages })}</p> : null}
                 <Reveal open={plan.status === 'analyzing'}>
-                  <Progress plan={plan} cancelling={cancelling} onCancel={() => void cancel(plan.id)} />
+                  <Progress
+                    plan={plan}
+                    cancelling={cancellingId === plan.id}
+                    onCancel={() => void cancel(plan.id)}
+                  />
                 </Reveal>
                 {groups.length === 0 && plan.status === 'failed' ? (
                   <div className="org-error-slot">
