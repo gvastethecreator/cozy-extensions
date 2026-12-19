@@ -9,6 +9,8 @@ import es from './es.json';
 import css from './timeline.css' with { type: 'text' };
 
 const fields = schema.properties;
+const automaticLighting = (interval: string) =>
+  interval === 'Hours' || interval === 'Years' ? 'Evolving' : fields.lightingMode.default;
 
 function DirectionIcon({ direction }: { direction: TimelineDirection }) {
   return (
@@ -44,7 +46,7 @@ export default defineUi((host) => {
     const lightingMode = String(params.lightingMode);
     const [width, height] = aspectRatio.split(':').map(Number);
     const ratio = width / height;
-    const neighbor = onion && currentRefIndex !== null
+    const neighbor = currentRefIndex !== null
       ? frames.find((frame) => frame.index === currentRefIndex + (direction === 'forward' ? -1 : 1))
       : null;
 
@@ -106,7 +108,7 @@ export default defineUi((host) => {
             {references ? (
               <>
                 <FrameImage className="tl-image" alt={t('currentFrame')} />
-                {neighbor && <FrameImage className="tl-image tl-onion" frameId={neighbor.id} alt={t('onionSkin')} />}
+                {onion && neighbor && <FrameImage className="tl-image tl-onion" frameId={neighbor.id} alt={t('onionSkin')} />}
                 <DirectionIcon direction={direction} />
                 <div className="tl-number">
                   <strong>{t('frameNumber', { index: currentRefIndex ?? '?' })}</strong>
@@ -175,28 +177,39 @@ export default defineUi((host) => {
                 ...item, image: host.api.url('assets/' + item.id.toLowerCase().replace(' ', '-') + '.webp'),
               }))}
               onChange={(value) => {
-                const evolve = !chosenLight.current && lightingMode === 'Locked' && ['Hours', 'Years'].includes(value);
-                setParams(derive({ timeDeltaLabel: value, lightingMode: evolve ? 'Evolving' : lightingMode }));
+                const auto = !chosenLight.current && lightingMode === automaticLighting(timeDeltaLabel);
+                setParams(derive({ timeDeltaLabel: value, lightingMode: auto ? automaticLighting(value) : lightingMode }));
               }} />
           </Group>
         </>}
         controls={<>
           <Group>
-            <span className="dock-name">{t('motion')}</span>
-            <OptionList label={t('motion')} value={motionAmount} options={options(fields.motionAmount.enum)}
-              onChange={(value) => setParams(derive({ motionAmount: value }))} />
-            <span className="dock-name">{t('lighting')}</span>
-            <OptionList label={t('lighting')} value={lightingMode} options={options(fields.lightingMode.enum)}
-              onChange={(value) => { chosenLight.current = true; setParams(derive({ lightingMode: value })); }} />
+            <span className="dock-name" tabIndex={0} data-tooltip={t('motion.hint')}>{t('motion')}</span>
+            <div className="tl-option">
+              <OptionList label={t('motion')} value={motionAmount} options={options(fields.motionAmount.enum)}
+                onChange={(value) => setParams(derive({ motionAmount: value }))} />
+            </div>
+            <span className="dock-name" tabIndex={0} data-tooltip={t('light.hint')}>{t('lighting')}</span>
+            <div className="tl-option">
+              <OptionList label={t('lighting')} value={lightingMode} options={options(fields.lightingMode.enum)}
+                onChange={(value) => { chosenLight.current = true; setParams(derive({ lightingMode: value })); }} />
+            </div>
+            <button type="button" className="dock-auto"
+              aria-pressed={lightingMode === automaticLighting(timeDeltaLabel) && !chosenLight.current}
+              aria-label={t('lighting') + ' · ' + t('auto')} data-tooltip={t('auto.back')}
+              onClick={() => {
+                chosenLight.current = false;
+                setParams(derive({ lightingMode: automaticLighting(timeDeltaLabel) }));
+              }}>{t('auto')}</button>
           </Group>
           <Group>
-            <span className="dock-name">{t('camera')}</span>
+            <span className="dock-name" tabIndex={0} data-tooltip={t('camera.' + cameraMode + 'Hint')}>{t('camera')}</span>
             <TextChoice label={t('camera')} value={cameraMode} choices={options(['locked', 'dynamic'])}
               onChange={(value) => setParams(derive({ cameraMode: value }))} />
           </Group>
           <Group>
-            <Button type="button" variant={onion ? 'default' : 'secondary'} aria-pressed={onion}
-              data-tooltip={t('onionSkinTooltip')} onClick={() => setOnion(!onion)}>{t('onionSkin')}</Button>
+            <Button type="button" variant={neighbor && onion ? 'default' : 'secondary'} aria-pressed={!!neighbor && onion}
+              disabled={!neighbor} data-tooltip={t(neighbor ? 'onion.hint' : 'onion.off')} onClick={() => setOnion(!onion)}>{t('onionSkin')}</Button>
           </Group>
         </>}
       />

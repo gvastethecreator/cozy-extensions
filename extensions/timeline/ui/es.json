@@ -4,7 +4,6 @@
   "motion": "Movimiento",
   "lighting": "Iluminación",
   "camera": "Cámara",
-  "onionSkinTooltip": "Muestra encima el fotograma anterior, tenue",
   "onionSkin": "Papel cebolla",
   "currentFrame": "Fotograma actual",
   "frameNumber": "Fotograma: {index}",
@@ -48,5 +47,13 @@
   "direction.forward": "Después",
   "direction.forwardHint": "Qué pasa después de este fotograma.",
   "interval.later": "Cuánto después",
-  "interval.earlier": "Cuánto antes"
+  "interval.earlier": "Cuánto antes",
+  "camera.lockedHint": "El mismo lugar, lente y encuadre.",
+  "camera.dynamicHint": "Puede moverse un poco para seguir la acción.",
+  "motion.hint": "Cuánto cambian la pose y el lugar entre los dos fotogramas.",
+  "light.hint": "Auto conserva la luz, y la deja cambiar con las horas y los años.",
+  "onion.hint": "El fotograma de al lado, tenue, encima.",
+  "onion.off": "Todavía no hay un fotograma de ese lado para comparar.",
+  "auto": "Auto",
+  "auto.back": "Volver al valor automático"
 }

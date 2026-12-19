@@ -1,3 +1,4 @@
+.tl-option { min-width: 9rem; }
 .tl-direction { pointer-events: none; fill: currentColor; }
 .tl-direction[data-direction=backward] { scale: -1 1; }
 .tl-canvas {
