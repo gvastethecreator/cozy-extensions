@@ -14,7 +14,11 @@ export function createAnimationSequenceReferenceDirective(referenceFrameIds: str
   return `Use sequence references: ${referenceFrameIds.join(', ')}. Preserve identity and motion continuity from those frames.`;
 }
 
-export function createAnimationSequenceOutputDirective(frameId: string, ordinal: number, total: number) {
+export function createAnimationSequenceOutputDirective(
+  frameId: string,
+  ordinal: number,
+  total: number,
+) {
   return `Generate only ${frameId} (${ordinal}/${total}) as one finished animation frame. Do not create a video, grid, captioned storyboard, or contact sheet.`;
 }
 
@@ -82,7 +86,9 @@ export const buildSpec: ExtensionWorkflowDefinition['buildSpec'] = ({
       title: 'Frame Target',
       directives: [
         directive('Strategy', frame.strategy),
-        pose ? directive('Pose and continuity', pose) : directive('Semantic Phase', frame.semanticPhase),
+        pose
+          ? directive('Pose and continuity', pose)
+          : directive('Semantic Phase', frame.semanticPhase),
         directive(
           'References',
           pose
@@ -97,6 +103,7 @@ export const buildSpec: ExtensionWorkflowDefinition['buildSpec'] = ({
     },
   ];
   return {
+    dimensions: contract.dimensions,
     task: correcting ? 'image_edit' : 'image_generate',
     prompt,
     negativePrompt,
@@ -107,7 +114,9 @@ export const buildSpec: ExtensionWorkflowDefinition['buildSpec'] = ({
       sections,
     },
     quality: {
-      style: contract.styleLock ? 'Style-locked animation frame sequence' : 'Animation frame sequence',
+      style: contract.styleLock
+        ? 'Style-locked animation frame sequence'
+        : 'Animation frame sequence',
       constraints: [
         `Generate one single frame for ${frame?.id ?? 'the selected frame'}.`,
         `Keep ${contract.continuity} continuity across the frame sequence.`,
@@ -119,7 +128,8 @@ export const buildSpec: ExtensionWorkflowDefinition['buildSpec'] = ({
       correcting && index === 0
         ? {
             role: 'input',
-            instruction: 'The frame to correct. Keep what already works and fix it to fit its neighbours.',
+            instruction:
+              'The frame to correct. Keep what already works and fix it to fit its neighbours.',
           }
         : {
             role: 'reference',

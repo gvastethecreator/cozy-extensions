@@ -60,7 +60,11 @@ function Check({
 }) {
   return (
     <label className="as-check">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.currentTarget.checked)} />
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.currentTarget.checked)}
+      />
       {label}
     </label>
   );
@@ -71,15 +75,13 @@ export function Settings({
   props,
   contract,
   busy,
-  prepare,
 }: {
   host: ExtensionUiHost;
   props: ExtensionWorkflowViewProps;
   contract: Contract;
   busy: boolean;
-  prepare: () => void;
 }) {
-  const { Button, ControlDropdown, icons } = uiComponents(host);
+  const { ControlDropdown } = uiComponents(host);
   const { t } = host;
   const { params, prompt, setParams } = props;
   const patch = (key: string, value: unknown) => setParams({ ...params, [key]: value });
@@ -124,7 +126,10 @@ export function Settings({
             <ControlDropdown
               title={t('motionView')}
               value={contract.motionView ?? motion.views[0]!}
-              options={motion.views.map((view) => ({ value: view, label: motionViews[view][lang] }))}
+              options={motion.views.map((view) => ({
+                value: view,
+                label: motionViews[view][lang],
+              }))}
               onSelect={(view) => patch('motionView', view)}
             />
           )}
@@ -172,7 +177,11 @@ export function Settings({
           />
         </Row>
         {!motion && (
-          <Check label={t('cyclic')} checked={contract.cyclic} onChange={(on) => patch('cyclic', on)} />
+          <Check
+            label={t('cyclic')}
+            checked={contract.cyclic}
+            onChange={(on) => patch('cyclic', on)}
+          />
         )}
         <details className="as-details">
           <summary>{t('more')}</summary>
@@ -183,7 +192,12 @@ export function Settings({
                 {picker('continuity', ANIMATION_SEQUENCE_CONTINUITY)}
               </div>
               {(['pinEdges', 'styleLock'] as const).map((key) => (
-                <Check key={key} label={t(key)} checked={contract[key]} onChange={(on) => patch(key, on)} />
+                <Check
+                  key={key}
+                  label={t(key)}
+                  checked={contract[key]}
+                  onChange={(on) => patch(key, on)}
+                />
               ))}
             </>
           )}
@@ -207,15 +221,6 @@ export function Settings({
         </details>
       </fieldset>
       <div className="as-foot">
-        <Button
-          type="button"
-          disabled={busy || !prompt.trim()}
-          data-tooltip={t('draftNote')}
-          onClick={prepare}
-        >
-          <icons.sparkles size={16} />
-          {t('prepare')}
-        </Button>
         {!prompt.trim() && (
           <p role="status" className="cv-hint">
             {t('needPrompt')}

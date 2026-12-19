@@ -163,5 +163,22 @@
   "reason.fix": "Generate the frame again or attach an image.",
   "exportAgain": "Export GIF again",
   "needFrames": "Every frame needs an image to export the GIF.",
-  "pixelTip": "Turns the sequence into pixel art with a short palette."
+  "pixelTip": "Turns the sequence into pixel art with a short palette.",
+  "runSubject": "Subject",
+  "runHint": "Describe what to draw",
+  "runAdd": "Add reference",
+  "runRemove": "Remove reference",
+  "runStop": "Stop",
+  "runStopping": "Stopping",
+  "runProgress": "Stop after the current step",
+  "runSingle": "Review 1 image",
+  "runStart": "Review {n} images",
+  "runRetry": "Retry pending steps",
+  "runExample": "Try example",
+  "runDetails": "Details",
+  "runViewer": "Viewer",
+  "runPlan": "Plan",
+  "runChanged": "The run changed. Refresh it before continuing.",
+  "runPreview": "Example",
+  "runSample": "A cat in goggles flies a red seaplane. It rises and dips over the lake at sunset."
 }

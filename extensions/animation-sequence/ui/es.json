@@ -163,5 +163,22 @@
   "reason.fix": "Genera el fotograma otra vez o adjunta una imagen.",
   "exportAgain": "Exportar GIF de nuevo",
   "needFrames": "Cada fotograma necesita una imagen para exportar el GIF.",
-  "pixelTip": "Convierte la secuencia en pixel art con una paleta corta."
+  "pixelTip": "Convierte la secuencia en pixel art con una paleta corta.",
+  "runSubject": "Personaje o escena",
+  "runHint": "Describe qué quieres dibujar",
+  "runAdd": "Añadir referencia",
+  "runRemove": "Quitar referencia",
+  "runStop": "Detener",
+  "runStopping": "Deteniendo",
+  "runProgress": "Detener al terminar el paso actual",
+  "runSingle": "Revisar 1 imagen",
+  "runStart": "Revisar {n} imágenes",
+  "runRetry": "Reintentar pendientes",
+  "runExample": "Ver ejemplo",
+  "runDetails": "Detalles",
+  "runViewer": "Visor",
+  "runPlan": "Plan",
+  "runChanged": "La ejecución cambió. Actualízala antes de continuar.",
+  "runPreview": "Ejemplo",
+  "runSample": "Un gato con gafas de aviador pilota un hidroavión rojo. Sube y baja sobre el lago al atardecer."
 }

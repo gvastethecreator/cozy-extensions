@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { defineUi, type ExtensionWorkflowViewProps } from '@cozy-extensions/sdk';
-import { createComponents, uiComponents } from '@cozy-extensions/sdk/react';
+import { RunDock, useOrderedRun } from '../../shared/RunDock';
+import { uiComponents } from '@cozy-extensions/sdk/react';
 import {
   createAnimationSequenceContract,
   createAnimationSequenceFramePlan,
@@ -41,7 +42,7 @@ export default defineUi((host) => {
   host.registerMessages('en', { ...en, ...pixelEn });
   host.registerMessages('es', { ...es, ...pixelEs });
   const { t } = host;
-  const { Layout } = createComponents(host);
+
   const { Button, ControlDropdown, Loader, icons } = uiComponents(host);
   function View(props: ExtensionWorkflowViewProps) {
     return props.workspaceId ? (
@@ -58,13 +59,8 @@ export default defineUi((host) => {
     const { params, setParams, prompt, outputBackground, generateBlock } = props;
     const api = useMemo(() => sequenceApi(host, workspace), [workspace]);
     const id = typeof params.runId === 'string' ? params.runId : '';
-    const { active, runs, loading, failed, refresh, fetchActive, unavailable, stale, update } = useRuns(
-      host,
-      api,
-      workspace,
-      id,
-      'animation-sequence',
-    );
+    const { active, runs, loading, failed, refresh, fetchActive, unavailable, stale, update } =
+      useRuns(host, api, workspace, id, 'animation-sequence');
     const draft = useMemo(
       () =>
         createAnimationSequenceContract({
@@ -82,7 +78,10 @@ export default defineUi((host) => {
     const contract = active?.contract ?? draft;
     const motion = getMotionPreset(contract.motionPreset);
     const lang = props.language === 'es' ? 'es' : 'en';
-    const plan = useMemo(() => active?.framePlan ?? createAnimationSequenceFramePlan(draft), [active, draft]);
+    const plan = useMemo(
+      () => active?.framePlan ?? createAnimationSequenceFramePlan(draft),
+      [active, draft],
+    );
     const selected = selectFrame(plan, params.frameId);
     const frame = active?.frames.find((f) => f.id === selected.id);
     const text = usePrompt(api, active?.id ?? '', selected.id);
@@ -95,7 +94,10 @@ export default defineUi((host) => {
     const latest = useRef(params);
     latest.current = params;
     const lock = useRef(false);
-    const busy = working || props.isGenerating;
+    const queue = useOrderedRun(id);
+    const [details, inspect] = useState(false);
+    const [showGif, watch] = useState(false);
+    const busy = !!queue.step || working || props.isGenerating;
     const key = id + '/' + selected.id;
     const generated = active?.frames.filter((f) => f.status === 'generated').length ?? 0;
     const currentJob = !!frame && isAnimationSequenceFrameAwaitingJob(frame);
@@ -118,7 +120,9 @@ export default defineUi((host) => {
     const gif = active?.exports.find((entry) => entry.format === 'gif');
     const ready = generated === plan.frames.length;
     const pending =
-      output?.run.id === id && output.run.exports[0]?.createdAt === gif?.createdAt && gif ? output : null;
+      output?.run.id === id && output.run.exports[0]?.createdAt === gif?.createdAt && gif
+        ? output
+        : null;
     useEffect(() => {
       scope.current = true;
       return () => {
@@ -130,6 +134,7 @@ export default defineUi((host) => {
     }, [key]);
 
     function select(runId: string, frameId = '') {
+      watch(false);
       setParams({ ...latest.current, runId, frameId });
       report(null);
     }
@@ -200,13 +205,17 @@ export default defineUi((host) => {
         if (!scope.current) return null;
         update(result.run);
         offer(result);
-        return save(result);
+        watch(true);
+        return result.jobId && props.captureOutput ? t('visualReview') : t('downloadOnly');
       }, 'exportFailed');
     }
 
     const pixelKey =
       active && ready
-        ? JSON.stringify([active.id, active.frames.map((frame) => frame.catalogImageId ?? frame.id)])
+        ? JSON.stringify([
+            active.id,
+            active.frames.map((frame) => frame.catalogImageId ?? frame.id),
+          ])
         : '';
     if (pixel && pixel === pixelKey && active) {
       const first = active.frames.find((item) => item.index === 0);
@@ -255,10 +264,88 @@ export default defineUi((host) => {
             : ['busy', t('loading')];
     const blocked = busy || unavailable;
     const savable = pending?.jobId && props.captureOutput ? pending : null;
+    const waiting = active?.frames.some((f) => isAnimationSequenceFrameAwaitingJob(f));
+    const remaining = plan.generationOrder.filter(
+      (key) => active?.frames.find((f) => f.id === key)?.status !== 'generated',
+    );
+    function generate() {
+      if (!active || !props.reviewRun || blocked || waiting) return;
+      const prompts = new Map<string, string>();
+      let previous = '';
+      const sync = async () => {
+        const run = await api.sync(id);
+        if (
+          !scope.current ||
+          latest.current.runId !== id ||
+          run.id !== id ||
+          run.workspaceId !== workspace
+        )
+          throw new Error(t('runChanged'));
+        update(run);
+        if (
+          previous &&
+          !run.frames.some((f) => f.id === previous && f.status === 'generated' && f.catalogImageId)
+        )
+          throw new Error(t('submitFailed'));
+        return run;
+      };
+      void queue.start(
+        async () => {
+          const items = [];
+          for (const key of remaining) {
+            const response = await api.prompt(id, key);
+            if (response.frameId !== key) throw new Error(t('runChanged'));
+            prompts.set(key, response.prompt);
+            const item = selectFrame(plan, key);
+            items.push({
+              id: key,
+              prompt: response.prompt,
+              variants: contract.variantsPerFrame,
+              referenceImageIds: references(plan, item, active.frames, false).images,
+            });
+          }
+          return items;
+        },
+        props.reviewRun,
+        async (key) => {
+          const run = await sync();
+          const first = active.frames.find((f) => f.id === key);
+          const live = run.frames.find((f) => f.id === key);
+          if (
+            !first ||
+            !live ||
+            first.status !== live.status ||
+            first.jobId !== live.jobId ||
+            first.updatedAt !== live.updatedAt ||
+            isAnimationSequenceFrameAwaitingJob(live)
+          )
+            throw new Error(t('runChanged'));
+          const request = prepareHandoff(
+            run,
+            selectFrame(run.framePlan, key),
+            prompts.get(key)!,
+            false,
+          );
+          if (!request) throw new Error(t('submitFailed'));
+          previous = key;
+          return request;
+        },
+        async () => {
+          await sync();
+        },
+        fetchActive,
+        t('submitFailed'),
+      );
+    }
     const controls = (
       <div className="cv as-controls">
         <style>{viewCss + css}</style>
-        <ViewHeader icon={<Icon name="play" size={18} />} title={t('name')} tone={tone} state={state}>
+        <ViewHeader
+          icon={<Icon name="play" size={18} />}
+          title={t('name')}
+          tone={tone}
+          state={state}
+        >
           {(id || runs.length > 0) && (
             <IconAction
               icon={<icons.refresh size={16} />}
@@ -310,7 +397,7 @@ export default defineUi((host) => {
           </fieldset>
         )}
         {!id ? (
-          <Settings host={host} props={props} contract={draft} busy={busy} prepare={create} />
+          <Settings host={host} props={props} contract={draft} busy={busy} />
         ) : (
           active && (
             <>
@@ -326,20 +413,10 @@ export default defineUi((host) => {
                 <Row label={t('background')}>{t(contract.background)}</Row>
                 <Row label={t('variants')}>{contract.variantsPerFrame}</Row>
               </div>
-              {savable && (
-                <Button
-                  type="button"
-                  disabled={blocked}
-                  onClick={() => void perform(() => save(savable), 'saveFailed')}
-                >
-                  <Icon name="photo" />
-                  {t('save')}
-                </Button>
-              )}
               {gif && (
                 <Button
                   type="button"
-                  variant={savable ? 'secondary' : 'default'}
+                  variant="secondary"
                   disabled={blocked}
                   onClick={() =>
                     void perform(async () => {
@@ -352,18 +429,26 @@ export default defineUi((host) => {
                   {t('download')}
                 </Button>
               )}
-              <Button
-                type="button"
-                variant={ready && !gif ? 'default' : 'secondary'}
-                disabled={!ready || blocked}
-                data-tooltip={t(size.reduced ? 'reducedNote' : 'exportNote')}
-                onClick={() => encode(active)}
-              >
-                <Icon name="play" />
-                {size.reduced
-                  ? t('reduce', { w: size.width, h: size.height })
-                  : t(gif ? 'exportAgain' : 'export')}
-              </Button>
+              {gif && (
+                <Button
+                  type="button"
+                  disabled={busy}
+                  variant="secondary"
+                  onClick={() => watch(!showGif)}
+                >
+                  {showGif ? t('runViewer') : t('preview') + ' GIF'}
+                </Button>
+              )}
+              {gif && savable && (
+                <Button
+                  type="button"
+                  disabled={busy}
+                  variant="secondary"
+                  onClick={() => encode(active)}
+                >
+                  {t('exportAgain')}
+                </Button>
+              )}
               {!ready && <p className="cv-hint">{t('needFrames')}</p>}
               {pixelKey && (
                 <Button
@@ -432,90 +517,216 @@ export default defineUi((host) => {
         )}
       </div>
     );
+    const example =
+      !id &&
+      !motion &&
+      !props.references &&
+      plan.frames.length === 8 &&
+      (!prompt || prompt === t('runSample'));
+    const need = !id
+      ? !prompt.trim()
+        ? t('needPrompt')
+        : null
+      : !active
+        ? t('loading')
+        : waiting
+          ? t('working')
+          : !ready
+            ? generateBlock || (!props.reviewRun ? t('noGenerate') : null)
+            : null;
+    const label = !id
+      ? t('prepare')
+      : !ready
+        ? t(
+            queue.error
+              ? 'runRetry'
+              : remaining.length * contract.variantsPerFrame === 1
+                ? 'runSingle'
+                : 'runStart',
+            {
+              n: remaining.length * contract.variantsPerFrame,
+            },
+          )
+        : savable
+          ? t('save')
+          : size.reduced
+            ? t('reduce', { w: size.width, h: size.height })
+            : t(gif ? 'exportAgain' : 'export');
+    const execute = !active
+      ? create
+      : !ready
+        ? generate
+        : savable
+          ? () => void perform(() => save(savable), 'saveFailed')
+          : () => encode(active);
     return (
-      <Layout controls={controls} editorLabel={t('editor')}>
-        <div className="cv as-editor">
-          {result && <Notice tone={result.error ? 'error' : 'note'}>{result.message}</Notice>}
-          {unavailable && !active ? (
-            <EmptyState
-              icon={<Icon name="alert" size={22} />}
-              title={t('loadError')}
-              text={t('loadErrorHint')}
-            >
-              <Button type="button" disabled={loading} onClick={reload}>
-                {t('retry')}
-              </Button>
-            </EmptyState>
-          ) : id && !active ? (
-            <div className="cv-empty">
-              <Loader label={t('loading')} />
-              <p>{t('loading')}</p>
-            </div>
-          ) : (
-            <>
-              <div className="as-heading">
-                <div>
-                  <h2>{active ? runTitle(t, active.title) : t('title', { n: plan.frames.length })}</h2>
-                  <p className="cv-hint">
-                    {contract.dimensions.width} × {contract.dimensions.height} px · {contract.fps} FPS
-                  </p>
-                </div>
-                {active && next && next !== selected.id && (
+      <Preview
+        key={id + ':' + contract.fps + ':' + contract.cyclic}
+        host={host}
+        motion={motion}
+        lang={lang}
+        api={api}
+        run={active}
+        plan={plan}
+        selected={selected.index}
+        choose={choose}
+        busy={busy}
+        example={example}
+        render={(screen, transport) => (
+          <RunDock
+            host={host}
+            props={props}
+            title={t('name')}
+            rail={controls}
+            queue={queue}
+            label={label}
+            disabled={blocked || !!need}
+            hint={need || state}
+            execute={execute}
+            controls={
+              <>
+                <div className="run-line">
+                  <strong>{example ? t('runPreview') : t('frame', { n: selected.ordinal })}</strong>
+                  <span>
+                    {contract.dimensions.width} × {contract.dimensions.height} px
+                  </span>
                   <Button
                     type="button"
                     size="sm"
                     variant="secondary"
-                    disabled={busy}
-                    onClick={() => select(id, next)}
+                    onClick={() => inspect(!details)}
                   >
-                    {t('nextFrame')}
-                    <Icon name="right" size={14} />
+                    {t(details ? 'runViewer' : 'runDetails')}
                   </Button>
-                )}
-              </div>
-              {unavailable && <Notice action={again(reload)}>{t('loadError')}</Notice>}
-              {motion && contract.motionView && (
-                <MotionPlan motion={motion} view={contract.motionView} lang={lang} t={t} />
+                  {!id && !prompt && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        props.setPrompt(t('runSample'));
+                        const nextParams: Record<string, unknown> = {
+                          ...params,
+                          frameCount: 8,
+                          aspectRatio: '16:9',
+                        };
+                        delete nextParams.motionPreset;
+                        setParams(nextParams);
+                      }}
+                    >
+                      {t('runExample')}
+                    </Button>
+                  )}
+                </div>
+                {transport}
+              </>
+            }
+          >
+            <div className="cv as-editor">
+              {result && <Notice tone={result.error ? 'error' : 'note'}>{result.message}</Notice>}
+              {unavailable && !active ? (
+                <EmptyState
+                  icon={<Icon name="alert" size={22} />}
+                  title={t('loadError')}
+                  text={t('loadErrorHint')}
+                >
+                  <Button type="button" disabled={loading} onClick={reload}>
+                    {t('retry')}
+                  </Button>
+                </EmptyState>
+              ) : id && !active ? (
+                <div className="cv-empty">
+                  <Loader label={t('loading')} />
+                  <p>{t('loading')}</p>
+                </div>
+              ) : (
+                <>
+                  <div className="as-stage" data-details={details}>
+                    {showGif && gif ? (
+                      <div className="as-screen">
+                        <img
+                          src={host.api.url(
+                            'runs/' +
+                              encodeURIComponent(id) +
+                              '/files/gif?' +
+                              new URLSearchParams({ workspaceId: workspace, v: gif.createdAt }),
+                          )}
+                          alt={t('preview') + ' GIF'}
+                        />
+                      </div>
+                    ) : (
+                      screen
+                    )}
+                    {details && (
+                      <div className="as-stack">
+                        <div className="as-heading">
+                          <div>
+                            <h2>
+                              {active
+                                ? runTitle(t, active.title)
+                                : t('title', { n: plan.frames.length })}
+                            </h2>
+                            <p className="cv-hint">
+                              {contract.dimensions.width} × {contract.dimensions.height} px ·{' '}
+                              {contract.fps} FPS
+                            </p>
+                          </div>
+                          {active && next && next !== selected.id && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="secondary"
+                              disabled={busy}
+                              onClick={() => select(id, next)}
+                            >
+                              {t('nextFrame')}
+                              <Icon name="right" size={14} />
+                            </Button>
+                          )}
+                        </div>
+                        {unavailable && <Notice action={again(reload)}>{t('loadError')}</Notice>}
+                        {motion && contract.motionView && (
+                          <MotionPlan
+                            motion={motion}
+                            view={contract.motionView}
+                            lang={lang}
+                            t={t}
+                          />
+                        )}
+                        <FramePanel
+                          host={host}
+                          api={api}
+                          run={active}
+                          plan={plan}
+                          selected={selected}
+                          lang={lang}
+                          draftPrompt={prompt.trim() ? selected.prompt : ''}
+                          text={text}
+                          refs={refs}
+                          shared={
+                            props.references ? { used: shared, total: props.references } : null
+                          }
+                          generateBlock={
+                            generateBlock || (props.generateRunItem ? null : t('noGenerate'))
+                          }
+                          generationDisabled={generationDisabled}
+                          locked={blocked || currentJob}
+                          submit={submit}
+                          attach={(image) => {
+                            if (frame) mutate(() => api.attach(id, frame.id, image), 'attached');
+                          }}
+                          gallery={attachment === key}
+                          showGallery={(open) => attach(open ? key : '')}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </>
               )}
-              <div className="as-stage">
-                <Preview
-                  key={id}
-                  host={host}
-                  motion={motion}
-                  lang={lang}
-                  api={api}
-                  run={active}
-                  plan={plan}
-                  selected={selected.index}
-                  choose={choose}
-                  busy={busy}
-                />
-                <FramePanel
-                  host={host}
-                  api={api}
-                  run={active}
-                  plan={plan}
-                  selected={selected}
-                  lang={lang}
-                  draftPrompt={prompt.trim() ? selected.prompt : ''}
-                  text={text}
-                  refs={refs}
-                  shared={props.references ? { used: shared, total: props.references } : null}
-                  generateBlock={generateBlock || (props.generateRunItem ? null : t('noGenerate'))}
-                  generationDisabled={generationDisabled}
-                  locked={blocked || currentJob}
-                  submit={submit}
-                  attach={(image) => {
-                    if (frame) mutate(() => api.attach(id, frame.id, image), 'attached');
-                  }}
-                  gallery={attachment === key}
-                  showGallery={(open) => attach(open ? key : '')}
-                />
-              </div>
-            </>
-          )}
-        </div>
-      </Layout>
+            </div>
+          </RunDock>
+        )}
+      />
     );
   }
   return { workflows: { 'animation-sequence': { View, buildSpec } } };
