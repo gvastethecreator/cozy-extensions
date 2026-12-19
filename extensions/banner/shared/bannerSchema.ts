@@ -7,6 +7,16 @@ export const bannerCell = z.strictObject({
     .max(180)
     .regex(/^[a-zA-Z0-9_-]+$/)
     .nullable(),
+  receipt: z
+    .strictObject({
+      requestId: z
+        .string()
+        .regex(/^batch-[a-zA-Z0-9-]{2,122}$/)
+        .max(128),
+      jobId: z.string().max(180).nullable(),
+      state: z.enum(['running', 'failed', 'review', 'done']),
+    })
+    .optional(),
   prompt: z.string().max(2000),
   title: z.string().max(36),
   subtitle: z.string().max(48),
@@ -52,7 +62,16 @@ export const bannerDraft = z.strictObject({
     .describe(
       'Optional grid boxes in cell order. Use integer coordinates from the top left, 12 columns and 6 rows. Omit to apply the preset.',
     ),
-  cells: z.array(bannerCell).length(3),
+  cells: z
+    .array(bannerCell)
+    .length(3)
+    .refine((cells) => {
+      const requests = cells.flatMap((c) => (c.receipt ? [c.receipt.requestId] : []));
+      return (
+        new Set(requests).size === requests.length &&
+        cells.filter((c) => c.receipt?.state === 'running').length <= 1
+      );
+    }, 'Use distinct cell request IDs and run only one picture at a time.'),
 });
 export type BannerDraft = z.infer<typeof bannerDraft>;
 export type BannerCell = z.infer<typeof bannerCell>;

@@ -1,12 +1,14 @@
 import { defineServer, ToolError } from '@cozy-extensions/sdk';
 import { bannerDraft } from '../shared/banner';
 import { workflow } from '../shared/workflow';
+import { generation } from './generation';
 import { store } from './store';
 
 export default defineServer((ctx) => {
   const drafts = store(ctx);
+  const { runs, read } = generation(ctx, drafts);
   return {
-    workflows: { banner: workflow },
+    workflows: { banner: { ...workflow, runs } },
     routes: {
       async fetch(request: Request) {
         const { pathname, searchParams: q } = new URL(request.url);
@@ -18,7 +20,7 @@ export default defineServer((ctx) => {
             return Response.json(await drafts.update(workspaceId, () => parsed.data));
           }
           if (request.method !== 'GET') return new Response(null, { status: 405 });
-          if (pathname === '/draft') return Response.json(await drafts.read(workspaceId));
+          if (pathname === '/draft') return Response.json(await read(workspaceId));
           if (pathname === '/images') {
             let cursor = q.get('cursor') || undefined;
             const term = (q.get('q') || '').trim().toLowerCase();

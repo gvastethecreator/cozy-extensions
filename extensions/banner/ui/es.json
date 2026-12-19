@@ -59,12 +59,13 @@
   "generate": "Generar imagen",
   "more": "Generar otra imagen",
   "running": "Generando…",
-  "cancel": "Cancelar generación",
+  "cancel": "Dejar de esperar",
   "failed": "Falló la generación",
   "review": "Revisa el trabajo antes de continuar",
   "refresh": "Comprobar estado",
   "undo": "Deshacer",
   "move": "Arrastra para mover. Usa las flechas y Mayús para cambiar el tamaño.",
   "resize": "Arrastra para cambiar el tamaño",
-  "invalid": "La celda no cabe aquí"
+  "invalid": "La celda no cabe aquí",
+  "cancelHint": "Conserva la imagen actual. El trabajo puede terminar en la Biblioteca."
 }

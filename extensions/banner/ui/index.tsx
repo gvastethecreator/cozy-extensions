@@ -50,6 +50,7 @@ const IconDownload = icon('M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4');
 const IconPlus = icon('M12 5v14M5 12h14');
 const IconArrowsExchange = icon('M3 8h17l-4-4M21 16H4l4 4');
 const IconLayoutCollage = icon('M3 4h18v16H3zM13 4v16M13 12h8');
+const IconLoader2 = icon('M20 12a8 8 0 1 1-8-8');
 
 export default defineUi((host) => {
   host.registerMessages('es', es);
@@ -57,7 +58,12 @@ export default defineUi((host) => {
   const { t } = host;
   const { Layout, ChoiceTiles } = createComponents(host).dock!;
   const {
-    icons: { trash: IconTrash, check: IconCheck },
+    icons: {
+      trash: IconTrash,
+      check: IconCheck,
+      sparkles: IconSparkles,
+      alert: IconAlertTriangleFilled,
+    },
   } = uiComponents(host);
   const draftRoute = (workspaceId: string) => 'draft?' + new URLSearchParams({ workspaceId });
   const readBanner = (id: string) => host.api.json<BannerDraft>(draftRoute(id));
@@ -249,6 +255,7 @@ export default defineUi((host) => {
       void writes.current.catch(() => setStatus('saveFailed'));
     }
     function change(changes: Partial<BannerCell>, index = selected) {
+      if ('imageId' in changes && !changes.receipt) changes = { ...changes, receipt: undefined };
       const next = current.current;
       update({
         ...next,
@@ -283,7 +290,128 @@ export default defineUi((host) => {
       setDone(true);
       setClean(true);
     }
-    const complete = !pending && !failed && !!preview && count === 3 && !preview.missing.length;
+    const busy = draft.cells.findIndex((c) => c.receipt?.state === 'running');
+    const running = busy >= 0;
+    const waitingId = draft.cells[busy]?.receipt?.requestId;
+    const [unavailable, warning] = useState(false);
+    const [submitting, confirming] = useState(false);
+    const watched = useRef('');
+    const state = cell.receipt?.state;
+    const problem = state && state !== 'running' && state !== 'done' ? state : null;
+    function accept(next: BannerDraft) {
+      current.current = next;
+      revision.current = next.revision;
+      setDraft(next);
+      setPending(next.cells.some((c) => c.imageId));
+      warning(false);
+    }
+    useEffect(() => {
+      if (!waitingId || submitting) return;
+      let active = true;
+      if (props.isGenerating) watched.current = waitingId;
+      const refresh = async () => {
+        try {
+          await writes.current;
+          const latest = await readBanner(workspaceId);
+          if (
+            !active ||
+            current.current.cells[busy]?.receipt?.requestId !== waitingId ||
+            latest.revision < revision.current
+          )
+            return;
+          if (latest.revision > revision.current) accept(latest);
+          if (
+            !props.isGenerating &&
+            watched.current === waitingId &&
+            latest.cells[busy]?.receipt?.state === 'running' &&
+            !latest.cells[busy].receipt?.jobId
+          ) {
+            watched.current = '';
+            change({ receipt: { requestId: waitingId, state: 'failed', jobId: null } }, busy);
+          }
+        } catch {
+          if (active) warning(true);
+        }
+      };
+      void refresh();
+      const unsubscribe = host.events.subscribe('workflow-run.updated', refresh);
+      window.addEventListener('focus', refresh);
+      const timer = setInterval(refresh, 2500);
+      return () => {
+        active = false;
+        unsubscribe();
+        window.removeEventListener('focus', refresh);
+        clearInterval(timer);
+      };
+    }, [waitingId, busy, submitting, props.isGenerating, workspaceId]);
+    async function action() {
+      if (running) {
+        const latest = await readBanner(workspaceId).catch(() => null);
+        if (!latest) {
+          warning(true);
+          return;
+        }
+        accept(latest);
+        if (latest.cells[busy].receipt?.state === 'running' && !unavailable)
+          change({ receipt: undefined }, busy);
+        return;
+      }
+      if (
+        !cell.prompt.trim() ||
+        !props.generateRunItem ||
+        current.current.cells.some((c) => c.receipt?.state === 'running')
+      )
+        return;
+      const requestId = 'batch-' + crypto.randomUUID();
+      const receipt = { requestId, jobId: null };
+      confirming(true);
+      change({ receipt: { ...receipt, state: 'running' } });
+      try {
+        await writes.current;
+        const approved = await props.generateRunItem({
+          runId: 'canvas',
+          params: { runId: 'canvas', runItemId: 'cell-' + (selected + 1), dispatchId: requestId },
+          prompt: cell.prompt.trim(),
+          variants: 1,
+          referenceImageIds: [],
+        });
+        if (!approved) change({ receipt: cell.receipt });
+      } catch {
+        change({ receipt: { ...receipt, state: 'failed' } });
+      } finally {
+        confirming(false);
+      }
+    }
+    const disabled =
+      submitting ||
+      (!running &&
+        (!cell.prompt.trim() ||
+          !props.generateRunItem ||
+          props.isGenerating ||
+          !!props.generateBlock));
+    const primary = (
+      <button
+        title={running ? t('cancelHint') : props.generateBlock || undefined}
+        className="bn-generate"
+        disabled={disabled}
+        onClick={action}
+      >
+        <IconSparkles size={18} />
+        {t(
+          running
+            ? unavailable
+              ? 'refresh'
+              : 'cancel'
+            : problem
+              ? 'retry'
+              : cell.imageId
+                ? 'more'
+                : 'generate',
+        )}
+      </button>
+    );
+    const complete =
+      !running && !pending && !failed && !!preview && count === 3 && !preview.missing.length;
     const label = (i: number) => t('cell', { n: String(i + 1) });
     if (status !== 'ready')
       return (
@@ -303,12 +431,12 @@ export default defineUi((host) => {
       );
     const controls = (
       <>
-        <div className="bn-stack bn-rail">
+        <div className="bn-stack bn-rail" inert={running}>
           <div className="bn-row">
             <IconPhotoFilled />
             <strong>{label(selected)}</strong>
             <span className="bn-spacer" />
-            {count === 0 ? (
+            {count === 0 && !running ? (
               <button onClick={example}>{t('example')}</button>
             ) : (
               <button
@@ -320,7 +448,22 @@ export default defineUi((host) => {
               </button>
             )}
           </div>
-          <Pictures workspaceId={workspaceId} onPick={(imageId) => change({ imageId })} />
+          <label>
+            {t('prompt')}
+            <textarea
+              maxLength={2000}
+              disabled={running}
+              placeholder={t('placeholder')}
+              value={cell.prompt}
+              onChange={(e) => change({ prompt: e.target.value })}
+            />
+          </label>
+          {problem && <small role="alert">{t(problem)}</small>}
+          <Pictures
+            workspaceId={workspaceId}
+            key={cell.receipt?.state}
+            onPick={(imageId) => change({ imageId })}
+          />
           <div className="bn-row">
             <select
               aria-label={t('crop')}
@@ -421,6 +564,7 @@ export default defineUi((host) => {
               bannerBoxes(draft).map(({ left, top, width, height }, i) => (
                 <button
                   className="bn-cell"
+                  disabled={running}
                   key={i}
                   aria-label={label(i)}
                   aria-pressed={selected === i}
@@ -442,7 +586,18 @@ export default defineUi((host) => {
                     />
                   )}
                   <b>{i + 1}</b>
-                  {!draft.cells[i].imageId ? (
+                  {draft.cells[i].receipt?.state === 'running' ? (
+                    <span className="bn-progress" data-running>
+                      <IconLoader2 />
+                      {t('running')}
+                    </span>
+                  ) : draft.cells[i].receipt && draft.cells[i].receipt?.state !== 'done' ? (
+                    <span className="bn-progress">
+                      <IconAlertTriangleFilled />
+                      {t('failed')}
+                    </span>
+                  ) : null}
+                  {!draft.cells[i].imageId && !draft.cells[i].receipt ? (
                     <>
                       <IconPlus />
                       <span>{t('empty')}</span>
@@ -455,7 +610,16 @@ export default defineUi((host) => {
           </div>
         </div>
         <div className="bn-row" role="status">
-          {failed ? (
+          {running ? (
+            t('running')
+          ) : problem ? (
+            <>
+              <span>{t('failed')}</span>
+              <button disabled={disabled} onClick={action}>
+                {t('retry')}
+              </button>
+            </>
+          ) : failed ? (
             <>
               {t('error')}
               <button
@@ -494,7 +658,7 @@ export default defineUi((host) => {
           ) : (
             <>
               <small>{label(selected)}</small>
-              <button title={t('swap')} disabled={!count} onClick={swap}>
+              <button title={t('swap')} disabled={running || !count} onClick={swap}>
                 <IconArrowsExchange />
               </button>
             </>
@@ -503,7 +667,7 @@ export default defineUi((host) => {
       </div>
     );
     const dock = (
-      <div className="bn-stack bn-dock">
+      <div className="bn-stack bn-dock" inert={running}>
         <div className="bn-row">
           <IconLayoutCollage />
           <strong>{t('grid')}</strong>
@@ -538,7 +702,13 @@ export default defineUi((host) => {
     return (
       <>
         <style>{css}</style>
-        <Layout title="Banners" stage={stage} rail={controls} controls={dock} />
+        <Layout
+          title="Banners"
+          stage={stage}
+          rail={controls}
+          controls={dock}
+          action={{ execute: action, disabled, content: primary }}
+        />
       </>
     );
   }

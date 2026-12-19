@@ -59,12 +59,13 @@
   "generate": "Generate image",
   "more": "Generate another image",
   "running": "Generating…",
-  "cancel": "Cancel generation",
+  "cancel": "Stop waiting",
   "failed": "Generation failed",
   "review": "Review the job before continuing",
   "refresh": "Check status",
   "undo": "Undo",
   "move": "Drag to move. Use arrow keys to move or Shift + arrows to resize.",
   "resize": "Drag to resize",
-  "invalid": "Cell does not fit here"
+  "invalid": "Cell does not fit here",
+  "cancelHint": "Keep the current picture. The job may still finish in the Library."
 }

@@ -20,6 +20,7 @@ export function store(ctx: ExtensionServerContext) {
     const operation = tail.then(async () => {
       const current = await read(workspaceId);
       const next = change(current);
+      if (next === current) return current;
       if (next.revision !== current.revision)
         throw new ToolError('stale', 'Read the latest revision.', 409);
       const saved = bannerDraft.parse({ ...next, revision: current.revision + 1 });

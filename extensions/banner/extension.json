@@ -13,7 +13,7 @@
     }
   },
   "code": {
-    "studioApi": "^1.24.0",
+    "studioApi": "^1.25.0",
     "server": "server/index.js",
     "ui": {
       "entry": "ui/index.js",
@@ -22,7 +22,8 @@
     "permissions": [
       "workflows.contribute",
       "catalog.read",
-      "storage"
+      "storage",
+      "workflows.runs"
     ],
     "contributes": {
       "workflows": [
@@ -56,6 +57,10 @@
           "mcp": "ui-only",
           "composer": {
             "dock": "workflow"
+          },
+          "runs": {
+            "paramsKey": "runId",
+            "singleDispatch": true
           }
         }
       ]

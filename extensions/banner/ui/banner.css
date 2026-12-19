@@ -259,6 +259,74 @@
   }
 }
 
+.bn-rail textarea {
+  padding: 8px 10px;
+  height: 80px;
+  resize: vertical;
+  color: var(--wb-ink);
+  background: var(--wb-well);
+  border: 1px solid var(--wb-line);
+  border-radius: 8px;
+  font-size: 15px;
+}
+.bn-generate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  width: 100%;
+  border-radius: 8px;
+  color: var(--primary-foreground);
+  background: var(--wb-accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+.bn-generate:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.bn-board .bn-cell:disabled {
+  opacity: 1;
+  cursor: wait;
+}
+.bn-cell .bn-progress {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-direction: column;
+  background: #150f22bf;
+  color: white;
+  backdrop-filter: blur(3px);
+}
+.bn-progress[data-running] svg {
+  color: white;
+}
+.bn-progress:not([data-running]) svg {
+  color: #ffae90;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bn-progress[data-running] svg {
+    animation: bn-spin 1s linear infinite;
+  }
+}
+@keyframes bn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.bn-cell b {
+  z-index: 1;
+}
+@container (max-width:600px) {
+  .bn-progress svg {
+    height: 16px;
+  }
+}
+
 @container (max-width:600px) {
   .bn-stage .bn-row button {
     padding-inline: 5px;

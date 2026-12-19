@@ -1,5 +1,25 @@
 {
   "type": "object",
-  "properties": {},
+  "properties": {
+    "runId": {
+      "type": "string",
+      "enum": [
+        "canvas"
+      ],
+      "default": "canvas"
+    },
+    "runItemId": {
+      "type": "string",
+      "enum": [
+        "cell-1",
+        "cell-2",
+        "cell-3"
+      ]
+    },
+    "dispatchId": {
+      "type": "string",
+      "maxLength": 128
+    }
+  },
   "additionalProperties": false
 }
