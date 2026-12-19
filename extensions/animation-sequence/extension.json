@@ -63,6 +63,11 @@
               "image_edit"
             ]
           },
+          "requires": {
+            "features": [
+              "multi_reference"
+            ]
+          },
           "runs": {
             "paramsKey": "runId",
             "queue": true

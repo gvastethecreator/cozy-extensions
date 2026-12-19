@@ -5,10 +5,6 @@ import {
   type AnimationSequenceFrameView as State,
 } from '../shared/contract';
 
-export function selectFrame(plan: AnimationSequenceFramePlan, id: unknown) {
-  return plan.frames.find((item) => item.id === id) ?? plan.frames[0];
-}
-
 export function accepted(frame?: State) {
   return !!frame?.catalogImageId && (frame.status === 'generated' || frame.status === 'correcting');
 }

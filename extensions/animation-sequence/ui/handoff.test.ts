@@ -4,7 +4,8 @@ import {
   createAnimationSequenceFramePlan,
   type AnimationSequenceRunView,
 } from '../shared/contract';
-import { prepareHandoff, selectFrame } from './handoff';
+import { selectFrame } from '../shared/workflow';
+import { prepareHandoff } from './handoff';
 
 test('restores a valid selection and sends only earlier references with a fresh dispatch per handoff', () => {
   const contract = createAnimationSequenceContract({
@@ -15,6 +16,9 @@ test('restores a valid selection and sends only earlier references with a fresh 
   const framePlan = createAnimationSequenceFramePlan(contract);
   const frame = selectFrame(framePlan, 'frame-0003');
   expect(frame.index).toBe(2);
+  expect(selectFrame(framePlan, undefined, 2)).toBe(frame);
+  expect(selectFrame(framePlan, 'frame-9999', 2)).toBe(frame);
+  expect(selectFrame(framePlan, frame.id, 0)).toBe(frame);
   expect(selectFrame(framePlan, 'frame-9999').index).toBe(0);
   const run: AnimationSequenceRunView = {
     id: 'example.run',

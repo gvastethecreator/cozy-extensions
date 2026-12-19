@@ -10,9 +10,9 @@ import {
   ANIMATION_SEQUENCE_MAX_REQUEST_IMAGES,
   type AnimationSequenceRunView as Run,
 } from '../shared/contract';
-import { buildSpec } from '../shared/workflow';
+import { buildSpec, selectFrame } from '../shared/workflow';
 import { sequenceApi, type ExportResult } from './api';
-import { prepareHandoff, selectFrame, references } from './handoff';
+import { prepareHandoff, references } from './handoff';
 import { usePrompt, useRuns } from '../../shared/useRuns';
 import { Settings } from './Controls';
 import { WebMExport } from './WebMExport';
@@ -83,7 +83,7 @@ export default defineUi((host) => {
       () => active?.framePlan ?? createAnimationSequenceFramePlan(draft),
       [active, draft],
     );
-    const selected = selectFrame(plan, params.frameId);
+    const selected = selectFrame(plan, params.frameId, params.frameIndex);
     const frame = active?.frames.find((f) => f.id === selected.id);
     const text = usePrompt(api, active?.id ?? '', selected.id);
     const [working, setWorking] = useState(false);
@@ -134,7 +134,10 @@ export default defineUi((host) => {
     function select(runId: string, frameId = '', gallery = false) {
       attach(gallery ? runId + '/' + frameId : '');
       watch(false);
-      setParams({ ...latest.current, runId, frameId });
+      const next: Record<string, unknown> = { ...latest.current, runId, frameId };
+      // An index from a restored image belongs to that plan alone.
+      delete next.frameIndex;
+      setParams(next);
       report(null);
     }
     function choose(index: number) {
@@ -592,11 +595,17 @@ export default defineUi((host) => {
             title={t('name')}
             rail={controls}
             queue={queue}
-            label={label}
-            disabled={blocked || !!need}
-            hint={need || state}
-            execute={execute}
-            controls={
+            label={unavailable ? t('useSettings') : label}
+            disabled={unavailable ? busy || loading : blocked || !!need}
+            hint={unavailable ? state : need || state}
+            execute={unavailable ? () => select('', selected.id) : execute}
+            controls={unavailable ? (
+              <div className="run-line">
+                <strong>{t('frame', { n: selected.ordinal })}</strong>
+                <span>{contract.frameCount} · {contract.fps} FPS</span>
+                <span>{t(contract.method)}</span>
+              </div>
+            ) : (
               <>
                 <div className="run-line">
                   <strong>{example ? t('runPreview') : t('frame', { n: selected.ordinal })}</strong>
@@ -633,7 +642,7 @@ export default defineUi((host) => {
                 </div>
                 {transport}
               </>
-            }
+            )}
           >
             <div className="cv as-editor">
               {result && <Notice tone={result.error ? 'error' : 'note'}>{result.message}</Notice>}
@@ -643,7 +652,7 @@ export default defineUi((host) => {
                   title={t('loadError')}
                   text={t('loadErrorHint')}
                 >
-                  <Button type="button" disabled={loading} onClick={reload}>
+                  <Button type="button" variant="secondary" disabled={loading} onClick={reload}>
                     {t('retry')}
                   </Button>
                 </EmptyState>

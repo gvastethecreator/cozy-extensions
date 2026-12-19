@@ -1,5 +1,10 @@
 /* Animation Sequence. The shared .cv parts draw the header, rows, notices and the image picker. */
 .as-controls, .as-settings, .as-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cv-gap); align-content: start; min-width: 0; }
+.as-controls .cv-header p > span:last-child,
+.as-controls [role="combobox"] span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .as-editor {
   display: flex;
   flex-direction: column;
@@ -119,7 +124,7 @@
   .as-stage { grid-template-columns: minmax(0, 1fr); }
 }
 
-.run-rail .as-pair {grid-template-columns:minmax(0,1fr)}
+.run-rail .as-details .as-pair { grid-auto-flow: row; }
 .as-editor .as-stage[data-details=false]{grid-template-columns:minmax(0,1fr)}
 .as-editor .as-stage {flex:1;min-height:0}
 .as-editor .as-preview {min-height:0;align-self:stretch;grid-template-rows:minmax(0,1fr) auto;overflow:auto}

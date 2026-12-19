@@ -3,9 +3,18 @@ import {
   createAnimationSequenceContract,
   createAnimationSequenceFramePlan,
   poseInstruction,
+  type AnimationSequenceFramePlan,
 } from './contract';
 
 export const RECIPE_ID = 'animation-sequence';
+
+export function selectFrame(plan: AnimationSequenceFramePlan, id: unknown, index?: unknown) {
+  return (
+    plan.frames.find((item) => item.id === id) ??
+    plan.frames.find((item) => item.index === index) ??
+    plan.frames[0]
+  );
+}
 
 export function createAnimationSequenceReferenceDirective(referenceFrameIds: string[]) {
   if (referenceFrameIds.length === 0) {
@@ -33,10 +42,7 @@ export const buildSpec: ExtensionWorkflowDefinition['buildSpec'] = ({
 }) => {
   const contract = createAnimationSequenceContract(params);
   const plan = createAnimationSequenceFramePlan(contract);
-  const frame =
-    plan.frames.find((item) => item.id === params.frameId) ??
-    plan.frames.find((item) => item.index === params.frameIndex) ??
-    plan.frames[0];
+  const frame = selectFrame(plan, params.frameId, params.frameIndex);
   const correcting = params.correctionMode === true;
   if (correcting && references.length === 0) throw new Error('Select a frame to correct.');
   const pose = poseInstruction(contract, frame.index);
