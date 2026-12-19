@@ -1,0 +1,9 @@
+Mediabunny 1.66.8
+Copyright (c) 2026-present, Vanilagy and contributors
+
+The WebM writer includes unmodified Mediabunny modules under the Mozilla
+Public License, v. 2.0. The original source files and license are available
+in the src/ directory and LICENSE file of this distribution:
+https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz
+
+https://mozilla.org/MPL/2.0/

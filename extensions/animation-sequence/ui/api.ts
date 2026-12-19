@@ -15,6 +15,8 @@ export function sequenceApi(host: ExtensionUiHost, workspaceId: string) {
     path + '?' + new URLSearchParams({ workspaceId, ...extra });
   const run = (id: string) => 'runs/' + encodeURIComponent(id);
   const frame = (id: string, f: string) => run(id) + '/frames/' + encodeURIComponent(f);
+  const image = (id: string, f: string, revision: string) =>
+    scope(frame(id, f) + '/image', { v: revision });
   const post = <T>(path: string, value: unknown = {}) =>
     host.api.json<T>(scope(path), {
       method: 'POST',
@@ -39,7 +41,12 @@ export function sequenceApi(host: ExtensionUiHost, workspaceId: string) {
         allowReduced: gifDimensions(contract).reduced,
       }),
     frameUrl: (id: string, f: string, revision: string) =>
-      host.api.url(scope(frame(id, f) + '/image', { v: revision })),
+      host.api.url(image(id, f, revision)),
+    async framePng(id: string, f: string, revision: string, signal: AbortSignal) {
+      const response = await host.api.fetch(image(id, f, revision), { signal });
+      if (!response.ok) throw new Error();
+      return response.blob();
+    },
     async download(id: string, revision: string) {
       const response = await host.api.fetch(scope(run(id) + '/files/gif', { v: revision }));
       if (!response.ok) throw new Error();

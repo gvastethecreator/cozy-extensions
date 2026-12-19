@@ -16,5 +16,8 @@
     "@types/react": "^19.3.4",
     "jszip": "^3.10.2",
     "typescript": "~7.0.2"
+  },
+  "dependencies": {
+    "mediabunny": "1.66.8"
   }
 }

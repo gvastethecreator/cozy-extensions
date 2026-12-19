@@ -130,3 +130,22 @@
 .as-strip .as-tiles img,.as-strip .as-placeholder {height:60px}
 .as-strip .as-tiles button[aria-pressed=true]{border-color:var(--wb-accent-ink)}
 .as-strip .as-tiles button {white-space:normal}
+
+.as-video {
+  gap: 10px;
+  padding: var(--cv-gap);
+  border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius);
+  background: var(--wb-panel);
+  animation: cv-enter var(--cv-fast) var(--cv-ease);
+}
+.as-video .cv-header p > span:last-child { white-space: normal; overflow-wrap: anywhere; }
+.as-video :is(video, img) { width: 100%; height: 138px; object-fit: contain; border-radius: var(--wb-radius); background: var(--wb-well); }
+.as-video img { width: auto; height: auto; max-height: 160px; max-width: 100%; justify-self: center; }
+.as-video fieldset { display: grid; gap: 10px; min-width: 0; padding: 0; margin: 0; border: 0; }
+.as-video-range { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.as-video-range .as-field { min-width: 0; overflow-wrap: anywhere; }
+.as-video-range input { padding-inline: 6px; }
+.as-video input[type=color] { width: 36px; height: 30px; padding: 2px; background: var(--wb-well); border: 1px solid var(--wb-line); border-radius: var(--wb-radius); }
+.as-video .cv-row { flex-wrap: wrap; gap: 4px; }
+.as-video .cv-row-value { margin-left: auto; }

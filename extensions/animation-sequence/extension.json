@@ -5,11 +5,11 @@
   "version": "1.4.0",
   "studio": ">=0.3.0",
   "title": "Animation Sequence",
-  "description": "Plan frames, generate and correct individual poses, and export a GIF.",
+  "description": "Plan frames, generate and correct individual poses, and export GIF or WebM.",
   "labels": {
     "es": {
       "title": "Secuencia de animación",
-      "description": "Planifica los fotogramas, genera y corrige cada pose y exporta un GIF."
+      "description": "Planifica los fotogramas, genera y corrige cada pose y exporta en GIF o WebM."
     }
   },
   "code": {
@@ -44,11 +44,11 @@
           "labels": {
             "en": {
               "title": "Animation Sequence",
-              "description": "Plan frames, generate and correct individual poses, and export a GIF."
+              "description": "Plan frames, generate and correct individual poses, and export GIF or WebM."
             },
             "es": {
               "title": "Secuencia de animación",
-              "description": "Planifica los fotogramas, genera y corrige cada pose y exporta un GIF."
+              "description": "Planifica los fotogramas, genera y corrige cada pose y exporta en GIF o WebM."
             }
           },
           "category": "animation",

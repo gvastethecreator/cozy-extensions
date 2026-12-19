@@ -15,6 +15,7 @@ import { sequenceApi, type ExportResult } from './api';
 import { prepareHandoff, selectFrame, references } from './handoff';
 import { usePrompt, useRuns } from '../../shared/useRuns';
 import { Settings } from './Controls';
+import { WebMExport } from './WebMExport';
 import { Preview } from './Preview';
 import { MotionPlan } from './MotionPlan';
 import { FramePanel } from './FramePanel';
@@ -129,11 +130,9 @@ export default defineUi((host) => {
         scope.current = false;
       };
     }, []);
-    useEffect(() => {
-      attach('');
-    }, [key]);
 
-    function select(runId: string, frameId = '') {
+    function select(runId: string, frameId = '', gallery = false) {
+      attach(gallery ? runId + '/' + frameId : '');
       watch(false);
       setParams({ ...latest.current, runId, frameId });
       report(null);
@@ -413,6 +412,20 @@ export default defineUi((host) => {
                 <Row label={t('background')}>{t(contract.background)}</Row>
                 <Row label={t('variants')}>{contract.variantsPerFrame}</Row>
               </div>
+              <WebMExport
+                key={JSON.stringify([
+                  active.id,
+                  active.frames.map((f) => [f.id, f.status, f.catalogImageId, f.updatedAt]),
+                ])}
+                host={host}
+                run={active}
+                api={api}
+                disabled={blocked || !!waiting || stale}
+                pick={(index) => {
+                  inspect(true);
+                  select(active.id, plan.frames[index].id, true);
+                }}
+              />
               {gif && (
                 <Button
                   type="button"
