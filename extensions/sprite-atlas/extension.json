@@ -67,6 +67,11 @@
               "image_generate"
             ]
           },
+          "requires": {
+            "features": [
+              "exact_layout"
+            ]
+          },
           "runs": {
             "paramsKey": "runId",
             "queue": true

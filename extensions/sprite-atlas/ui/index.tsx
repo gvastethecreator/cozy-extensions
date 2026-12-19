@@ -13,7 +13,7 @@ import {
 } from '../shared/contract';
 import { atlasApi } from './api';
 import { canCompose, prepareRow, identityAnchor } from './handoff';
-import { DraftSettings, DraftPreview } from './Draft';
+import { Background, DraftSettings, DraftPreview } from './Draft';
 import { Rows, RowEditor } from './Rows';
 import { Output } from './Output';
 import { Grid } from './Grid';
@@ -64,10 +64,11 @@ export default defineUi((host) => {
     const { active, runs, update, refresh, fetchActive, unavailable, stale, loading, failed } =
       useRuns(host, api, workspace, id, RECIPE_ID);
     const row = active?.rows.find((r) => r.id === params.rowId) ?? active?.rows[0];
+    const chroma = params.backgroundRemoval === 'chroma' && params.transparent !== false;
     const draft = createSpriteAtlasContract({
       ...params,
-      transparent: outputBackground === 'transparent',
-      backgroundRemoval: 'alpha',
+      transparent: outputBackground === 'transparent' || chroma,
+      backgroundRemoval: outputBackground === 'transparent' || !chroma ? 'alpha' : 'chroma',
     });
     const variants = typeof params.variantsPerRow === 'number' ? params.variantsPerRow : 1;
     const [working, work] = useState(false);
@@ -391,6 +392,7 @@ export default defineUi((host) => {
                   {active.contract.cell.width} × {active.contract.cell.height} px
                 </Line>
                 <Line label={t('view')}>{t('camera.' + active.contract.camera)}</Line>
+                <Background host={host} contract={active.contract} />
               </div>
               {savable && (
                 <Button
@@ -574,11 +576,17 @@ export default defineUi((host) => {
         title={t('title')}
         rail={controls}
         queue={queue}
-        controls={dock}
-        execute={execute}
-        label={label}
-        disabled={blocked || !!need}
-        hint={need || state}
+        controls={unavailable ? (
+          <div className="run-line">
+            <strong>{t('preset.' + draft.presetId)}</strong>
+            {selected && <span>{rowName(t, selected.id)}</span>}
+            <span>{draft.cell.width} × {draft.cell.height} px</span>
+          </div>
+        ) : dock}
+        execute={unavailable ? () => select('', selected?.id) : execute}
+        label={unavailable ? t('useSettings') : label}
+        disabled={unavailable ? busy || loading : blocked || !!need}
+        hint={unavailable ? state : need || state}
       >
         <div className="cv sa-editor">
           {notice && (
@@ -639,7 +647,7 @@ export default defineUi((host) => {
               title={t(failed ? 'loadError' : 'runUnavailable')}
               text={failed ? undefined : t('runUnavailableHint')}
             >
-              <Button type="button" disabled={loading} onClick={reload}>
+              <Button type="button" variant="secondary" disabled={loading} onClick={reload}>
                 {t('retry')}
               </Button>
             </EmptyState>

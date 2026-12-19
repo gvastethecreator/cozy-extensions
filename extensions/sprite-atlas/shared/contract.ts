@@ -722,8 +722,8 @@ function readNumber(params: Record<string, unknown>, key: string, fallback: numb
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
-function readStringList(params: Record<string, unknown>, key: string, fallback: string[]) {
-  const value = params[key];
+function readFormats(formats: unknown, fallback: string[]) {
+  const value = typeof formats === 'string' ? formats.split(',') : formats;
   if (!Array.isArray(value)) return fallback;
   const cleaned = value.flatMap((item) => (typeof item === 'string' && item.trim() ? [item.trim()] : []));
   return cleaned.length > 0 ? cleaned : fallback;
@@ -786,7 +786,7 @@ export function createSpriteAtlasContract(
   const cellWidth = Math.max(16, Math.round(readNumber(input, 'cellWidth', preset.cell.width)));
   const cellHeight = Math.max(16, Math.round(readNumber(input, 'cellHeight', preset.cell.height)));
   const columns = Math.max(1, Math.round(readNumber(input, 'columns', preset.columns)));
-  const formats = readStringList(input, 'formats', preset.formats);
+  const formats = readFormats(input.formats, preset.formats);
   const workflowLane: SpriteAtlasWorkflowLane =
     preset.assetKind === 'tileset' || preset.assetKind === 'texture'
       ? 'tileset'

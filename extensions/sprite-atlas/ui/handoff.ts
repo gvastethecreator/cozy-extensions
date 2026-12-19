@@ -28,7 +28,8 @@ export function prepareRow(run: Run, rowId: string, prompt: string, variants: nu
       runItemId: rowId,
       dispatchId: crypto.randomUUID(),
       aspectRatio: '21:9',
-      background: run.contract.transparent ? 'transparent' : 'preserve',
+      background:
+        run.contract.transparent && run.contract.backgroundRemoval === 'alpha' ? 'transparent' : 'preserve',
     },
   };
 }

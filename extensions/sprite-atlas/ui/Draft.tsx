@@ -15,6 +15,24 @@ import {
 const presets = createSpriteAtlasPresetSummaries();
 const styles = ['pixel-art', 'illustration', 'painterly', 'realistic', 'anime', 'vector', 'custom'];
 
+export function Background({
+  host,
+  contract,
+  draft = false,
+}: {
+  host: ExtensionUiHost;
+  contract: SpriteAtlasContract;
+  draft?: boolean;
+}) {
+  const { t } = host;
+  const chroma = contract.transparent && contract.backgroundRemoval === 'chroma';
+  return (
+    <Row label={t('matte')} info={draft && !contract.transparent ? t('background') : undefined}>
+      {chroma ? t('chroma', { color: contract.chromaKey }) : t(contract.transparent ? 'transparent' : 'opaque')}
+    </Row>
+  );
+}
+
 export function DraftSettings({
   host,
   props,
@@ -80,7 +98,7 @@ export function DraftSettings({
               <div className="sa-metrics">
                 <span>{t('rowCount', { n: p.rows })}</span>
                 <span>
-                  {p.cell.width}&nbsp;×&nbsp;{p.cell.height}&nbsp;px
+                  {String(params.cellWidth ?? p.cell.width)}&nbsp;×&nbsp;{String(params.cellHeight ?? p.cell.height)}&nbsp;px
                 </span>
               </div>
             </button>
@@ -88,9 +106,7 @@ export function DraftSettings({
         </div>
       </fieldset>
       <div className="sa-foot">
-        <Row label={t('matte')} info={contract.transparent ? undefined : t('background')}>
-          {t(contract.transparent ? 'transparent' : 'opaque')}
-        </Row>
+        <Background host={host} contract={contract} draft />
       </div>
     </>
   );

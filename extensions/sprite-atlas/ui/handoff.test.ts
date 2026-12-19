@@ -9,7 +9,13 @@ import {
 import { canCompose, canReview, prepareRow } from './handoff';
 
 test('uses the saved contract and live idle anchor, and keeps fixture review separate', () => {
-  const contract = createSpriteAtlasContract({ presetId: 'platformer-character', cellWidth: 96 });
+  const contract = createSpriteAtlasContract({
+    presetId: 'platformer-character',
+    cellWidth: 96,
+    rows: {},
+    formats: 'webp, png',
+  });
+  expect(contract.formats).toEqual(['webp', 'png']);
   const run: SpriteAtlasRunView = {
     id: 'example.run',
     workspaceId: 'fixture',
@@ -44,6 +50,14 @@ test('uses the saved contract and live idle anchor, and keeps fixture review sep
   const request = prepareRow(run, 'run', 'One strip', 2)!;
   expect(request.referenceImageIds).toEqual(['image-idle']);
   expect(request.params).toMatchObject({ cellWidth: 96, aspectRatio: '21:9', runItemId: 'run' });
+  expect(createSpriteAtlasContract(request.params)).toEqual(contract);
+  expect(request.params.background).toBe('transparent');
+  const keyed: SpriteAtlasRunView = { ...run, contract: { ...contract, backgroundRemoval: 'chroma' } };
+  expect(prepareRow(keyed, 'idle', 'Idle', 1)?.params).toMatchObject({
+    background: 'preserve',
+    backgroundRemoval: 'chroma',
+    transparent: true,
+  });
   expect(prepareRow(run, 'idle', 'Idle', 1)?.referenceImageIds).toEqual([]);
   run.rows[0].sourceSha256 = 'different';
   expect(prepareRow(run, 'run', 'One strip', 2)).toBeNull();

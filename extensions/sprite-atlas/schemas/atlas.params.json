@@ -78,11 +78,15 @@
     "transparent": {
       "type": "boolean"
     },
+    "rows": {
+      "type": "object",
+      "additionalProperties": true
+    },
     "formats": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
+      "anyOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } }
+      ]
     }
   },
   "additionalProperties": false

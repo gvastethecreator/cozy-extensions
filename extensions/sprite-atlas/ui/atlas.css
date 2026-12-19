@@ -1,5 +1,10 @@
 /* Sprite Atlas. The shared .cv parts draw the header, rows, notices and empty states. */
 .sa-controls { display: grid; gap: var(--cv-gap); align-content: start; min-width: 0; }
+.sa-controls .cv-header p > span:last-child,
+.sa-controls [role="combobox"] span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .sa-editor {
   display: flex;
   flex-direction: column;
