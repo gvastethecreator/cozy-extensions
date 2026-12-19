@@ -1,98 +1,203 @@
-.cinematic-stage {
-  container-type: size;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-}
-.cinematic-board {
-  position: relative;
-  max-width: 74vh;
-  border: 1px solid var(--wb-line);
-  border-radius: var(--wb-radius);
-  background: var(--wb-panel);
-}
-.cinematic-scenes {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-  display: grid;
-  gap: 1px;
-}
-.cinematic-scenes button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-width: 0;
-  min-height: 0;
-  padding: 2px;
-  border: 1px solid var(--wb-line);
-  background: color-mix(in srgb, var(--wb-ink) 3%, transparent);
-  color: var(--wb-muted);
-  font-size: var(--wbp-label);
-  cursor: pointer;
-}
-.cinematic-scenes button > * {
-  max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.cinematic-scenes button:hover { color: var(--wb-ink); }
-.cinematic-scenes button:focus-visible {
-  outline: 2px solid var(--wb-accent-ink);
-  outline-offset: -3px;
-}
-.cinematic-count {
-  display: grid;
-  gap: 6px;
-  color: var(--wb-muted);
-  font-size: var(--wbp-label);
-  font-weight: 600;
-}
-.cinematic-count > div {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  border-radius: var(--wb-radius);
-  border: 1px solid var(--wb-line);
-  background: color-mix(in srgb, var(--wb-ink) 6%, transparent);
-}
-.cinematic-count button {
-  min-width: 0;
-  padding: 4px;
-  white-space: normal;
-  font-size: inherit;
-  color: var(--wb-muted);
-}
-.cinematic-count button[aria-pressed=true], .cinematic-scenes button[aria-pressed=true] {
-  background: var(--wb-segment-selected);
-  color: var(--wb-accent-ink);
-  box-shadow: inset 0 0 0 1px var(--control-edge);
-}
-.cinematic-advanced {
-  min-width: 0;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--wb-ink) 3%, transparent);
-}
-.cinematic-advanced > summary {
-  padding: var(--space-3);
-  font-size: var(--wbp-label);
-  color: var(--wb-muted);
-  cursor: pointer;
-}
-.cinematic-advanced > div {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
-  gap: var(--space-3);
-  padding: var(--space-3);
-}
-.cinematic-advanced button {
-  width: 100%;
-  min-width: 0;
+[data-extension-id="cozy.cinematic"] {
+  /* Storyboard. The sheet keeps the requested aspect ratio, even beside Settings. */
+  .workflow-dock-bar-end:has(.storyboard-heading) {
+    flex: 1;
+    min-width: 0;
+    container-type: inline-size;
+  }
+  .storyboard-heading {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--type-xs);
+    color: var(--wb-muted);
+    white-space: nowrap;
+  }
+  .storyboard-heading strong {
+    color: var(--wb-ink);
+  }
+  .storyboard-heading span:last-child {
+    margin-inline-start: auto;
+  }
+  @container (max-width:285px) {
+    .storyboard-heading span:last-child {
+      display: none;
+    }
+  }
+  @container (max-width:162px) {
+    .storyboard-heading strong {
+      display: none;
+    }
+  }
+  .storyboard-strip {
+    display: flex;
+    gap: 4px;
+    width: min(310px, 90%);
+    overflow: hidden;
+    border-radius: 10px;
+  }
+  .storyboard-strip img {
+    width: 0;
+    flex: 1;
+    aspect-ratio: 1.6;
+    object-fit: cover;
+  }
+  .storyboard-board {
+    display: grid;
+    gap: clamp(2px, 0.5cqw, 5px);
+    width: min(100cqw, 100cqh * var(--picture-ratio));
+    aspect-ratio: var(--picture-ratio);
+  }
+  .storyboard-board button {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    border-radius: 7px;
+    overflow: hidden;
+    isolation: isolate;
+    cursor: pointer;
+    color: white;
+    container: storyboard-scene / size;
+    font-size: var(--type-xs);
+    line-height: 1.25;
+  }
+  .storyboard-board button img,
+  .storyboard-board button::before {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+    z-index: -2;
+  }
+  /* Keep the entire figure visible even in the very wide three-scene layout. */
+  .storyboard-board [data-shot='Full'] img:not(.storyboard-backdrop) {
+    object-fit: contain;
+  }
+  .storyboard-board button img.storyboard-backdrop {
+    z-index: -3;
+    filter: blur(12px) brightness(0.65);
+    transform: scale(1.25);
+  }
+  .storyboard-board [data-shot='Medium'] img {
+    object-position: 50% 12%;
+  }
+  .storyboard-board button::before {
+    content: '';
+    z-index: -1;
+    background: linear-gradient(transparent 54%, rgb(0 0 0 / 75%));
+  }
+  .storyboard-board button:hover {
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / 60%);
+  }
+  .storyboard-board button[aria-pressed='true']::before {
+    background: linear-gradient(transparent 35%, rgb(43 24 92 / 88%));
+    box-shadow: inset 0 0 0 2px var(--wb-accent);
+  }
+  .storyboard-number,
+  .storyboard-board button svg,
+  .storyboard-caption {
+    position: absolute;
+    left: 8px;
+  }
+  .storyboard-number {
+    top: 7px;
+    background: rgb(0 0 0 / 68%);
+    padding: 2px 5px;
+    border-radius: 5px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  .storyboard-board button svg {
+    left: auto;
+    top: 7px;
+    right: 8px;
+    padding: 2px;
+    border-radius: 50%;
+    width: 18px;
+    height: 18px;
+  }
+  .storyboard-board [aria-pressed='true'] :is(.storyboard-number, svg) {
+    background: var(--wb-accent-fill);
+    color: var(--wb-on-fill);
+  }
+  .storyboard-caption {
+    bottom: 7px;
+    text-shadow: 0 1px 3px #000;
+  }
+  @container storyboard-scene (max-width:110px) or (max-height:58px) {
+    .storyboard-caption {
+      display: none;
+    }
+    .storyboard-number {
+      left: 4px;
+      top: 4px;
+    }
+    .storyboard-board button svg {
+      right: 4px;
+      top: 4px;
+    }
+  }
+  @container storyboard-scene (max-width:55px) or (max-height:28px) {
+    .storyboard-board button svg {
+      display: none;
+    }
+    .storyboard-number {
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      padding: 0 3px;
+    }
+  }
+  .storyboard-shots {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+  }
+  .storyboard-shots .workflow-dock-group-name {
+    position: sticky;
+    left: 0;
+    width: min(100%, 80cqw);
+    text-align: center;
+  }
+  .storyboard-shots .dock-tile {
+    min-width: 78px;
+    padding: 5px 3px;
+  }
+  .storyboard-shots .dock-tile-picture {
+    width: 68px;
+    aspect-ratio: 312 / 216;
+  }
+  .storyboard-shots .dock-tile-picture img {
+    object-position: center;
+  }
+  .dock-icon-select {
+    width: auto;
+    white-space: nowrap;
+  }
+  @container workflow-dock (max-width:680px) {
+    .dock-icon-select {
+      min-width: 32px;
+      padding-inline: 7px;
+    }
+    .dock-icon-select > span,
+    .dock-icon-select > svg:last-child {
+      display: none;
+    }
+    .storyboard-shots .workflow-dock-group-name {
+      justify-self: start;
+      margin-left: 8cqw;
+      left: 8cqw;
+    }
+    .storyboard-strip {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .storyboard-board button {
+      transition: box-shadow 150ms ease;
+    }
+  }
 }

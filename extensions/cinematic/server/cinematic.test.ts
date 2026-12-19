@@ -1,10 +1,17 @@
 import { expect, test } from 'bun:test';
+import { getCinematicGrid, SAMPLE, splitShots } from '../ui/storyboard';
 import { cinematic, createCinematicFrameDirectives, createCinematicLayoutInstruction } from '../shared/cinematic';
 
 test('a storyboard uses only visible shots and scales the panel shape to the sheet', async () => {
   expect(createCinematicLayoutInstruction(6, 2, 3)).toBe('Create a 6-frame storyboard grid (2 rows by 3 columns).');
   expect(createCinematicFrameDirectives({ 6: 'Wide', 0: 'Wide', 1: 'Auto', 2: 'Close-Up' }, 3))
     .toEqual(['Frame 1: Wide Shot', 'Frame 3: Close-Up Shot']);
+  const picks = Object.fromEntries(SAMPLE.map((shot, index) => [index, shot]));
+  const { visible, hidden } = splitShots({ ...picks, 8: 'Close-Up' }, 3);
+  expect(visible).toEqual({ 0: 'Extreme Wide', 1: 'Full', 2: 'Medium' });
+  expect(splitShots({ ...hidden, ...visible }, 9).visible).toEqual({ ...picks, 8: 'Close-Up' });
+  expect(getCinematicGrid(9, 16 / 9)).toEqual({ rows: 3, cols: 3 });
+  expect(getCinematicGrid(3, 9 / 16)).toEqual({ rows: 3, cols: 1 });
   const spec = await cinematic.buildSpec({
     recipeId: 'cinematic', task: null, prompt: 'Courier', negativePrompt: null,
     references: [{ id: 'example.reference' }],
