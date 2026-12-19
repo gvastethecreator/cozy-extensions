@@ -89,11 +89,7 @@ The on-demand Character Lab workflow (`cozy.character-lab`, Extension API 1.16) 
 
 Review a single action or up to eight distinct actions in Studio. A group requests one image per action before wildcard expansion. Changing the source, references, workspace, provider or mode cancels the review. For MCP, use `studio_generate` with recipe `character-lab`, an available `recipeParams.actionId` such as `poses:front` and the complete prompt. The first image supplies the character identity. Further images supply references or the other characters in a group pose.
 
-The package includes the two WebP atlases and their frame coordinates. Keep the original artwork outside Git and the extension folder. To reproduce the atlases, point the following command at a local folder containing `mannequin-v1-512/` and `option-icons-v1/` and choose a new output folder outside the sources. It uses the Studio checkout's Sharp and prints both SHA-256 digests. Compare them with the shipped assets before replacing anything.
-
-```sh
-bun run tools/character-lab-icons.ts <sources> <new-output-directory>
-```
+The package includes individual WebP previews for actions and options in `extensions/character-lab/assets/examples/`.
 
 ### Sprite Atlas
 

@@ -53,8 +53,6 @@ Thumbs.db
 !/extensions/sprite-atlas/assets/sprite-atlas.webp
 !/extensions/character-lab/assets/character-lab.webp
 !/extensions/character-lab/assets/examples/*.webp
-!/extensions/character-lab/assets/character-lab-control-atlas.webp
-!/extensions/character-lab/assets/character-lab-option-atlas.webp
 !/extensions/banner/assets/*.webp
 *.gif
 *.avif
