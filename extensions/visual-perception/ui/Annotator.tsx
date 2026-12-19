@@ -8,7 +8,7 @@ import {
 } from '../shared/contract';
 
 type Position = { x: number; y: number };
-type Props = { hasSource: boolean; marks: Mark[]; onChange: (next: Mark[]) => void };
+type Props = { marks: Mark[]; onChange: (next: Mark[]) => void };
 
 function clamp(n: number) {
   return Math.round(Math.max(0, Math.min(n, 1000)));
@@ -42,7 +42,7 @@ export function createAnnotator(host: ExtensionUiHost) {
   const { SourceImage } = createComponents(host);
   const { t } = host;
 
-  return function Annotator({ hasSource, marks, onChange }: Props) {
+  return function Annotator({ marks, onChange }: Props) {
     const help = useId();
     const [tool, setTool] = useState<'point' | 'box'>('point');
     const [color, setColor] = useState<string>(colors[0]);
@@ -97,67 +97,63 @@ export function createAnnotator(host: ExtensionUiHost) {
           <Button type="button" variant="ghost" disabled={!marks.length}
             onClick={() => change([])}>{t('annotator.clear')}</Button>
         </div>
-        {hasSource ? (
-          <>
-            <p id={help} role="status">{t(full ? 'annotator.full' : 'annotator.hint')}</p>
-            <div className="vp-frame">
-              <button type="button" className="vp-surface" aria-label={t('annotator.title')}
-                aria-describedby={help} disabled={full}
-                onPointerDown={(event) => {
-                  if (event.button !== 0 || !event.isPrimary) return;
-                  const at = position(event);
-                  setCursor(at);
-                  if (tool === 'point') place(at);
-                  else {
-                    event.currentTarget.setPointerCapture(event.pointerId);
-                    setStart(at);
-                  }
-                }}
-                onPointerMove={(event) => {
-                  if (event.currentTarget.hasPointerCapture(event.pointerId)) setCursor(position(event));
-                }}
-                onPointerUp={(event) => {
-                  if (start && event.currentTarget.hasPointerCapture(event.pointerId)) place(position(event));
-                }}
-                onLostPointerCapture={() => setStart(null)}
-                onBlur={() => setStart(null)}
-                onKeyDown={(event) => {
-                  const step = event.shiftKey ? 1 : 10;
-                  const { x, y } = cursor;
-                  switch (event.key) {
-                    case 'ArrowLeft': setCursor({ x: clamp(x - step), y }); break;
-                    case 'ArrowRight': setCursor({ x: clamp(x + step), y }); break;
-                    case 'ArrowUp': setCursor({ y: clamp(y - step), x }); break;
-                    case 'ArrowDown': setCursor({ y: clamp(y + step), x }); break;
-                    case 'Escape': setStart(null); break;
-                    case 'Enter':
-                    case ' ': if (!event.repeat) place(cursor); break;
-                    default: return;
-                  }
-                  event.preventDefault();
-                }}
-                onClick={(event) => { if (event.detail === 0) place(cursor); }}>
-                <SourceImage className="vp-source" alt={t('result.yours')} />
-                <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-                  {marks.map((mark) => mark.kind === 'box_2d' ?
-                    <Rectangle key={mark.id} bounds={mark.box_2d} color={mark.mask_hex_color} /> :
-                    <circle key={mark.id} cx={mark.point[1]} cy={mark.point[0]} r={13}
-                      fill={mark.mask_hex_color} stroke="white" strokeWidth={2} vectorEffect="non-scaling-stroke" />
-                  )}
-                  {start && <Rectangle bounds={box(start, cursor)} color={color} />}
-                </svg>
-                {marks.map((mark, i) => {
-                  const [y, x] = mark.kind === 'point' ? mark.point : mark.box_2d;
-                  return <span key={mark.id} aria-hidden="true" className="vp-number"
-                    style={{ left: 'clamp(0px, ' + x / 10 + '% + 6px, 100% - 22px)',
-                      top: 'max(0px, ' + y / 10 + '% - 18px)' }}>{i + 1}</span>;
-                })}
-                <span className="vp-cursor" style={{ left: cursor.x / 10 + '%', top: cursor.y / 10 + '%' }}
-                  aria-live="polite">{t('annotator.cursor', cursor)}</span>
-              </button>
-            </div>
-          </>
-        ) : <p>{t('result.noReference')}</p>}
+        <p id={help} role="status">{t(full ? 'annotator.full' : 'annotator.hint')}</p>
+        <div className="vp-frame">
+          <button type="button" className="vp-surface" aria-label={t('annotator.title')}
+            aria-describedby={help} disabled={full}
+            onPointerDown={(event) => {
+              if (event.button !== 0 || !event.isPrimary) return;
+              const at = position(event);
+              setCursor(at);
+              if (tool === 'point') place(at);
+              else {
+                event.currentTarget.setPointerCapture(event.pointerId);
+                setStart(at);
+              }
+            }}
+            onPointerMove={(event) => {
+              if (event.currentTarget.hasPointerCapture(event.pointerId)) setCursor(position(event));
+            }}
+            onPointerUp={(event) => {
+              if (start && event.currentTarget.hasPointerCapture(event.pointerId)) place(position(event));
+            }}
+            onLostPointerCapture={() => setStart(null)}
+            onBlur={() => setStart(null)}
+            onKeyDown={(event) => {
+              const step = event.shiftKey ? 1 : 10;
+              const { x, y } = cursor;
+              switch (event.key) {
+                case 'ArrowLeft': setCursor({ x: clamp(x - step), y }); break;
+                case 'ArrowRight': setCursor({ x: clamp(x + step), y }); break;
+                case 'ArrowUp': setCursor({ y: clamp(y - step), x }); break;
+                case 'ArrowDown': setCursor({ y: clamp(y + step), x }); break;
+                case 'Escape': setStart(null); break;
+                case 'Enter':
+                case ' ': if (!event.repeat) place(cursor); break;
+                default: return;
+              }
+              event.preventDefault();
+            }}
+            onClick={(event) => { if (event.detail === 0) place(cursor); }}>
+            <SourceImage className="vp-source" alt={t('result.yours')} />
+            <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+              {marks.map((mark) => mark.kind === 'box_2d' ?
+                <Rectangle key={mark.id} bounds={mark.box_2d} color={mark.mask_hex_color} /> :
+                <circle key={mark.id} cx={mark.point[1]} cy={mark.point[0]} r={13}
+                  fill={mark.mask_hex_color} stroke="white" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+              )}
+              {start && <Rectangle bounds={box(start, cursor)} color={color} />}
+            </svg>
+            {marks.map((mark, i) => {
+              const [y, x] = mark.kind === 'point' ? mark.point : mark.box_2d;
+              return <span key={mark.id} aria-hidden="true" className="vp-number"
+                style={{ left: 'clamp(0px, ' + x / 10 + '% + 6px, 100% - 22px)',
+                  top: 'max(0px, ' + y / 10 + '% - 18px)' }}>{i + 1}</span>;
+            })}
+            <span className="vp-cursor" style={{ left: cursor.x / 10 + '%', top: cursor.y / 10 + '%' }}
+              aria-live="polite">{t('annotator.cursor', cursor)}</span>
+          </button>
+        </div>
         {marks.map((mark, i) => (
           <div className="vp-mark" key={mark.id}>
             <span className="vp-dot" style={{ backgroundColor: mark.mask_hex_color }} />

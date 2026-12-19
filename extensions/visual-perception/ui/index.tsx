@@ -38,7 +38,8 @@ export default defineUi((host) => {
     const { mode, segmentationVariant: variant, annotations: marks = [] } = normalized;
     const [open, setOpen] = useState<boolean | null>(null);
     const canMark = mode === 'segmentation' && (variant === 'geometric' || variant === 'referring');
-    const visible = canMark && (open ?? (variant === 'geometric' || marks.length > 0));
+    const showMarks = canMark || marks.length > 0;
+    const visible = showMarks && (open ?? (variant === 'geometric' || marks.length > 0));
     // Like the built-in view, read structured marks but save only one portable representation.
     const patch = (changes: Record<string, unknown>) => setParams({
       ...saved,
@@ -138,9 +139,8 @@ export default defineUi((host) => {
         stage={<div className="vp-canvas">
           <style>{css}</style>
           {visible && references ? (
-            <Annotator hasSource marks={marks} onChange={(next) => patch({
+            <Annotator marks={marks} onChange={(next) => patch({
               annotationsJson: next.length ? serializeGeometricAnnotationsJson(next) : '',
-              ...(next.length && { segmentationVariant: 'geometric' }),
             })} />
           ) : (
             <div className="vp-preview">
@@ -162,14 +162,14 @@ export default defineUi((host) => {
                 id, label: t('mode.' + id), hint: t('mode.' + id + 'Hint'),
                 image: host.api.url('assets/' + id.replace('_', '-') + '-card.webp'),
               }))}
-              onChange={(value) => patch({ mode: value })} />
+              onChange={(value) => { setOpen(null); patch({ mode: value }); }} />
           </Group>
           {mode === 'depth' && tiles('depthRange', 'depth.scale', 'depth.scale.', VISUAL_PERCEPTION_DEPTH_RANGES)}
           {mode === 'segmentation' && tiles('segmentationVariant', 'segmentation.variant', 'segmentation.', VISUAL_PERCEPTION_SEGMENTATION_VARIANTS)}
           {mode === 'shader_sheet' && tiles('shaderPreset', 'shader.presets', 'shader.', VISUAL_PERCEPTION_SHADER_PRESETS)}
         </>}
         controls={<Group>
-          {canMark && references > 0 && (
+          {showMarks && references > 0 && (
             <Button type="button" variant={visible ? 'default' : 'secondary'}
               aria-pressed={visible} onClick={() => setOpen(!visible)}>
               {t(visible ? 'annotator.hide' : marks.length ? 'annotator.openWithCount' : 'annotator.open',
