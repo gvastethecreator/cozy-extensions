@@ -1,0 +1,4 @@
+trellis:
+  base_path: models
+  microsoft: microsoft
+  facebook: facebook

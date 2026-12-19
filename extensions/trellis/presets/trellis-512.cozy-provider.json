@@ -1,0 +1,216 @@
+{
+  "preset": {
+    "id": "trellis-512",
+    "version": 1,
+    "task": "model_generate",
+    "profile": "quality",
+    "minVramGb": 24,
+    "license": "MIT (TRELLIS.2), DINOv3 license and separate node dependencies",
+    "commercial": false
+  },
+  "schemaVersion": 1,
+  "kind": "comfy-workflow",
+  "label": "TRELLIS.2 512",
+  "baseUrl": "http://127.0.0.1:8188",
+  "auth": {
+    "type": "none"
+  },
+  "nodeMap": {
+    "inputImage": "1.image"
+  },
+  "outputNode": "11",
+  "modelOutputNode": "8",
+  "requires": {
+    "customNodes": [
+      "Trellis2PreProcessImage",
+      "Trellis2LoadModel",
+      "Trellis2MeshWithVoxelGenerator",
+      "Trellis2SimplifyMesh",
+      "Trellis2UnWrapAndRasterizer",
+      "Trellis2ExportMesh",
+      "Trellis2LoadMesh",
+      "Trellis2RenderMultiViewNvdiffrast"
+    ],
+    "files": [
+      "microsoft/TRELLIS.2-4B/ckpts/shape_dec_next_dc_f16c32_fp16.json",
+      "microsoft/TRELLIS.2-4B/ckpts/shape_dec_next_dc_f16c32_fp16.safetensors",
+      "microsoft/TRELLIS.2-4B/ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.json",
+      "microsoft/TRELLIS.2-4B/ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.safetensors",
+      "microsoft/TRELLIS.2-4B/ckpts/slat_flow_imgshape2tex_dit_1_3B_512_bf16.json",
+      "microsoft/TRELLIS.2-4B/ckpts/slat_flow_imgshape2tex_dit_1_3B_512_bf16.safetensors",
+      "microsoft/TRELLIS.2-4B/ckpts/ss_flow_img_dit_1_3B_64_bf16.json",
+      "microsoft/TRELLIS.2-4B/ckpts/ss_flow_img_dit_1_3B_64_bf16.safetensors",
+      "microsoft/TRELLIS.2-4B/ckpts/tex_dec_next_dc_f16c32_fp16.json",
+      "microsoft/TRELLIS.2-4B/ckpts/tex_dec_next_dc_f16c32_fp16.safetensors",
+      "microsoft/TRELLIS.2-4B/pipeline.json",
+      "microsoft/TRELLIS-image-large/ckpts/ss_dec_conv3d_16l8_fp16.json",
+      "microsoft/TRELLIS-image-large/ckpts/ss_dec_conv3d_16l8_fp16.safetensors",
+      "facebook/dinov3-vitl16-pretrain-lvd1689m/config.json",
+      "facebook/dinov3-vitl16-pretrain-lvd1689m/model.safetensors",
+      "facebook/dinov3-vitl16-pretrain-lvd1689m/preprocessor_config.json"
+    ]
+  },
+  "capabilities": {
+    "maxOutputCount": 1
+  },
+  "limits": {
+    "concurrency": 1,
+    "timeoutSeconds": 1800
+  },
+  "workflow": {
+    "1": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "source.png [temp]"
+      }
+    },
+    "2": {
+      "class_type": "JoinImageWithAlpha",
+      "inputs": {
+        "image": [
+          "1",
+          0
+        ],
+        "alpha": [
+          "1",
+          1
+        ]
+      }
+    },
+    "3": {
+      "class_type": "Trellis2PreProcessImage",
+      "inputs": {
+        "image": [
+          "2",
+          0
+        ],
+        "padding": 10,
+        "max_size": 1024,
+        "remove_background": false
+      }
+    },
+    "4": {
+      "class_type": "Trellis2LoadModel",
+      "inputs": {
+        "backend": "sdpa",
+        "sparse_backend": "xformers",
+        "keep_models_loaded": false,
+        "modelname": "microsoft/TRELLIS.2-4B",
+        "device": "cuda",
+        "low_vram": true,
+        "conv_backend": "flex_gemm",
+        "use_reconviagen": false,
+        "pixal3d_multiview": false
+      }
+    },
+    "5": {
+      "class_type": "Trellis2MeshWithVoxelGenerator",
+      "inputs": {
+        "pipeline": [
+          "4",
+          0
+        ],
+        "image": [
+          "3",
+          0
+        ],
+        "seed": 1703,
+        "pipeline_type": "512",
+        "max_views": 1,
+        "sparse_structure_steps": 12,
+        "shape_steps": 12,
+        "texture_steps": 12,
+        "max_num_tokens": 49152,
+        "sparse_structure_resolution": 32,
+        "generate_texture_slat": true,
+        "use_tiled_decoder": true,
+        "sampler": "euler",
+        "fill_holes": true,
+        "hole_iterations": 1,
+        "hole_fill_algorithm": "flood_fill",
+        "keep_only_shell": true
+      }
+    },
+    "6": {
+      "class_type": "Trellis2SimplifyMesh",
+      "inputs": {
+        "mesh": [
+          "5",
+          0
+        ],
+        "target_face_num": 100000,
+        "method": "Cumesh"
+      }
+    },
+    "7": {
+      "class_type": "Trellis2UnWrapAndRasterizer",
+      "inputs": {
+        "mesh": [
+          "6",
+          0
+        ],
+        "bvh": [
+          "5",
+          1
+        ],
+        "texture_size": 1024,
+        "mesh_cluster_threshold_cone_half_angle_rad": 60.0,
+        "mesh_cluster_refine_iterations": 0,
+        "mesh_cluster_global_iterations": 1,
+        "mesh_cluster_smooth_strength": 1,
+        "texture_alpha_mode": "OPAQUE",
+        "double_side_material": false,
+        "bake_on_vertices": false,
+        "use_custom_normals": false,
+        "inpainting": "telea",
+        "reorient_vertices": "90 degrees",
+        "uv_unwrap_method": "xatlas"
+      }
+    },
+    "8": {
+      "class_type": "Trellis2ExportMesh",
+      "inputs": {
+        "trimesh": [
+          "7",
+          0
+        ],
+        "filename_prefix": "trellis/model",
+        "file_format": "glb"
+      }
+    },
+    "9": {
+      "class_type": "Trellis2LoadMesh",
+      "inputs": {
+        "glb_path": [
+          "8",
+          0
+        ],
+        "only_vertices_and_faces": false
+      }
+    },
+    "10": {
+      "class_type": "Trellis2RenderMultiViewNvdiffrast",
+      "inputs": {
+        "trimesh": [
+          "9",
+          0
+        ],
+        "azimuths": "0,90,180",
+        "elevations": "0,0,0",
+        "render_size": 768,
+        "ortho_scale": 1.2,
+        "add_shading": false
+      }
+    },
+    "11": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "10",
+          0
+        ],
+        "filename_prefix": "trellis/preview"
+      }
+    }
+  }
+}

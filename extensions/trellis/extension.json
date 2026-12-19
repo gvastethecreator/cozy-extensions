@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.trellis",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "TRELLIS.2",
+  "description": "Turn one isolated object into a textured GLB with TRELLIS.2 in ComfyUI.",
+  "labels": {
+    "es": {
+      "title": "Crear modelo 3D",
+      "description": "Convierte un objeto aislado en un GLB con textura usando TRELLIS.2 en ComfyUI."
+    }
+  },
+  "code": {
+    "studioApi": "^1.28.0",
+    "server": "server/index.js",
+    "ui": {
+      "entry": "ui/index.js",
+      "mode": "module"
+    },
+    "permissions": [
+      "providers.presets",
+      "workflows.contribute"
+    ],
+    "contributes": {
+      "providerPresets": [
+        {
+          "id": "trellis-512",
+          "file": "presets/trellis-512.cozy-provider.json",
+          "labels": {
+            "en": {
+              "title": "TRELLIS.2 · 512",
+              "description": "Install ComfyUI-Trellis2, Microsoft weights and gated Meta DINOv3 first. See the extension setup guide."
+            },
+            "es": {
+              "title": "TRELLIS.2 · 512",
+              "description": "Instala ComfyUI-Trellis2, los pesos de Microsoft y DINOv3 con acceso de Meta. Consulta la guía de la extensión."
+            }
+          }
+        }
+      ],
+      "workflows": [
+        {
+          "recipeId": "cozy.trellis/model",
+          "labels": {
+            "en": {
+              "title": "Make 3D model",
+              "description": "Turn one isolated object into a textured GLB with TRELLIS.2 in ComfyUI."
+            },
+            "es": {
+              "title": "Crear modelo 3D",
+              "description": "Convierte un objeto aislado en un GLB con textura usando TRELLIS.2 en ComfyUI."
+            }
+          },
+          "paramsVersion": 1,
+          "variation": "none",
+          "category": "create",
+          "icon": "sphere",
+          "tasks": {
+            "default": "model_generate",
+            "supported": [
+              "model_generate"
+            ]
+          },
+          "requires": {
+            "features": [
+              "model_output"
+            ]
+          },
+          "parameters": "schemas/trellis.params.json",
+          "references": {
+            "max": 1
+          },
+          "composer": {
+            "sourceFirst": true
+          },
+          "mcp": "generate"
+        }
+      ]
+    }
+  }
+}
