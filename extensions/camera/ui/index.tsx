@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { defineUi, type ExtensionWorkflowViewProps } from '@cozy-extensions/sdk';
 import { createComponents, uiComponents } from '@cozy-extensions/sdk/react';
+import { getCameraZones } from '../shared/cameraAngles';
 import schema from '../schemas/camera.params.json';
 import { camera, cameraHostParams, createCameraRecipeParams } from '../shared/camera';
 import { parseAspectRatio, useCameraViewport } from './useCameraViewport';
@@ -12,10 +13,47 @@ const { azimuth, elevation, distance } = schema.properties;
 const range = (field: typeof azimuth) => ({ min: field.minimum, max: field.maximum });
 const ranges = { azimuth: range(azimuth), elevation: range(elevation), distance: range(distance) };
 
+// One choice per zone of the prompt, at the middle of the zone, so the words and the picture agree.
+// The order is a walk around the subject, with the front near the middle.
+const SIDES = [
+  { id: 'backLeft', azimuth: -135 },
+  { id: 'left', azimuth: -90 },
+  { id: 'frontLeft', azimuth: -45 },
+  { id: 'front', azimuth: 0 },
+  { id: 'frontRight', azimuth: 45 },
+  { id: 'right', azimuth: 90 },
+  { id: 'backRight', azimuth: 135 },
+  { id: 'back', azimuth: 180 },
+] as const;
+const HEIGHTS = [
+  { id: 'ground', elevation: -72 },
+  { id: 'low', elevation: -40 },
+  { id: 'level', elevation: 0 },
+  { id: 'high', elevation: 40 },
+  { id: 'overhead', elevation: 75 },
+] as const;
+const FRAMINGS = [
+  { id: 'wide', distance: 35 },
+  { id: 'medium', distance: 100 },
+  { id: 'close', distance: 150 },
+  { id: 'detail', distance: 185 },
+] as const;
+
+type SideId = (typeof SIDES)[number]['id'];
+
+function sideOf(azimuth: number, zone: ReturnType<typeof getCameraZones>['orbit']): SideId {
+  const right = azimuth > 0;
+  if (zone === 'threeQuarter') return right ? 'frontRight' : 'frontLeft';
+  if (zone === 'side') return right ? 'right' : 'left';
+  if (zone === 'rearThreeQuarter') return right ? 'backRight' : 'backLeft';
+  return zone;
+}
+
 export default defineUi((host) => {
   host.registerMessages('en', en);
   host.registerMessages('es', es);
-  const { Layout } = createComponents(host);
+  const { Layout, Group, ChoiceTiles, AdvancedGroup } = createComponents(host).dock!;
+  const icon = <svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v14H3zM12 9a4 4 0 1 0 .01 0" /></svg>;
   const { Button } = uiComponents(host);
   const { t } = host;
 
@@ -40,15 +78,27 @@ export default defineUi((host) => {
       { key: 'elevation', label: t('height'), unit: '°', set: setElevation },
       { key: 'distance', label: t('zoom'), unit: '%', set: setDistance },
     ] as const;
-    function reset() {
-      setAzimuth(azimuth.default);
-      setElevation(elevation.default);
-      setDistance(distance.default);
+    const zones = getCameraZones(pose.azimuth, pose.elevation, pose.distance);
+    function tiles<T extends { id: string }>(key: string, items: readonly T[], value: string, select: (item: T) => void) {
+      return (
+        <Group name={t(key)}>
+          <ChoiceTiles label={t(key)} value={value}
+            choices={items.map(({ id }) => ({
+              id, label: t(key + '.' + id),
+              image: host.api.url('assets/' + (id === 'level' ? 'medium' : id) + '.webp'),
+            }))}
+            onChange={(id) => {
+              const item = items.find((choice) => choice.id === id);
+              if (item) select(item);
+            }} />
+        </Group>
+      );
     }
-    const controls = (
+    function reset() {
+      writePose({ azimuth: azimuth.default, elevation: elevation.default, distance: distance.default });
+    }
+    const advanced = (
       <div className="camera-controls">
-        <style>{css}</style>
-        <Button variant="secondary" type="button" onClick={reset}>{t('reset')}</Button>
         <details>
           <summary>{t('details')}</summary>
           <p>{t('virtualFramingHint')}</p>
@@ -75,21 +125,33 @@ export default defineUi((host) => {
     );
     const ratio = parseAspectRatio(aspectRatio);
     return (
-      <Layout controls={controls} editorLabel={t('editor')}>
-        <div className="camera-stage" ref={mountRef}>
-          <div className="camera-readout" aria-hidden="true">
-            <strong>{t('orbitAndZoom')}</strong>
-            {axes.map(({ key, label, unit }) => (
-              <span key={key} data-axis={key}>{label}: {pose[key]}{unit}</span>
-            ))}
+      <Layout title={t('editor')} icon={icon}
+        primary={tiles('side', SIDES, sideOf(orbit, zones.orbit), (item) => setAzimuth(item.azimuth))}
+        controls={<>
+          {tiles('height', HEIGHTS, zones.height, (item) => setElevation(item.elevation))}
+          {tiles('framing', FRAMINGS, zones.framing, (item) => setDistance(item.distance))}
+          <Group><Button variant="secondary" type="button" onClick={reset}>{t('reset')}</Button></Group>
+        </>}
+        advanced={<AdvancedGroup title={t('virtualFraming')} icon={icon}>{advanced}</AdvancedGroup>}
+        changed={axes.some(({ key }) => pose[key] !== schema.properties[key].default)}
+        onReset={reset}
+        stage={
+          <div className="camera-stage" ref={mountRef}>
+            <style>{css}</style>
+            <div className="camera-readout" aria-hidden="true">
+              <strong>{t('orbitAndZoom')}</strong>
+              {axes.map(({ key, label, unit }) => (
+                <span key={key} data-axis={key}>{label}: {pose[key]}{unit}</span>
+              ))}
+            </div>
+            <div className="camera-preview" style={{ width: Math.min(240, 180 * ratio), aspectRatio: ratio }}>
+              <span>{t('camView')}</span>
+            </div>
+            <p className="camera-help">{t('dragToOrbit')} · {t('scrollToZoom')}</p>
+            {viewportError && <p role="status">{t('unavailable')}</p>}
           </div>
-          <div className="camera-preview" style={{ width: Math.min(240, 180 * ratio), aspectRatio: ratio }}>
-            <span>{t('camView')}</span>
-          </div>
-          <p className="camera-help">{t('dragToOrbit')} · {t('scrollToZoom')}</p>
-          {viewportError && <p role="status">{t('unavailable')}</p>}
-        </div>
-      </Layout>
+        }
+      />
     );
   }
   return { workflows: { camera: { View, buildSpec: camera.buildSpec } } };

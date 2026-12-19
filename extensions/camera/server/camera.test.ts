@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { getCameraGeometryConstraints } from '../shared/cameraAngles';
+import { getCameraGeometryConstraints, getCameraZones } from '../shared/cameraAngles';
 import { camera, cameraHostParams, createCameraRecipeParams } from '../shared/camera';
 
 describe('camera recipe', () => {
@@ -55,6 +55,9 @@ describe('camera recipe', () => {
     expect(at115.geometryConstraints).toContain(
       "Three-quarter rear view: show the back and the subject's right side",
     );
+    expect(getCameraZones(at115.azimuth, at115.elevation, at115.distance)).toEqual({
+      orbit: 'rearThreeQuarter', height: 'overhead', framing: 'medium',
+    });
     expect(at115.geometryConstraints).not.toMatch(/\b(face|chin|jaw|head)\b/i);
     expect(getCameraGeometryConstraints(170, 45)).toContain('Rear view');
   });

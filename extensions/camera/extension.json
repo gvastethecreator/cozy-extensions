@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.camera",
   "kind": "code",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "studio": ">=0.3.0",
   "title": "Camera View",
   "description": "Compose a subject from a described camera angle with orbit, elevation and zoom.",
@@ -13,7 +13,7 @@
     }
   },
   "code": {
-    "studioApi": "^1.8.0",
+    "studioApi": "^1.24.0",
     "server": "server/index.js",
     "ui": {
       "entry": "ui/index.js",
@@ -37,6 +37,7 @@
             }
           },
           "paramsVersion": 1,
+          "composer": { "dock": "studio" },
           "variation": "none",
           "category": "story",
           "icon": "camera",

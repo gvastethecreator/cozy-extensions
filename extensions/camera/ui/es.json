@@ -1,4 +1,7 @@
 {
+  "height.level": "A nivel",
+  "height.overhead": "Cenital",
+  "framing.detail": "Detalle",
   "editor": "Cámara",
   "orbit": "Giro",
   "height": "Altura",
@@ -20,5 +23,20 @@
   "newViewLink": "Abrir Nueva vista",
   "newViewTooltip": "Vista de cámara compone un sujeto a partir de tu prompt. Nueva vista mantiene una imagen existente y mueve la cámara a su alrededor, con vista previa local.",
   "imagesIgnored": "Vista de cámara ignora las imágenes adjuntas.",
-  "unavailable": "La vista previa 3D no está disponible. Puedes ajustar la cámara con los controles."
+  "unavailable": "La vista previa 3D no está disponible. Puedes ajustar la cámara con los controles.",
+  "side": "Desde dónde mira la cámara",
+  "side.front": "Frente",
+  "side.frontRight": "Frente derecha",
+  "side.right": "Derecha",
+  "side.backRight": "Detrás derecha",
+  "side.back": "Detrás",
+  "side.backLeft": "Detrás izquierda",
+  "side.left": "Izquierda",
+  "side.frontLeft": "Frente izquierda",
+  "height.ground": "Desde el suelo",
+  "height.low": "Desde abajo",
+  "height.high": "Desde arriba",
+  "framing.wide": "Plano general",
+  "framing.medium": "Plano medio",
+  "framing.close": "Primer plano"
 }
