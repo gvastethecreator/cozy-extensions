@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { labels, normalizeSearch } from './labels';
 import type { ExtensionUiHost, ExtensionWorkflowViewProps } from '@cozy-extensions/sdk';
 import { createComponents } from '@cozy-extensions/sdk/react';
@@ -186,14 +186,15 @@ export function Field({
 export function Source({
   host,
   props,
+  source,
 }: {
   host: ExtensionUiHost;
   props: ExtensionWorkflowViewProps;
+  source: RefObject<HTMLInputElement | null>;
 }) {
   const { SourceImage } = createComponents(host);
   const { t } = host;
   const { references, addReferences, replaceSource, isGenerating } = props;
-  const source = useRef<HTMLInputElement>(null);
   const extras = useRef<HTMLInputElement>(null);
   return (
     <div className="cl-source">
