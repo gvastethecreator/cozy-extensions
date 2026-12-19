@@ -1,4 +1,6 @@
 {
+  "Pixel Art (16-bit)": "16-bit pixels",
+  "Pixel Art (32-bit)": "32-bit pixels",
   "cell": "Cell {number}",
   "fromPrompt": "From prompt",
   "useSource": "Use source",
@@ -24,8 +26,6 @@
   "Back View": "Back view",
   "3/4 View": "3/4 view",
   "Preserve Style": "Preserve style",
-  "Pixel Art (16-bit)": "Pixel art (16-bit)",
-  "Pixel Art (32-bit)": "Pixel art (32-bit)",
   "Vector Flat": "Vector flat",
   "Hand Drawn": "Hand drawn",
   "Voxel": "Voxel",
@@ -47,5 +47,6 @@
   "Red Lines": "Red lines",
   "Blue Lines": "Blue lines",
   "Black Lines": "Black lines",
-  "White Lines": "White lines"
+  "White Lines": "White lines",
+  "auto": "Auto"
 }
