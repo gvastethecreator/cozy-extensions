@@ -45,7 +45,7 @@ const directive = (label: string, value: string) => ({ label, value });
 export const camera = defineWorkflow({
   buildSpec({ prompt, negativePrompt, params, references }) {
     if (!prompt.trim()) throw new Error('Describe the subject to frame.');
-    if (references.length) throw new Error('Camera View takes no images. Use New view instead.');
+    if (references.length) throw new Error('Camera View takes no images.');
     const pose = createCameraRecipeParams({
       azimuth: Number(params.azimuth),
       elevation: Number(params.elevation),

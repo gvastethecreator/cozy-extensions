@@ -80,6 +80,6 @@ describe('camera recipe', () => {
     expect(transform.directives[2].value).toContain('140%');
     expect(guidance.directives[0].value).toBe(getCameraGeometryConstraints(80, 30));
     expect(() => camera.buildSpec({ ...input, prompt: '' })).toThrow('Describe the subject');
-    expect(() => camera.buildSpec({ ...input, references: [{ id: 'example.source' }] })).toThrow('New view');
+    expect(() => camera.buildSpec({ ...input, references: [{ id: 'example.source' }] })).toThrow('takes no images');
   });
 });

@@ -50,9 +50,9 @@ export interface UseCameraViewportOptions {
 }
 
 export interface UseCameraViewportResult {
-  mountRef: React.RefObject<HTMLDivElement | null>;
+  mountRef: React.RefCallback<HTMLDivElement>;
   cameraState: CameraViewportState;
-  viewportError: boolean;
+  viewport: 'loading' | 'ready' | 'error';
   setAzimuth: React.Dispatch<React.SetStateAction<number>>;
   setElevation: React.Dispatch<React.SetStateAction<number>>;
   setDistance: React.Dispatch<React.SetStateAction<number>>;
@@ -113,8 +113,9 @@ export const useCameraViewport = ({
     [setAxis],
   );
 
-  const [viewportError, setViewportError] = useState(false);
-  const mountRef = useRef<HTMLDivElement>(null);
+  const [viewport, setViewport] = useState<'loading' | 'ready' | 'error'>('loading');
+  // On first open the dock loads its messages before mounting the stage.
+  const [mount, mountRef] = useState<HTMLDivElement | null>(null);
   const stageRef = useRef<CameraStage | null>(null);
   const requestRenderRef = useRef<() => void>(() => {});
   const targetRef = useRef<CameraViewportState>(cameraState);
@@ -131,10 +132,9 @@ export const useCameraViewport = ({
   }, [front, back]);
 
   useEffect(() => {
-    if (!mountRef.current) return;
-
-    const mountNode = mountRef.current;
-    setViewportError(false);
+    if (!mount) return;
+    const mountNode = mount;
+    setViewport('loading');
     let cancelled = false;
     let cleanupViewport: (() => void) | undefined;
     let resizeObserver: ResizeObserver | null = null;
@@ -142,7 +142,7 @@ export const useCameraViewport = ({
 
     const initialize = async () => {
       const THREE = await loadThree();
-      if (cancelled || mountRef.current !== mountNode) return;
+      if (cancelled || !mountNode.isConnected) return;
 
       const aspect = parseAspectRatio(aspectRatio);
       const width = mountNode.clientWidth;
@@ -336,7 +336,7 @@ export const useCameraViewport = ({
         if (resizeFrameId !== 0) window.cancelAnimationFrame(resizeFrameId);
         resizeFrameId = window.requestAnimationFrame(() => {
           resizeFrameId = 0;
-          if (!mountRef.current) return;
+          if (cancelled || !mountNode.isConnected) return;
 
           const nextWidth = mountNode.clientWidth;
           const nextHeight = mountNode.clientHeight;
@@ -387,10 +387,12 @@ export const useCameraViewport = ({
         activeStage.dispose();
       };
     };
-    void initialize().catch(() => {
+    void initialize().then(() => {
+      if (!cancelled) setViewport('ready');
+    }).catch(() => {
       cleanupViewport?.();
       cleanupViewport = undefined;
-      if (!cancelled) setViewportError(true);
+      if (!cancelled) setViewport('error');
     });
 
     return () => {
@@ -403,10 +405,10 @@ export const useCameraViewport = ({
       }
       cleanupViewport?.();
     };
-  }, [aspectRatio, labelsRef, setAzimuth, setDistance, setElevation]);
+  }, [mount, aspectRatio, labelsRef, setAzimuth, setDistance, setElevation]);
 
   return {
-    viewportError,
+    viewport,
     mountRef,
     cameraState: { azimuth, elevation, distance },
     setAzimuth,
