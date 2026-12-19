@@ -4,3 +4,22 @@
   max-height: 100cqh;
   object-fit: contain;
 }
+.character-value {
+  color: var(--wb-ink);
+  font-size: var(--type-xs);
+}
+.character-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.character-option > :first-child {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  min-height: 32px;
+}
+.character-option [role="combobox"] span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

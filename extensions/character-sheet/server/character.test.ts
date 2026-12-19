@@ -12,7 +12,7 @@ test('sheet instructions follow the layout, framing, style and attached identity
     task: null,
     prompt: 'A courier',
     negativePrompt: null,
-    params: defaults,
+    params: { ...defaults, hasReference: true },
     references: [],
   };
   const original = await character.buildSpec(input);
@@ -34,7 +34,7 @@ test('sheet instructions follow the layout, framing, style and attached identity
       focus: 'Facial Features',
       shot: 'Knee Up',
       style: 'Concept Art (Digital)',
-      hasReference: true,
+      hasReference: false,
     },
     references: [{ id: 'example.identity' }, { id: 'example.details' }],
   });
@@ -45,6 +45,7 @@ test('sheet instructions follow the layout, framing, style and attached identity
   ]);
   const [objective, sheet, art] = edit.directives.sections;
   expect(objective.directives[0].value).toContain('main, full-body dynamic action pose');
+  expect(objective.directives[1].value).toContain('The reference image shows the character');
   expect(sheet.directives).toEqual([
     { label: 'Layout', value: 'Dynamic Sheet' },
     { label: 'Shot Framing', value: 'Knee Up. Use this crop for every view.' },

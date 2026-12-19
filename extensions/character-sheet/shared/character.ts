@@ -35,14 +35,14 @@ const directive = (label: string, value: string) => ({ label, value });
 export const character = defineWorkflow({
   buildSpec({ prompt, negativePrompt, params, task, references, outputBackground }) {
     // Studio checks the schema and fills its defaults before calling either bundle.
-    const { layout, style, shot, focus, hasReference } = params as {
+    const { layout, style, shot, focus } = params as {
       layout: string;
       style: string;
       shot: string;
       focus: string;
-      hasReference: boolean;
     };
-    const keepsRequestedBackground = outputBackground === 'transparent' || references.length > 0;
+    const hasReference = references.length > 0;
+    const keepsRequestedBackground = outputBackground === 'transparent' || hasReference;
     const sections = [
       {
         title: 'Objective',

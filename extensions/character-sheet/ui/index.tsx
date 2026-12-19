@@ -42,11 +42,12 @@ export default defineUi((host) => {
   const { Layout, Group, ChoiceTiles, StageUpload, AdvancedGroup, AdvancedRow, OptionList } = dock!;
   const icon = <svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true"><path d="M4 21v-4a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v4M12 3a4 4 0 1 0 .01 0" /></svg>;
 
-  function View({ params, setParams, references }: ExtensionWorkflowViewProps) {
+  function View({ params, setParams, references, outputBackground, focusPrompt }: ExtensionWorkflowViewProps) {
     const layout = String(params.layout);
     const shot = compatibleShot(layout, String(params.shot));
     const shots = layoutShots[layout] ?? controls.shot.enum;
     const hasReference = references > 0;
+    const background = outputBackground === 'transparent' ? 'transparent' : hasReference ? 'source' : 'studio';
 
     // Restored jobs can have a different crop or a reference that is no longer attached.
     useEffect(() => {
@@ -57,12 +58,18 @@ export default defineUi((host) => {
     function picker(key: 'style' | 'focus', title: string) {
       return (
         <AdvancedRow label={t(title)} hint={t(key + '.hint')} stack>
-          <OptionList label={t(title)} value={String(params[key])}
-            options={controls[key].enum.map((id) => ({
-              id, label: key === 'style' && id === controls.style.default
-                ? t(hasReference ? 'style.source' : 'style.prompt') : t(id),
-            }))}
-            onChange={(value) => setParams({ ...params, [key]: value })} />
+          <div className="character-option">
+            <OptionList label={t(title)} value={String(params[key])}
+              options={controls[key].enum.map((id) => ({
+                id, label: key === 'style' && id === controls.style.default
+                  ? t(hasReference ? 'style.source' : 'style.prompt') : t(id),
+              }))}
+              onChange={(value) => setParams({ ...params, [key]: value })} />
+            <button type="button" className="dock-auto" aria-label={t(title) + ' · ' + t('auto')}
+              aria-pressed={params[key] === controls[key].default}
+              data-tooltip={t(params[key] === controls[key].default ? 'auto.on' : 'auto.back')}
+              onClick={() => setParams({ ...params, [key]: controls[key].default })}>{t('auto')}</button>
+          </div>
         </AdvancedRow>
       );
     }
@@ -81,6 +88,9 @@ export default defineUi((host) => {
                 <img src={host.api.url('assets/character.webp')} alt="" />
               </div>
               <StageUpload title={t('empty')} />
+              {focusPrompt && (
+                <button className="workflow-empty-action" type="button" onClick={focusPrompt}>{t('empty.prompt')}</button>
+              )}
             </div>
           )}
         </>}
@@ -92,17 +102,32 @@ export default defineUi((host) => {
             }))}
             onChange={(value) => setParams({ ...params, layout: value, shot: compatibleShot(value, shot) })} />
         </Group>}
-        controls={<Group name={t('framing')}>
+        controls={<Group>
+          <span className="dock-name" tabIndex={0} data-tooltip={t('framing.hint')}>{t('framing')}</span>
           <ChoiceTiles label={t('framing')} value={shot}
             choices={shots.map((id) => ({ id, label: t(id), image: host.api.url('assets/' + crops[id] + '.webp') }))}
             onChange={(value) => setParams({ ...params, shot: value })} />
         </Group>}
         changed={params.focus !== controls.focus.default || params.style !== controls.style.default}
         onReset={() => setParams({ ...params, focus: controls.focus.default, style: controls.style.default })}
-        advanced={<AdvancedGroup title={t('title')} icon={icon}>
-          {picker('focus', 'detailFocus')}
-          {picker('style', 'artStyle')}
-        </AdvancedGroup>}
+        advanced={<>
+          <AdvancedGroup title={t('group.design')} icon={icon}>
+            <AdvancedRow label={t('identity')} hint={t('identity.hint')} stack>
+              <span className="character-value">{t(hasReference ? 'identity.picture' : 'identity.new')}</span>
+            </AdvancedRow>
+            {picker('focus', 'detailFocus')}
+          </AdvancedGroup>
+          <AdvancedGroup title={t('group.sheet')} icon={
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M3 4h18v16H3zM9 4v16M15 4v16" />
+            </svg>
+          }>
+            {picker('style', 'artStyle')}
+            <AdvancedRow label={t('background')} hint={t('background.hint')} stack>
+              <span className="character-value">{t('background.' + background)}</span>
+            </AdvancedRow>
+          </AdvancedGroup>
+        </>}
       />
     );
   }

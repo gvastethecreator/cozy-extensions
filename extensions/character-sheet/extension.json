@@ -26,6 +26,7 @@
             "es": { "title": "Hoja de personaje", "description": "Crea una hoja de referencia con un diseño de personaje coherente." }
           },
           "paramsVersion": 1,
+          "variation": "details",
           "composer": { "dock": "studio" },
           "category": "character",
           "icon": "user",
@@ -33,7 +34,7 @@
           "tasks": { "default": "image_generate", "supported": ["image_generate", "image_edit"] },
           "requires": { "features": ["multi_reference"] },
           "parameters": "schemas/character.params.json",
-          "references": { "max": 4 },
+          "references": { "max": 16 },
           "output": { "fidelity": "standard" },
           "mcp": "generate"
         }
