@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.sound",
+  "kind": "code",
+  "version": "0.1.0",
+  "studio": ">=0.3.0",
+  "title": "Sound",
+  "description": "Make sound effects and loops, edit PCM audio and download a WAV.",
+  "labels": { "es": {
+    "title": "Sonido",
+    "description": "Crea efectos y bucles, edita audio PCM y descarga un WAV."
+  } },
+  "code": {
+    "studioApi": "^1.20.0",
+    "server": "server/index.js",
+    "ui": { "entry": "ui/index.js", "mode": "module" },
+    "permissions": ["catalog.read"],
+    "mcpToolPrefix": "sound_",
+    "tools": [
+      {
+        "name": "sound_status",
+        "access": "read",
+        "description": "Check whether Sound is open and a preset awaits review.",
+        "input": "schemas/status.json"
+      },
+      {
+        "name": "sound_enqueue",
+        "access": "organize",
+        "description": "Offer a preset in the open Sound panel. The user chooses whether to load, preview and download it.",
+        "input": "schemas/enqueue.json"
+      }
+    ],
+    "contributes": {
+      "rail": { "icon": "sparkles", "labels": { "en": "Sound", "es": "Sonido" } },
+      "libraryActions": ["sound"]
+    }
+  }
+}

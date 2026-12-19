@@ -1,0 +1,8 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["preset"],
+  "properties": {
+    "preset": { "type": "string", "enum": ["coin", "hit", "jump", "laser", "wind", "rain", "notes"] }
+  }
+}
