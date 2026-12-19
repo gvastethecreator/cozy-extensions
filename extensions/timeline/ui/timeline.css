@@ -1,48 +1,15 @@
-.tl-controls, .tl-stage {
-  color: var(--wb-muted);
-  font-size: var(--wbp-label);
-  line-height: 1.4;
-  min-width: 0;
-}
-.tl-controls {
-  display: grid;
-  gap: 14px;
-}
-.tl-controls > span, .tl-toggles, .tl-controls button { font-weight: 600; }
-.tl-controls > span { margin-bottom: -8px; }
-.tl-directions, .tl-toggles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-.tl-directions, .tl-controls details, .tl-toggles button, .tl-canvas {
+.tl-direction { pointer-events: none; fill: currentColor; }
+.tl-direction[data-direction=backward] { scale: -1 1; }
+.tl-canvas {
   border: 1px solid var(--wb-line);
   border-radius: var(--wb-radius);
   background: var(--wb-panel);
 }
-.tl-directions { padding: 4px; background: var(--wb-well); }
-.tl-directions button, .tl-toggles button {
-  min-width: 0;
-  width: 100%;
-  padding: 6px;
-  font-size: inherit;
-  white-space: normal;
-  color: var(--wb-muted);
-}
-.tl-direction { pointer-events: none; fill: currentColor; }
-.tl-direction[data-direction=backward] { scale: -1 1; }
-.tl-directions .tl-direction { width: 14px; height: 14px; }
-.tl-directions .tl-direction[data-direction=forward] { order: 1; }
-.tl-toggles button { margin-top: 6px; }
-.tl-controls button[aria-pressed=true] {
-  background: var(--wb-segment-selected);
-  box-shadow: inset 0 0 0 1px var(--control-edge);
-  color: var(--wb-accent-ink);
-}
-.tl-controls details { padding: 12px; }
-.tl-controls summary { cursor: pointer; }
-.tl-controls details > * + * { margin-top: 10px; }
 .tl-stage {
+  color: var(--wb-muted);
+  font-size: var(--wbp-label);
+  line-height: 1.4;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;

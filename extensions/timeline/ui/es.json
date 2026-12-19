@@ -1,13 +1,9 @@
 {
-  "sequence": "Secuencia",
-  "previous": "Anterior",
-  "next": "Siguiente",
+  "title": "Fotograma de línea de tiempo",
   "interval": "Intervalo",
-  "continuityDetails": "Detalles de continuidad",
   "motion": "Movimiento",
   "lighting": "Iluminación",
   "camera": "Cámara",
-  "view": "Vista",
   "onionSkinTooltip": "Muestra encima el fotograma anterior, tenue",
   "onionSkin": "Papel cebolla",
   "currentFrame": "Fotograma actual",
@@ -45,5 +41,12 @@
   "Evolving": "Cambiante",
   "Flickering": "Parpadeante",
   "locked": "Fija",
-  "dynamic": "En movimiento"
+  "dynamic": "En movimiento",
+  "direction": "Fotograma nuevo",
+  "direction.backward": "Antes",
+  "direction.backwardHint": "Qué pasó antes de este fotograma.",
+  "direction.forward": "Después",
+  "direction.forwardHint": "Qué pasa después de este fotograma.",
+  "interval.later": "Cuánto después",
+  "interval.earlier": "Cuánto antes"
 }

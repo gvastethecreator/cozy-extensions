@@ -22,9 +22,10 @@ export default defineUi((host) => {
   host.registerMessages('en', en);
   host.registerMessages('es', es);
   const { t } = host;
-  const { Layout, FrameImage } = createComponents(host);
-  const { Button, ControlDropdown } = uiComponents(host);
-  const options = (values: string[]) => values.map((value) => ({ value, label: t(value) }));
+  const { FrameImage, dock } = createComponents(host);
+  const { Layout, Group, ChoiceTiles, TextChoice, OptionList } = dock!;
+  const { Button } = uiComponents(host);
+  const options = (values: string[]) => values.map((value) => ({ id: value, label: t(value) }));
 
   function View({ sequence, params, setParams, aspectRatio, references }: ExtensionWorkflowViewProps) {
     const [onion, setOnion] = useState(false);
@@ -91,112 +92,114 @@ export default defineUi((host) => {
       return () => window.removeEventListener('keydown', keyDown);
     }, [active, frames, sequence, params, setParams]);
 
-    const controls = (
-      <div className="tl-controls">
+    const stage = (
+      <div ref={surface} className="tl-stage">
         <style>{css}</style>
-        <span>{t('sequence')}</span>
-        <div className="tl-directions">
-          {(['backward', 'forward'] as const).map((value) => (
-            <Button type="button" variant="ghost" key={value} disabled={!frames.length}
-              aria-pressed={direction === value} onClick={() => setParams(derive({ direction: value }))}>
-              <DirectionIcon direction={value} />
-              {t(value === 'forward' ? 'next' : 'previous')}
-            </Button>
-          ))}
-        </div>
-        <ControlDropdown title={t('interval')} value={timeDeltaLabel} options={options(fields.timeDeltaLabel.enum)}
-          onSelect={(value) => {
-            const evolve = !chosenLight.current && lightingMode === 'Locked' && ['Hours', 'Years'].includes(value);
-            setParams(derive({ timeDeltaLabel: value, lightingMode: evolve ? 'Evolving' : lightingMode }));
+        <input hidden ref={upload} type="file" accept="image/*" aria-label={t('uploadFile')}
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            if (file) sequence.upload(file);
+            event.currentTarget.value = '';
           }} />
-        <details>
-          <summary>{t('continuityDetails')}</summary>
-          <ControlDropdown title={t('motion')} value={motionAmount} options={options(fields.motionAmount.enum)}
-            onSelect={(value) => setParams(derive({ motionAmount: value }))} />
-          <ControlDropdown title={t('lighting')} value={lightingMode} options={options(fields.lightingMode.enum)}
-            onSelect={(value) => { chosenLight.current = true; setParams(derive({ lightingMode: value })); }} />
-        </details>
-        <div className="tl-toggles">
-          <div>{t('camera')}
-            <Button type="button" variant="ghost" aria-pressed={cameraMode === 'dynamic'}
-              onClick={() => setParams(derive({ cameraMode: cameraMode === 'locked' ? 'dynamic' : 'locked' }))}>
-              {t(cameraMode)}
-            </Button>
-          </div>
-          <div>{t('view')}
-            <Button type="button" variant="ghost" aria-pressed={onion} data-tooltip={t('onionSkinTooltip')}
-              onClick={() => setOnion(!onion)}>{t('onionSkin')}</Button>
+        <div className="tl-area">
+          <div className="tl-canvas" style={{ aspectRatio: ratio, width: `min(100cqw, 72vh, ${ratio * 100}cqh)` }}>
+            {references ? (
+              <>
+                <FrameImage className="tl-image" alt={t('currentFrame')} />
+                {neighbor && <FrameImage className="tl-image tl-onion" frameId={neighbor.id} alt={t('onionSkin')} />}
+                <DirectionIcon direction={direction} />
+                <div className="tl-number">
+                  <strong>{t('frameNumber', { index: currentRefIndex ?? '?' })}</strong>
+                  <span>{t(direction === 'forward' ? 'nextFrame' : 'previousFrame')}</span>
+                </div>
+                <Button type="button" variant="secondary" className="tl-replace" aria-label={t('replaceKeyframe')}
+                  onClick={() => upload.current?.click()}>{t('replace')}</Button>
+              </>
+            ) : (
+              <div className="tl-empty">
+                <button type="button" onClick={() => upload.current?.click()}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const file = Array.from(e.dataTransfer.files).find((f) => f.type.startsWith('image/'));
+                    if (file) sequence.upload(file);
+                  }}>
+                  <strong>{t('addFirstKeyframe')}</strong>
+                  <span>{t('addFirstKeyframeHint')}</span>
+                </button>
+                <Button variant="secondary" type="button" onClick={() => sequence.focusPrompt()}>{t('createFromPrompt')}</Button>
+              </div>
+            )}
           </div>
         </div>
+        <div className="tl-toolbar">
+          <strong>{t('filmStrip')}</strong>
+          {sequence.uploadFailed && <span role="alert">{t('uploadError')}</span>}
+          {sequence.hasError ? (
+            <div role="alert">{t('loadError')}
+              <Button variant="secondary" type="button" size="sm" onClick={() => sequence.retry()}>{t('retry')}</Button>
+            </div>
+          ) : sequence.isLoading ? <span role="status">{t('loadingFrames')}</span>
+            : currentRefIndex === null && <span role="status">{t('cannotPlaceFrame')}</span>}
+          {sequence.hasMore && <Button variant="secondary" type="button" size="sm" disabled={sequence.isLoading}
+            onClick={() => sequence.loadMore()}>{t('loadMoreFrames')}</Button>}
+          <span>{t(frames.length === 1 ? 'frameOne' : 'frameMany', { count: frames.length })}</span>
+        </div>
+        {!frames.length ? <p className="tl-none">{t('sequenceEmpty')}</p> : (
+          <div className="tl-strip" ref={strip} role="group" aria-label={t('filmStrip')}>
+            {frames.map((frame, index) => (
+              <button key={frame.id} type="button" aria-pressed={frame.id === sourceFrameId}
+                className={frame.isOrigin ? 'tl-origin' : undefined} onClick={() => select(index)}>
+                <FrameImage frameId={frame.id} thumbnail alt="" />
+                <span>{frame.isOrigin ? t('startTag') : t('frameTag', { index: frame.index })}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     );
-
     return (
-      <Layout controls={controls}>
-        <div ref={surface} className="tl-stage">
-          <input hidden ref={upload} type="file" accept="image/*" aria-label={t('uploadFile')}
-            onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-              if (file) sequence.upload(file);
-              event.currentTarget.value = '';
-            }} />
-          <div className="tl-area">
-            <div className="tl-canvas" style={{ aspectRatio: ratio, width: `min(100cqw, 72vh, ${ratio * 100}cqh)` }}>
-              {references ? (
-                <>
-                  <FrameImage className="tl-image" alt={t('currentFrame')} />
-                  {neighbor && <FrameImage className="tl-image tl-onion" frameId={neighbor.id} alt={t('onionSkin')} />}
-                  <DirectionIcon direction={direction} />
-                  <div className="tl-number">
-                    <strong>{t('frameNumber', { index: currentRefIndex ?? '?' })}</strong>
-                    <span>{t(direction === 'forward' ? 'nextFrame' : 'previousFrame')}</span>
-                  </div>
-                  <Button type="button" variant="secondary" className="tl-replace" aria-label={t('replaceKeyframe')}
-                    onClick={() => upload.current?.click()}>{t('replace')}</Button>
-                </>
-              ) : (
-                <div className="tl-empty">
-                  <button type="button" onClick={() => upload.current?.click()}
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      const file = Array.from(e.dataTransfer.files).find((f) => f.type.startsWith('image/'));
-                      if (file) sequence.upload(file);
-                    }}>
-                    <strong>{t('addFirstKeyframe')}</strong>
-                    <span>{t('addFirstKeyframeHint')}</span>
-                  </button>
-                  <Button variant="secondary" type="button" onClick={() => sequence.focusPrompt()}>{t('createFromPrompt')}</Button>
-                </div>
-              )}
-            </div>
-          </div>
-          <div className="tl-toolbar">
-            <strong>{t('filmStrip')}</strong>
-            {sequence.uploadFailed && <span role="alert">{t('uploadError')}</span>}
-            {sequence.hasError ? (
-              <div role="alert">{t('loadError')}
-                <Button variant="secondary" type="button" size="sm" onClick={() => sequence.retry()}>{t('retry')}</Button>
-              </div>
-            ) : sequence.isLoading ? <span role="status">{t('loadingFrames')}</span>
-              : currentRefIndex === null && <span role="status">{t('cannotPlaceFrame')}</span>}
-            {sequence.hasMore && <Button variant="secondary" type="button" size="sm" disabled={sequence.isLoading}
-              onClick={() => sequence.loadMore()}>{t('loadMoreFrames')}</Button>}
-            <span>{t(frames.length === 1 ? 'frameOne' : 'frameMany', { count: frames.length })}</span>
-          </div>
-          {!frames.length ? <p className="tl-none">{t('sequenceEmpty')}</p> : (
-            <div className="tl-strip" ref={strip} role="group" aria-label={t('filmStrip')}>
-              {frames.map((frame, index) => (
-                <button key={frame.id} type="button" aria-pressed={frame.id === sourceFrameId}
-                  className={frame.isOrigin ? 'tl-origin' : undefined} onClick={() => select(index)}>
-                  <FrameImage frameId={frame.id} thumbnail alt="" />
-                  <span>{frame.isOrigin ? t('startTag') : t('frameTag', { index: frame.index })}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </Layout>
+      <Layout title={t('title')} icon={<svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true"><path d="M3 5h18v14H3zM8 5v14M16 5v14M3 12h5m8 0h5" /></svg>} stage={stage}
+        primary={<>
+          <Group name={t('direction')}>
+            <ChoiceTiles label={t('direction')} value={direction}
+              choices={['backward', 'forward'].map((id) => ({
+                id, label: t('direction.' + id), hint: t('direction.' + id + 'Hint'),
+                image: host.api.url('assets/' + id + '.webp'),
+              }))}
+              onChange={(value) => setParams(derive({ direction: value }))} />
+          </Group>
+          <Group name={t(direction === 'forward' ? 'interval.later' : 'interval.earlier')}>
+            <ChoiceTiles label={t('interval')} value={timeDeltaLabel}
+              choices={options(fields.timeDeltaLabel.enum).map((item) => ({
+                ...item, image: host.api.url('assets/' + item.id.toLowerCase().replace(' ', '-') + '.webp'),
+              }))}
+              onChange={(value) => {
+                const evolve = !chosenLight.current && lightingMode === 'Locked' && ['Hours', 'Years'].includes(value);
+                setParams(derive({ timeDeltaLabel: value, lightingMode: evolve ? 'Evolving' : lightingMode }));
+              }} />
+          </Group>
+        </>}
+        controls={<>
+          <Group>
+            <span className="dock-name">{t('motion')}</span>
+            <OptionList label={t('motion')} value={motionAmount} options={options(fields.motionAmount.enum)}
+              onChange={(value) => setParams(derive({ motionAmount: value }))} />
+            <span className="dock-name">{t('lighting')}</span>
+            <OptionList label={t('lighting')} value={lightingMode} options={options(fields.lightingMode.enum)}
+              onChange={(value) => { chosenLight.current = true; setParams(derive({ lightingMode: value })); }} />
+          </Group>
+          <Group>
+            <span className="dock-name">{t('camera')}</span>
+            <TextChoice label={t('camera')} value={cameraMode} choices={options(['locked', 'dynamic'])}
+              onChange={(value) => setParams(derive({ cameraMode: value }))} />
+          </Group>
+          <Group>
+            <Button type="button" variant={onion ? 'default' : 'secondary'} aria-pressed={onion}
+              data-tooltip={t('onionSkinTooltip')} onClick={() => setOnion(!onion)}>{t('onionSkin')}</Button>
+          </Group>
+        </>}
+      />
     );
   }
   return { workflows: { timeline: { View, buildSpec: timeline.buildSpec } } };

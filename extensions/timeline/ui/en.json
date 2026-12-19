@@ -1,13 +1,9 @@
 {
-  "sequence": "Sequence",
-  "previous": "Previous",
-  "next": "Next",
+  "title": "Timeline Frame",
   "interval": "Interval",
-  "continuityDetails": "Continuity details",
   "motion": "Motion",
   "lighting": "Lighting",
   "camera": "Camera",
-  "view": "View",
   "onionSkinTooltip": "Show the previous frame faintly on top",
   "onionSkin": "Onion skin",
   "currentFrame": "Current frame",
@@ -45,5 +41,12 @@
   "Evolving": "Evolving",
   "Flickering": "Flickering",
   "locked": "Locked",
-  "dynamic": "Dynamic"
+  "dynamic": "Dynamic",
+  "direction": "New frame",
+  "direction.backward": "Before",
+  "direction.backwardHint": "What happened before this frame.",
+  "direction.forward": "After",
+  "direction.forwardHint": "What happens after this frame.",
+  "interval.later": "How much later",
+  "interval.earlier": "How much earlier"
 }

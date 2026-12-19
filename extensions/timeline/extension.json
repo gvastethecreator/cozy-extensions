@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.timeline",
   "kind": "code",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "studio": ">=0.3.0",
   "title": "Timeline Frame",
   "description": "Create the frame before or after a shot.",
@@ -13,7 +13,7 @@
     }
   },
   "code": {
-    "studioApi": "^1.9.0",
+    "studioApi": "^1.24.0",
     "server": "server/index.js",
     "ui": {
       "entry": "ui/index.js",
@@ -63,6 +63,7 @@
           },
           "mcp": "generate",
           "composer": {
+            "dock": "studio",
             "sequence": true
           }
         }
