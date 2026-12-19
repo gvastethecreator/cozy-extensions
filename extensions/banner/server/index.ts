@@ -2,18 +2,23 @@ import { defineServer, ToolError } from '@cozy-extensions/sdk';
 import { bannerDraft } from '../shared/banner';
 import { workflow } from '../shared/workflow';
 import { generation } from './generation';
+import { agentTools } from './tools';
 import { store } from './store';
 
 export default defineServer((ctx) => {
   const drafts = store(ctx);
   const { runs, read } = generation(ctx, drafts);
+  const { tools, receive } = agentTools(ctx, drafts, read);
   return {
+    tools,
     workflows: { banner: { ...workflow, runs } },
     routes: {
       async fetch(request: Request) {
         const { pathname, searchParams: q } = new URL(request.url);
         try {
           const workspaceId = await drafts.workspace(q.get('workspaceId'));
+          if (pathname === '/render' && request.method === 'POST')
+            return receive(request, workspaceId, q);
           if (pathname === '/draft' && request.method === 'PUT') {
             const parsed = bannerDraft.safeParse(await request.json());
             if (!parsed.success) throw new ToolError('invalid', 'Check the banner fields.');

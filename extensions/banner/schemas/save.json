@@ -1,0 +1,162 @@
+{
+  "type": "object",
+  "properties": {
+    "workspaceId": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "draft": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "type": "integer",
+          "enum": [
+            1
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "grid": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "gap": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 40
+        },
+        "layout": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 11
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5
+              },
+              "w": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "h": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "w",
+              "h"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "cells": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "properties": {
+              "imageId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 180
+              },
+              "prompt": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 36
+              },
+              "subtitle": {
+                "type": "string",
+                "maxLength": 48
+              },
+              "align": {
+                "type": "string",
+                "enum": [
+                  "left",
+                  "center",
+                  "right"
+                ]
+              },
+              "color": {
+                "type": "string",
+                "enum": [
+                  "#fff1cb",
+                  "#ffffff",
+                  "#ffbf5b",
+                  "#281932"
+                ]
+              },
+              "fit": {
+                "type": "string",
+                "enum": [
+                  "cover",
+                  "contain"
+                ]
+              },
+              "focus": {
+                "type": "string",
+                "enum": [
+                  "centre",
+                  "left",
+                  "right",
+                  "top",
+                  "bottom"
+                ]
+              },
+              "receipt": {
+                "type": "object",
+                "description": "Received from banner_read. Omit when editing."
+              }
+            },
+            "required": [
+              "imageId",
+              "prompt",
+              "title",
+              "subtitle",
+              "align",
+              "color",
+              "fit",
+              "focus"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "schema",
+        "revision",
+        "grid",
+        "gap",
+        "cells"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "workspaceId",
+    "draft"
+  ],
+  "additionalProperties": false
+}

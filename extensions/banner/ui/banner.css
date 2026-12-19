@@ -286,8 +286,7 @@
   opacity: 0.5;
   cursor: default;
 }
-.bn-board .bn-cell:disabled {
-  opacity: 1;
+.bn-board[inert] .bn-cell {
   cursor: wait;
 }
 .bn-cell .bn-progress {
@@ -327,11 +326,41 @@
   }
 }
 
+.bn-cell {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.bn-cell[data-moving='true'] {
+  background: var(--accent-tint);
+  cursor: grabbing;
+}
+.bn-cell [data-resize] {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+  background: var(--wb-accent);
+  color: var(--primary-foreground);
+  border-radius: 6px 0 0;
+  cursor: nwse-resize;
+}
+.bn-cell [data-resize] svg {
+  pointer-events: none;
+}
 @container (max-width:600px) {
   .bn-stage .bn-row button {
     padding-inline: 5px;
   }
   .bn-stage .bn-row {
     flex-wrap: wrap;
+  }
+  .bn-cell [data-resize] {
+    width: 18px;
+    height: 18px;
   }
 }

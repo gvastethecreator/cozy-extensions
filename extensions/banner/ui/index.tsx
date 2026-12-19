@@ -1,3 +1,4 @@
+import { useBannerLayout } from './useBannerLayout';
 import { useState, useEffect, useRef } from 'react';
 import {
   defineUi,
@@ -50,6 +51,8 @@ const IconDownload = icon('M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4');
 const IconPlus = icon('M12 5v14M5 12h14');
 const IconArrowsExchange = icon('M3 8h17l-4-4M21 16H4l4 4');
 const IconLayoutCollage = icon('M3 4h18v16H3zM13 4v16M13 12h8');
+const IconArrowBackUp = icon('M9 5 3 11l6 6M4 11h10q7 0 7 8');
+const IconArrowsDiagonal = icon('M4 14v6h6M20 10V4h-6M4 20 20 4');
 const IconLoader2 = icon('M20 12a8 8 0 1 1-8-8');
 
 export default defineUi((host) => {
@@ -181,6 +184,7 @@ export default defineUi((host) => {
     const workspaceId = props.workspaceId ?? '';
 
     const [draft, setDraft] = useState(blankBanner);
+    const history = useRef<BannerDraft[]>([]);
     const current = useRef(draft);
     const revision = useRef(0);
     const writes = useRef(Promise.resolve());
@@ -202,7 +206,7 @@ export default defineUi((host) => {
         (data) => {
           if (!active) return;
           current.current = data;
-
+          history.current = [];
           revision.current = data.revision;
           writes.current = Promise.resolve();
           setDraft(data);
@@ -240,7 +244,13 @@ export default defineUi((host) => {
         clearTimeout(timer);
       };
     }, [draft, count, workspaceId, renderId]);
-    function update(next: BannerDraft) {
+    function update(next: BannerDraft, record = true) {
+      layout.clear();
+      if (record) {
+        history.current.push(current.current);
+        if (history.current.length > 60) history.current.shift();
+      }
+
       current.current = next;
       setDraft(next);
       setDone(false);
@@ -257,10 +267,10 @@ export default defineUi((host) => {
     function change(changes: Partial<BannerCell>, index = selected) {
       if ('imageId' in changes && !changes.receipt) changes = { ...changes, receipt: undefined };
       const next = current.current;
-      update({
-        ...next,
-        cells: next.cells.map((c, i) => (i === index ? { ...c, ...changes } : c)),
-      });
+      update(
+        { ...next, cells: next.cells.map((c, i) => (i === index ? { ...c, ...changes } : c)) },
+        !changes.receipt,
+      );
     }
     function example() {
       const next = { ...draft, cells: blankBanner().cells };
@@ -290,6 +300,64 @@ export default defineUi((host) => {
       setDone(true);
       setClean(true);
     }
+    const layout = useBannerLayout(draft, select, update);
+    function undo() {
+      const previous = history.current.pop();
+      if (previous)
+        update(
+          {
+            ...previous,
+            cells: previous.cells.map((c) =>
+              c.receipt?.state === 'running' ? { ...c, receipt: undefined } : c,
+            ),
+          },
+          false,
+        );
+    }
+    useEffect(() => {
+      if (status !== 'ready') return;
+      const controller = new AbortController();
+      const off = host.events.subscribe('ext.' + host.extensionId + '.*', async (event) => {
+        const message = event.payload as { workspaceId: string; revision: number; token?: string };
+        if (!message || message.workspaceId !== workspaceId) return;
+        try {
+          if (event.type.endsWith('.updated')) {
+            await writes.current;
+            const next = await readBanner(workspaceId);
+            if (!controller.signal.aborted && next.revision > revision.current) {
+              history.current = [];
+              setClean(false);
+              setDone(false);
+              setFailed(false);
+              if (!next.cells.some((c) => c.imageId)) setPreview(undefined);
+              accept(next);
+            }
+          }
+          if (event.type.endsWith('.render') && message.token) {
+            const latest = await readBanner(workspaceId);
+            if (latest.revision !== message.revision) return;
+            const picture = await render(host, workspaceId, latest, controller.signal);
+            if (picture.missing.length) return;
+            const bytes = Uint8Array.from(atob(picture.png), (s) => s.charCodeAt(0));
+            await host.api.fetch(
+              'render?' +
+                new URLSearchParams({
+                  workspaceId,
+                  revision: String(latest.revision),
+                  token: message.token,
+                }),
+              { method: 'POST', body: bytes, signal: controller.signal },
+            );
+          }
+        } catch {
+          if (!controller.signal.aborted && event.type.endsWith('.updated')) setStatus('error');
+        }
+      });
+      return () => {
+        off();
+        controller.abort();
+      };
+    }, [status, workspaceId]);
     const busy = draft.cells.findIndex((c) => c.receipt?.state === 'running');
     const running = busy >= 0;
     const waitingId = draft.cells[busy]?.receipt?.requestId;
@@ -537,11 +605,27 @@ export default defineUi((host) => {
       </>
     );
     const stage = (
-      <div className="bn-stage">
+      <div
+        className="bn-stage"
+        onKeyDown={(event) => {
+          if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !running) {
+            event.preventDefault();
+            undo();
+          }
+        }}
+      >
         <div className="bn-row">
           <strong>{done ? t('done') : t('canvas')}</strong>
           <small>{t('dimensions')}</small>
           <span className="bn-spacer" />
+          <button
+            title={t('undo')}
+            aria-label={t('undo')}
+            onClick={undo}
+            disabled={!history.current.length || running}
+          >
+            <IconArrowBackUp />
+          </button>
           <button
             title={clean ? t('close') : t('preview')}
             disabled={!complete}
@@ -558,13 +642,15 @@ export default defineUi((host) => {
           </button>
         </div>
         <div className="bn-well">
-          <div className="bn-board">
+          <div className="bn-board" inert={running}>
             {url && <img src={url} alt={t('canvas')} />}
             {!clean &&
-              bannerBoxes(draft).map(({ left, top, width, height }, i) => (
+              bannerBoxes(layout.preview ?? draft).map(({ left, top, width, height }, i) => (
                 <button
                   className="bn-cell"
-                  disabled={running}
+                  title={t('move')}
+                  {...layout.handlers(i)}
+                  data-moving={!!layout.preview && selected === i}
                   key={i}
                   aria-label={label(i)}
                   aria-pressed={selected === i}
@@ -586,6 +672,11 @@ export default defineUi((host) => {
                     />
                   )}
                   <b>{i + 1}</b>
+                  {selected === i && (
+                    <i data-resize title={t('resize')}>
+                      <IconArrowsDiagonal size={15} />
+                    </i>
+                  )}
                   {draft.cells[i].receipt?.state === 'running' ? (
                     <span className="bn-progress" data-running>
                       <IconLoader2 />
@@ -610,7 +701,9 @@ export default defineUi((host) => {
           </div>
         </div>
         <div className="bn-row" role="status">
-          {running ? (
+          {layout.invalid ? (
+            t('invalid')
+          ) : running ? (
             t('running')
           ) : problem ? (
             <>

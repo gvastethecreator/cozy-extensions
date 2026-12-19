@@ -13,7 +13,7 @@
     }
   },
   "code": {
-    "studioApi": "^1.25.0",
+    "studioApi": "^1.26.0",
     "server": "server/index.js",
     "ui": {
       "entry": "ui/index.js",
@@ -54,7 +54,7 @@
           "references": {
             "max": 0
           },
-          "mcp": "ui-only",
+          "mcp": "generate",
           "composer": {
             "dock": "workflow"
           },
@@ -64,6 +64,37 @@
           }
         }
       ]
-    }
+    },
+    "mcpToolPrefix": "banner_",
+    "tools": [
+      {
+        "name": "banner_read",
+        "description": "Read the current draft, revision and cell request status in one workspace.",
+        "access": "read",
+        "webMcp": true,
+        "input": "schemas/read.json"
+      },
+      {
+        "name": "banner_save",
+        "description": "Replace the current draft at its exact revision. Supply three cells in reading order with workspace image IDs or null. Job receipts are managed by the extension.",
+        "access": "organize",
+        "webMcp": true,
+        "input": "schemas/save.json"
+      },
+      {
+        "name": "banner_prepare",
+        "description": "Reserve one cell (1 to 3) without starting a job. Only when requested, use the returned requestId, recipeParams, count and prompt with studio_generate. Follow Studio’s usual provider and spending rules. Do not retry automatically.",
+        "access": "organize",
+        "webMcp": true,
+        "input": "schemas/prepare.json"
+      },
+      {
+        "name": "banner_export",
+        "description": "Export the given revision as a 1920 × 960 PNG in extension storage. Keep Banners open in this workspace until it finishes.",
+        "access": "organize",
+        "webMcp": true,
+        "input": "schemas/export.json"
+      }
+    ]
   }
 }
