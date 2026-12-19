@@ -2,14 +2,7 @@ import { useRef, useState, type RefObject } from 'react';
 import { labels, normalizeSearch } from './labels';
 import type { ExtensionUiHost, ExtensionWorkflowViewProps } from '@cozy-extensions/sdk';
 import { createComponents } from '@cozy-extensions/sdk/react';
-import {
-  characterLabGlobalOptions as options,
-  characterLabIconAtlas,
-  characterLabIconAtlasSize,
-  characterLabOptionIconAtlas,
-  getCharacterLabIconFrame,
-  getCharacterLabOptionIconFrame,
-} from '../shared/characterLabView';
+import { characterLabGlobalOptions as options } from '../shared/characterLabView';
 import type { CharacterLabControl } from '../shared/characterLabWorkflows';
 
 export function Icon({
@@ -21,22 +14,16 @@ export function Icon({
   id: string;
   size?: number;
 }) {
-  const option = id.startsWith('option:');
-  const frame = option ? getCharacterLabOptionIconFrame(id) : getCharacterLabIconFrame(id);
-  if (!frame) return null;
-  const atlas = option ? characterLabOptionIconAtlas : characterLabIconAtlas;
-  const { width, height } = option ? characterLabOptionIconAtlas : characterLabIconAtlasSize;
-  const scale = size / atlas.cellSize;
+  const name = id.replaceAll(':', '-');
+  const url = host.api.url(`assets/examples/${name}.webp`);
   return (
     <span
       aria-hidden="true"
       className="cl-icon"
       style={{
-        width: size,
+        width: Math.round((size * 13) / 9),
         height: size,
-        backgroundImage: 'url("' + host.api.url(atlas.url) + '")',
-        backgroundPosition: `${-frame.x * scale}px ${-frame.y * scale}px`,
-        backgroundSize: `${width * scale}px ${height * scale}px`,
+        backgroundImage: `url("${url}")`,
       }}
     />
   );
@@ -51,6 +38,7 @@ const choices = {
 };
 type OptionKey = keyof typeof choices;
 function iconId(field: OptionKey | 'palette', value: string) {
+  if (!value) return 'poses:expressions';
   const key =
     field === 'labAspectRatio' ? 'aspect-ratio' : field === 'bodyType' ? 'body-type' : field;
   const slug = (field === 'style' ? value.split(': ')[0] : value)

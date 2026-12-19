@@ -18,7 +18,7 @@
 .cl-row { justify-content:space-between; margin-bottom:9px; }
 .cl-row h3 { font-size:14px;font-weight:600; }
 .cl-row h3 span {margin-inline-start:6px;font-size:12px}
-.cl-icon { display:inline-block;flex:none;background-repeat:no-repeat; }
+.cl-icon { display:inline-block;flex:none;background-size:cover;background-position:center;border-radius:6px; }
 .cl-browser button,.cl-side :is(.cl-options,.cl-colors,.cl-actions) button,.cl-field,.cl-details {
   padding:7px 9px; border:1px solid var(--wb-line); border-radius:var(--wb-radius); background:var(--wb-panel);
 }
@@ -92,6 +92,7 @@
 .cl-toggle:hover,.cl-toggle[aria-expanded=true],.cl-strip button[aria-pressed=true] {
   background:var(--accent-tint); color:var(--wb-accent-ink);
 }
+.cl-strip .dock-tile-picture { width:78px; aspect-ratio:13/9; }
 .cl-strip { padding:4px; gap:4px; }
 .cl-strip button[aria-pressed=true] .dock-tile-picture { box-shadow:0 0 0 2px var(--wb-accent-ink); }
 .cl-strip .dock-tile-label { max-width:140px; white-space:normal; overflow-wrap:anywhere; }
