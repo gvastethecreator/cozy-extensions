@@ -4,25 +4,14 @@
   color: var(--wb-muted);
   min-width: 0;
 }
-.vp-controls, .vp-controls section, .vp-annotator, .vp-options, .vp-controls label, .vp-sheets {
+.vp-controls, .vp-annotator, .vp-options, .vp-controls label {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 .vp-controls { gap: 14px; }
-.vp-controls section + section { border-top: 1px solid var(--wb-line); padding-top: 12px; }
-.vp-controls h4, .vp-controls strong, .vp-mark code, .vp-controls label {
-  color: var(--wb-ink);
-  font-weight: 600;
-}
-.vp-controls h4, .vp-row, .vp-palette, .vp-mark { display: flex; align-items: center; gap: 8px; }
-.vp-controls h4 span {
-  padding: 2px 6px;
-  color: var(--wb-muted);
-  font-size: 12px;
-  background: var(--wb-well);
-  border-radius: 6px;
-}
+.vp-mark code, .vp-controls label { color: var(--wb-ink); font-weight: 600; }
+.vp-row, .vp-palette, .vp-mark { display: flex; align-items: center; gap: 8px; }
 .vp-options { gap: 4px; }
 .vp-controls p, .vp-controls figcaption, .vp-controls button span, .vp-annotator p {
   font-size: 12px;
@@ -30,37 +19,33 @@
 }
 .vp-controls button, .vp-annotator button { white-space: normal; cursor: pointer; }
 .vp-controls button:disabled, .vp-annotator button:disabled { cursor: default; }
-.vp-modes, .vp-preview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.vp-modes button, .vp-sheets button, .vp-controls details, .vp-annotator details, .vp-annotator {
+.vp-preview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 1060px;
+  margin: auto;
+}
+.vp-controls details, .vp-annotator details, .vp-annotator {
   border: 1px solid var(--wb-line);
   border-radius: var(--wb-radius);
   padding: 8px;
   background: var(--wb-panel);
 }
-.vp-modes button, .vp-sheets button {
-  display: flex;
-  flex-direction: column;
-  text-align: left;
-  gap: 4px;
+.vp-preview figure {
+  min-width: 0;
+  text-align: center;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
 }
-.vp-modes button img { width: 32px; height: 32px; border-radius: 6px; }
-.vp-modes button:hover, .vp-sheets button:hover { background: var(--wb-well); }
-.vp-modes button[aria-pressed=true], .vp-sheets button[aria-pressed=true] {
-  background: var(--wb-segment-selected);
-  border-color: var(--control-edge);
-  color: var(--wb-accent-ink);
-}
-.vp-preview figure { min-width: 0; text-align: center; }
-.vp-preview figure > :first-child {
+.vp-preview figure > img {
   width: 100%;
-  aspect-ratio: 4 / 3;
+  height: min(38vh, 390px);
   border-radius: var(--wb-radius);
   background: var(--wb-well);
   object-fit: contain;
-  display: grid;
-  place-items: center;
 }
-.vp-preview figure p { padding: 5px; }
 .vp-preview figcaption, .vp-controls details > * + * { margin-top: 5px; }
 .vp-controls summary, .vp-annotator summary { cursor: pointer; color: var(--wb-ink); }
 .vp-controls pre, .vp-annotator pre {
@@ -72,9 +57,8 @@
   font-size: 12px;
 }
 .vp-row, .vp-palette { flex-wrap: wrap; }
-.vp-canvas { height: 100%; overflow-y: auto; padding: 12px; }
-.vp-annotator { gap: 12px; padding: 12px; }
-.vp-output { margin-top: 12px; min-height: 260px; }
+.vp-canvas { display: grid; width: 100%; height: 100%; overflow-y: auto; padding: 12px; }
+.vp-annotator { align-content: center; gap: 12px; padding: 12px; }
 .vp-palette { gap: 6px; padding: 4px; }
 .vp-palette button, .vp-dot {
   width: 24px;

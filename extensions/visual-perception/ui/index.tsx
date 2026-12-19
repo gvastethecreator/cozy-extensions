@@ -11,6 +11,7 @@ import {
   serializeGeometricAnnotationsJson,
   type VisualPerceptionMode,
 } from '../shared/contract';
+import schema from '../schemas/perception.params.json';
 import { perception } from '../shared/perception';
 import { createAnnotator } from './Annotator';
 import en from './en.json';
@@ -23,12 +24,11 @@ export default defineUi((host) => {
   host.registerMessages('en', en);
   host.registerMessages('es', es);
   const { t } = host;
-  const { Layout, Results, SourceImage } = createComponents(host);
+  const { SourceImage, dock } = createComponents(host);
+  const { Layout, Group, ChoiceTiles, StageUpload, AdvancedGroup } = dock!;
+  const icon = <svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true"><path d="M2 12Q12-4 22 12Q12 28 2 12ZM12 8a4 4 0 1 0 .01 0" /></svg>;
   const { Button, ControlDropdown, Input } = uiComponents(host);
   const Annotator = createAnnotator(host);
-  const art = (mode: VisualPerceptionMode, kind: 'icon' | 'card') =>
-    host.api.url('assets/' + mode.replace('_', '-') + '-' + kind + '.webp');
-
   function View({ params, setParams, references, perception: provider }: ExtensionWorkflowViewProps) {
     const { annotations, ...saved } = params;
     const normalized = normalizeVisualPerceptionParams({
@@ -61,7 +61,6 @@ export default defineUi((host) => {
           <ControlDropdown title={t(title)} value={String(params[field])}
             options={values.map(([value, label]) => ({ value, label: t(prefix + label) }))}
             onSelect={(value) => {
-              if (field === 'segmentationVariant') setOpen(null);
               patch({ [field]: value });
             }} />
           {selected && <p>{t(prefix + selected[1] + 'Hint')}</p>}
@@ -69,36 +68,47 @@ export default defineUi((host) => {
       );
     }
 
-    const controls = (
-      <div className="vp-controls">
-        <style>{css}</style>
-        <section>
-          <h4><span>1</span>{t('step.mode')}</h4>
-          <div className="vp-modes" role="group" aria-label={t('step.mode')}>
-            {modes.map((item) => (
-              <button type="button" key={item} aria-pressed={item === mode}
-                onClick={() => patch({ mode: item })}>
-                <img alt="" src={art(item, 'icon')} />
-                <strong>{t('mode.' + item)}</strong>
-                <span>{t('mode.' + item + 'Hint')}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-        <section>
-          <h4><span>2</span>{t('step.result')}</h4>
-          <div className="vp-preview">
-            <figure>
-              {references ? <SourceImage className="vp-reference" alt={t('result.yours')} /> :
-                <p>{t('result.noReference')}</p>}
-              <figcaption>{t('result.yours')}</figcaption>
-            </figure>
-            <figure>
-              <img alt={t('result.example')} src={art(mode, 'card')} />
-              <figcaption>{t('result.example')}</figcaption>
-            </figure>
-          </div>
-          <p>{t('result.' + mode)}</p>
+    function tiles(field: 'depthRange' | 'segmentationVariant' | 'shaderPreset',
+      title: string, prefix: string, values: readonly string[]) {
+      return (
+        <Group name={t(title)}>
+          <ChoiceTiles label={t(title)} value={normalized[field]}
+            choices={values.map((id) => ({
+              id, label: t(prefix + id), hint: t(prefix + id + 'Hint'),
+              image: host.api.url('assets/' + id.replaceAll('_', '-') + '.webp'),
+            }))}
+            onChange={(value) => {
+              if (field === 'segmentationVariant') setOpen(null);
+              patch({ [field]: value });
+            }} />
+        </Group>
+      );
+    }
+
+    const fields = mode === 'normals' ? ['occlusionRule', 'mirrorRule', 'mediumRule'] as const
+      : mode === 'depth' ? ['transparentRule', 'depictedRule'] as const : [];
+    const defaults = Object.fromEntries([...fields, 'targetFocus' as const].map((key) =>
+      [key, schema.properties[key].default]));
+    const advanced = (
+      <AdvancedGroup title={t('step.options', { mode: t('mode.' + mode) })} icon={icon}>
+        <div className="vp-controls">
+          {mode === 'normals' && <>
+            {choices('occlusionRule', 'normals.occluders', 'normals.occluders.',
+              [['preserve', 'keep'], ['remove_occluder', 'remove']])}
+            {choices('mirrorRule', 'normals.mirrors', 'normals.mirrors.',
+              [['flat_plane', 'flat'], ['reflected_scene', 'reflection']])}
+            {choices('mediumRule', 'artwork', 'normals.artwork.',
+              [['physical_medium', 'flat'], ['depicted_3d', 'subject']])}
+          </>}
+          {mode === 'depth' && <>
+            {choices('transparentRule', 'depth.glass', 'depth.glass.',
+              [['through_glass', 'through'], ['first_surface', 'surface']])}
+            {choices('depictedRule', 'artwork', 'depth.artwork.',
+              [['flat_surface', 'flat'], ['depicted_scene', 'scene']])}
+          </>}
+          <label>{t('focus.label')}
+            <Input value={String(params.targetFocus)} onChange={e => patch({ targetFocus: e.currentTarget.value })} />
+          </label>
           <details>
             <summary>{t('result.more')}</summary>
             {mode === 'normals' ? (
@@ -113,47 +123,59 @@ export default defineUi((host) => {
               </>
             ) : <p>{t('result.info')}</p>}
           </details>
-        </section>
-        <section>
-          <h4><span>3</span>{t('step.options', { mode: t('mode.' + mode) })}</h4>
-          {mode === 'normals' && <>
-            {choices('occlusionRule', 'normals.occluders', 'normals.occluders.',
-              [['preserve', 'keep'], ['remove_occluder', 'remove']])}
-            {choices('mirrorRule', 'normals.mirrors', 'normals.mirrors.',
-              [['flat_plane', 'flat'], ['reflected_scene', 'reflection']])}
-            {choices('mediumRule', 'artwork', 'normals.artwork.',
-              [['physical_medium', 'flat'], ['depicted_3d', 'subject']])}
-          </>}
-          {mode === 'depth' && <>
-            {choices('depthRange', 'depth.scale', 'depth.scale.', VISUAL_PERCEPTION_DEPTH_RANGES.map(v => [v, v]))}
-            {choices('transparentRule', 'depth.glass', 'depth.glass.',
-              [['through_glass', 'through'], ['first_surface', 'surface']])}
-            {choices('depictedRule', 'artwork', 'depth.artwork.',
-              [['flat_surface', 'flat'], ['depicted_scene', 'scene']])}
-          </>}
-          {mode === 'segmentation' && choices('segmentationVariant', 'segmentation.variant',
-            'segmentation.', VISUAL_PERCEPTION_SEGMENTATION_VARIANTS.map(v => [v, v]))}
-          {canMark && (
+          <details>
+            <summary>{t('instructions.show')}</summary>
+            <pre>{buildVisualPerceptionPrompt(normalized)}</pre>
+          </details>
+        </div>
+      </AdvancedGroup>
+    );
+
+    return (
+      <Layout title={t('title')} icon={icon} advanced={advanced}
+        changed={Object.keys(defaults).some((key) => params[key] !== defaults[key])}
+        onReset={() => patch(defaults)}
+        stage={<div className="vp-canvas">
+          <style>{css}</style>
+          {visible && references ? (
+            <Annotator hasSource marks={marks} onChange={(next) => patch({
+              annotationsJson: next.length ? serializeGeometricAnnotationsJson(next) : '',
+              ...(next.length && { segmentationVariant: 'geometric' }),
+            })} />
+          ) : (
+            <div className="vp-preview">
+              <figure>
+                {references ? <SourceImage alt={t('result.yours')} /> : <StageUpload title={t('add')} />}
+                <figcaption>{t('result.yours')}</figcaption>
+              </figure>
+              <figure>
+                <img alt={t('result.example')} src={host.api.url('assets/' + mode.replace('_', '-') + '-card.webp')} />
+                <figcaption>{t('result.example')} · {t('result.' + mode)}</figcaption>
+              </figure>
+            </div>
+          )}
+        </div>}
+        primary={<>
+          <Group name={t('step.mode')}>
+            <ChoiceTiles label={t('step.mode')} value={mode}
+              choices={modes.map((id) => ({
+                id, label: t('mode.' + id), hint: t('mode.' + id + 'Hint'),
+                image: host.api.url('assets/' + id.replace('_', '-') + '-card.webp'),
+              }))}
+              onChange={(value) => patch({ mode: value })} />
+          </Group>
+          {mode === 'depth' && tiles('depthRange', 'depth.scale', 'depth.scale.', VISUAL_PERCEPTION_DEPTH_RANGES)}
+          {mode === 'segmentation' && tiles('segmentationVariant', 'segmentation.variant', 'segmentation.', VISUAL_PERCEPTION_SEGMENTATION_VARIANTS)}
+          {mode === 'shader_sheet' && tiles('shaderPreset', 'shader.presets', 'shader.', VISUAL_PERCEPTION_SHADER_PRESETS)}
+        </>}
+        controls={<Group>
+          {canMark && references > 0 && (
             <Button type="button" variant={visible ? 'default' : 'secondary'}
               aria-pressed={visible} onClick={() => setOpen(!visible)}>
               {t(visible ? 'annotator.hide' : marks.length ? 'annotator.openWithCount' : 'annotator.open',
                 { count: marks.length })}
             </Button>
           )}
-          {mode === 'shader_sheet' && (
-            <div className="vp-sheets" role="group" aria-label={t('shader.presets')}>
-              {VISUAL_PERCEPTION_SHADER_PRESETS.map((item) => (
-                <button type="button" key={item} aria-pressed={normalized.shaderPreset === item}
-                  onClick={() => patch({ shaderPreset: item })}>
-                  <strong>{t('shader.' + item)}</strong>
-                  <span>{t('shader.' + item + 'Hint')}</span>
-                </button>
-              ))}
-            </div>
-          )}
-          <label>{t('focus.label')}
-            <Input value={String(params.targetFocus)} onChange={e => patch({ targetFocus: e.currentTarget.value })} />
-          </label>
           <div className="vp-row">
             {t(!provider?.supported ? 'provider.unsupported' : provider.ready ? 'provider.ready' : 'provider.changed')}
             {provider?.supported && !provider.ready && provider.applyRecommended && (
@@ -162,26 +184,8 @@ export default defineUi((host) => {
               </Button>
             )}
           </div>
-          <details>
-            <summary>{t('instructions.show')}</summary>
-            <pre>{buildVisualPerceptionPrompt(normalized)}</pre>
-          </details>
-        </section>
-      </div>
-    );
-
-    return (
-      <Layout controls={controls}>
-        {visible ? (
-          <div className="vp-canvas">
-            <Annotator hasSource={references > 0} marks={marks} onChange={(next) => patch({
-              annotationsJson: next.length ? serializeGeometricAnnotationsJson(next) : '',
-              ...(next.length && { segmentationVariant: 'geometric' }),
-            })} />
-            <div className="vp-output"><Results /></div>
-          </div>
-        ) : <Results />}
-      </Layout>
+        </Group>}
+      />
     );
   }
   return { workflows: { 'visual-perception': { View, buildSpec: perception.buildSpec } } };
