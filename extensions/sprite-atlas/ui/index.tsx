@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { defineUi, type ExtensionWorkflowViewProps } from '@cozy-extensions/sdk';
+import { RunDock, useOrderedRun } from '../../shared/RunDock';
 import { createComponents, uiComponents } from '@cozy-extensions/sdk/react';
 import { useRuns } from '../../shared/useRuns';
 import { buildSpec, RECIPE_ID } from '../shared/workflow';
 import {
+  atlasDimensions,
   createSpriteAtlasContract,
   createSpriteAtlasContractParams,
   type SpriteAtlasRunView as Run,
   type SpriteAtlasComposeResult,
 } from '../shared/contract';
 import { atlasApi } from './api';
-import { canCompose, prepareRow } from './handoff';
+import { canCompose, prepareRow, identityAnchor } from './handoff';
 import { DraftSettings, DraftPreview } from './Draft';
 import { Rows, RowEditor } from './Rows';
 import { Output } from './Output';
@@ -38,7 +40,8 @@ export default defineUi((host) => {
   host.registerMessages('en', { ...en, ...pixelEn });
   host.registerMessages('es', { ...es, ...pixelEs });
   const { t } = host;
-  const { Layout } = createComponents(host);
+  const { SourceImage } = createComponents(host);
+
   const { Button, ControlDropdown, Loader, icons } = uiComponents(host);
   function View(props: ExtensionWorkflowViewProps) {
     return props.workspaceId ? (
@@ -46,7 +49,11 @@ export default defineUi((host) => {
     ) : (
       <div className="cv sa-editor">
         <style>{viewCss + css}</style>
-        <EmptyState icon={<Icon name="table" size={22} />} title={t('title')} text={t('workspace')} />
+        <EmptyState
+          icon={<Icon name="table" size={22} />}
+          title={t('title')}
+          text={t('workspace')}
+        />
       </div>
     );
   }
@@ -54,13 +61,8 @@ export default defineUi((host) => {
     const { params, setParams, prompt, outputBackground } = props;
     const api = useMemo(() => atlasApi(host, workspace), [workspace]);
     const id = typeof params.runId === 'string' ? params.runId : '';
-    const { active, runs, update, refresh, fetchActive, unavailable, stale, loading, failed } = useRuns(
-      host,
-      api,
-      workspace,
-      id,
-      RECIPE_ID,
-    );
+    const { active, runs, update, refresh, fetchActive, unavailable, stale, loading, failed } =
+      useRuns(host, api, workspace, id, RECIPE_ID);
     const row = active?.rows.find((r) => r.id === params.rowId) ?? active?.rows[0];
     const draft = createSpriteAtlasContract({
       ...params,
@@ -83,11 +85,34 @@ export default defineUi((host) => {
         mounted.current = false;
       };
     }, []);
-    const busy = working || props.isGenerating;
+    const queue = useOrderedRun(id);
+    const [details, inspect] = useState(false);
+    const [position, seek] = useState(0);
+    const [playing, play] = useState(false);
+    const [speed, rate] = useState(8);
+    const contract = active?.contract ?? draft;
+    const selected =
+      contract.rows.find((item) => item.id === (row?.id ?? params.rowId)) ?? contract.rows[0];
+    const count = selected?.frames ?? 1;
+    const index = position % count;
+    useEffect(() => {
+      seek(0);
+      play(false);
+    }, [id, selected?.id, contract.presetId]);
+    useEffect(() => {
+      if (!playing || details) return;
+      const timer = setInterval(() => {
+        if (!document.hidden) seek((n) => (n + 1) % count);
+      }, 1000 / speed);
+      return () => clearInterval(timer);
+    }, [playing, count, speed, details]);
+    const busy = !!queue.step || working || props.isGenerating;
     const blocked = busy || unavailable;
     const current = () => mounted.current && last.current.runId === params.runId;
     const pending =
-      active?.compositionId && offer?.run.id === id && offer.run.compositionId === active.compositionId
+      active?.compositionId &&
+      offer?.run.id === id &&
+      offer.run.compositionId === active.compositionId
         ? offer
         : null;
 
@@ -223,11 +248,87 @@ export default defineUi((host) => {
             : ['busy', t('loading')];
     const savable = !!pending?.jobId && !!props.captureOutput;
     const composable = !!active && canCompose(active);
+    const remaining = active?.rows.filter((r) => !r.hasStrip || r.blocked) ?? [];
+    function generate() {
+      if (!active || !props.reviewRun || blocked) return;
+      const prompts = new Map<string, string>();
+      let previous = '';
+      const sync = async () => {
+        const run = await api.action(id, 'reconcile');
+        if (!current() || run.id !== id || run.workspaceId !== workspace)
+          throw new Error(t('runChanged'));
+        update(run);
+        if (previous && !run.rows.some((r) => r.id === previous && r.hasStrip && !r.blocked))
+          throw new Error(t('submitFailed'));
+        return run;
+      };
+      void queue.start(
+        async () => {
+          const items = [];
+          for (const r of remaining) {
+            const response = await api.prompt(id, r.id);
+            if (response.rowId !== r.id) throw new Error(t('runChanged'));
+            prompts.set(r.id, response.prompt);
+            const anchor = identityAnchor(active, r.id);
+            items.push({
+              id: r.id,
+              prompt: response.prompt,
+              variants,
+              referenceImageIds: anchor ? [anchor] : [],
+            });
+          }
+          return items;
+        },
+        props.reviewRun,
+        async (key) => {
+          const run = await sync();
+          const initial = remaining.find((r) => r.id === key);
+          const live = run.rows.find((r) => r.id === key);
+          if (
+            !initial ||
+            !live ||
+            live.status !== initial.status ||
+            live.jobId !== initial.jobId ||
+            live.updatedAt !== initial.updatedAt
+          )
+            throw new Error(t('runChanged'));
+          const request = prepareRow(run, key, prompts.get(key)!, variants);
+          if (!request) throw new Error(t('submitFailed'));
+          previous = key;
+          return request;
+        },
+        async () => {
+          const run = await sync();
+          if (!canCompose(run)) throw new Error(t('needRows'));
+          const result = await api.compose(id);
+          if (!current()) return;
+          saveOffer(result);
+          update(result.run);
+          const checked = await api.action(id, 'qa');
+          if (current()) {
+            update(checked);
+            inspect(true);
+          }
+        },
+        fetchActive,
+        t('submitFailed'),
+      );
+    }
     const controls = (
       <div className="cv sa-controls">
         <style>{viewCss + css}</style>
-        <ViewHeader icon={<Icon name="table" size={18} />} title={t('title')} tone={tone} state={state}>
-          <IconAction icon="sort" label={t('grid')} disabled={busy} onClick={() => showGrid(true)} />
+        <ViewHeader
+          icon={<Icon name="table" size={18} />}
+          title={t('title')}
+          tone={tone}
+          state={state}
+        >
+          <IconAction
+            icon="sort"
+            label={t('grid')}
+            disabled={busy}
+            onClick={() => showGrid(true)}
+          />
           {(id || runs.length > 0) && (
             <IconAction
               icon={<icons.refresh size={16} />}
@@ -237,7 +338,9 @@ export default defineUi((host) => {
             />
           )}
         </ViewHeader>
-        {(failed || stale) && !unavailable && <Notice action={retry}>{t(id ? 'loadError' : 'runsError')}</Notice>}
+        {(failed || stale) && !unavailable && (
+          <Notice action={retry}>{t(id ? 'loadError' : 'runsError')}</Notice>
+        )}
         {(id || runs.length > 0) && (
           <fieldset className="sa-recent" disabled={busy}>
             <ControlDropdown
@@ -277,7 +380,7 @@ export default defineUi((host) => {
           </fieldset>
         )}
         {!id ? (
-          <DraftSettings host={host} contract={draft} props={props} busy={busy} create={create} />
+          <DraftSettings host={host} contract={draft} props={props} busy={busy} />
         ) : (
           active && (
             <>
@@ -290,20 +393,16 @@ export default defineUi((host) => {
                 <Line label={t('view')}>{t('camera.' + active.contract.camera)}</Line>
               </div>
               {savable && (
-                <Button type="button" disabled={blocked} onClick={save}>
-                  <Icon name="photo" />
-                  {t('save')}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={blocked || !composable}
+                  onClick={compose}
+                >
+                  <Icon name="table" />
+                  {t('composeAgain')}
                 </Button>
               )}
-              <Button
-                type="button"
-                variant={savable || active.hasAtlas || !composable ? 'secondary' : 'default'}
-                disabled={blocked || !composable}
-                onClick={compose}
-              >
-                <Icon name="table" />
-                {t(active.hasAtlas ? 'composeAgain' : 'compose')}
-              </Button>
               {!composable && <p className="cv-hint">{t('needRows')}</p>}
               <div className="sa-pair">
                 <Button
@@ -354,8 +453,133 @@ export default defineUi((host) => {
         )}
       </div>
     );
+    const need = !id
+      ? !contract.rows.length
+        ? t('noRows')
+        : !atlasDimensions(contract).fits
+          ? t('tooLarge')
+          : !prompt.trim() && !props.references
+            ? t('needInput')
+            : null
+      : !active
+        ? t('loading')
+        : active.rows.some((r) => r.status === 'generating')
+          ? t('working')
+          : !remaining.length && !composable
+            ? t('needRows')
+            : remaining.length
+              ? props.generateBlock || (!props.reviewRun ? t('noGenerate') : null)
+              : null;
+    const execute = !id ? create : remaining.length ? generate : savable ? save : compose;
+    const label = !id
+      ? t('prepare')
+      : remaining.length
+        ? t(
+            queue.error ? 'runRetry' : remaining.length * variants === 1 ? 'runSingle' : 'runStart',
+            { n: remaining.length * variants },
+          )
+        : savable
+          ? t('save')
+          : t(active?.hasAtlas ? 'composeAgain' : 'compose');
+    const examples = ['idle', 'run', 'jump', 'fall', 'land', 'attack', 'hurt', 'death'];
+    const line = examples.indexOf(selected?.id);
+    const example =
+      !id &&
+      contract.presetId === 'platformer-character' &&
+      !props.references &&
+      line >= 0 &&
+      (!prompt || prompt === t('runSample'));
+    const picture = (n: number) => {
+      const url =
+        active && row?.hasStrip
+          ? api.url(active, 'strip', row.id)
+          : example
+            ? host.api.url('assets/atlas-example.webp')
+            : null;
+      const columns = example ? 8 : count;
+      return url ? (
+        <span
+          className="sa-art"
+          style={{
+            aspectRatio: example ? '1' : contract.cell.width + '/' + contract.cell.height,
+            backgroundImage: 'url("' + url + '")',
+            backgroundSize: columns * 100 + '% ' + (example ? 800 : 100) + '%',
+            backgroundPosition:
+              (n * 100) / Math.max(1, columns - 1) + '% ' + (example ? (line * 100) / 7 : 0) + '%',
+          }}
+        />
+      ) : (
+        <span>{n + 1}</span>
+      );
+    };
+    const dock = (
+      <>
+        <div className="run-line">
+          <Button type="button" size="sm" variant="secondary" onClick={() => inspect(!details)}>
+            {t(details ? 'runViewer' : id ? 'runDetails' : 'runPlan')}
+          </Button>
+          {selected && (
+            <>
+              <strong>{rowName(t, selected.id)}</strong>
+              {contract.frameSemantics === 'temporal' && (
+                <>
+                  <IconAction
+                    icon={playing ? 'pause' : 'play'}
+                    label={t(playing ? 'pause' : 'play')}
+                    onClick={() => {
+                      inspect(false);
+                      play(!playing);
+                    }}
+                  />
+                  <input
+                    aria-label="FPS"
+                    type="range"
+                    min={1}
+                    max={24}
+                    value={speed}
+                    onChange={(ev) => rate(ev.target.valueAsNumber)}
+                  />
+                  <span>{speed} FPS</span>
+                </>
+              )}
+              <span>
+                {index + 1} / {count}
+              </span>
+            </>
+          )}
+        </div>
+        <div className="run-track" role="group" aria-label={t('frames')}>
+          {Array.from({ length: count }, (_, n) => (
+            <button
+              type="button"
+              key={n}
+              aria-label={t('frame', { n: n + 1, total: count })}
+              aria-pressed={index === n}
+              onClick={() => {
+                seek(n);
+                play(false);
+                inspect(false);
+              }}
+            >
+              {picture(n)}
+            </button>
+          ))}
+        </div>
+      </>
+    );
     return (
-      <Layout controls={controls} editorLabel={t('editor')}>
+      <RunDock
+        host={host}
+        props={props}
+        title={t('title')}
+        rail={controls}
+        queue={queue}
+        controls={dock}
+        execute={execute}
+        label={label}
+        disabled={blocked || !!need}
+        hint={need || state}
+      >
         <div className="cv sa-editor">
           {notice && (
             <Notice
@@ -365,7 +589,51 @@ export default defineUi((host) => {
               {t(notice.key)}
             </Notice>
           )}
-          {unavailable ? (
+          {!details && selected && !unavailable && (!id || active) ? (
+            <div className="sa-viewer">
+              <div className="sa-screen">
+                {example || row?.hasStrip ? (
+                  picture(index)
+                ) : active && row ? (
+                  <img src={api.url(active, 'layout-guide', row.id)} alt={t('guide')} />
+                ) : props.references ? (
+                  <SourceImage index={0} alt={t('runSubject')} />
+                ) : (
+                  <strong>{t('preset.' + contract.presetId)}</strong>
+                )}
+                {example && <small>{t('runPreview')}</small>}
+                {!id && !prompt && !props.references && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      props.setPrompt(t('runSample'));
+                      select('', 'run');
+                    }}
+                  >
+                    {t('runExample')}
+                  </Button>
+                )}
+              </div>
+              <div className="sa-picker" role="group" aria-label={t('rows')}>
+                {contract.rows.map((item) => {
+                  const stored = active?.rows.find((r) => r.id === item.id);
+                  return (
+                    <button
+                      type="button"
+                      key={item.id}
+                      aria-pressed={selected.id === item.id}
+                      disabled={busy}
+                      onClick={() => select(id, item.id)}
+                    >
+                      <strong>{rowName(t, item.id)}</strong>
+                      <span>{stored ? t(stored.status) : item.frames + ' · ' + t('frames')}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : unavailable ? (
             <EmptyState
               icon={<Icon name="alert" size={22} />}
               title={t(failed ? 'loadError' : 'runUnavailable')}
@@ -383,12 +651,18 @@ export default defineUi((host) => {
               <p>{t('loading')}</p>
             </div>
           ) : !row ? (
-            <EmptyState icon={<Icon name="table" size={22} />} title={t('emptyRows')} text={t('noRows')} />
+            <EmptyState
+              icon={<Icon name="table" size={22} />}
+              title={t('emptyRows')}
+              text={t('noRows')}
+            />
           ) : (
             <div key={id} className="sa-stack">
               <div>
                 <h2 className="sa-title">{active.title}</h2>
-                {composable && <p className="cv-hint">{t(active.hasAtlas ? 'reviewHint' : 'composeHint')}</p>}
+                {composable && (
+                  <p className="cv-hint">{t(active.hasAtlas ? 'reviewHint' : 'composeHint')}</p>
+                )}
               </div>
               <Rows run={active} row={row} select={(r) => select(id, r)} busy={busy} host={host} />
               <div className="sa-stage">
@@ -400,7 +674,9 @@ export default defineUi((host) => {
                   run={active}
                   row={row}
                   busy={blocked}
-                  generateBlock={props.generateBlock ?? (!props.generateRunItem ? t('noGenerate') : null)}
+                  generateBlock={
+                    props.generateBlock ?? (!props.generateRunItem ? t('noGenerate') : null)
+                  }
                   submit={submit}
                   variants={variants}
                   chooseVariants={(n) => setParams({ ...last.current, variantsPerRow: n })}
@@ -441,7 +717,7 @@ export default defineUi((host) => {
             </div>
           )}
         </div>
-      </Layout>
+      </RunDock>
     );
   }
   return {

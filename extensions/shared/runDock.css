@@ -1,0 +1,20 @@
+.cv.run-rail {display:flex;flex-direction:column;gap:12px;min-width:0}
+.run-rail>* {flex:none;min-width:0}
+.run-rail textarea {margin-top:6px;width:100%;resize:vertical;border-radius:var(--wb-radius);border:1px solid var(--wb-line);padding:9px;background:var(--wb-well);color:var(--wb-ink)}
+.run-rail button {height:auto;min-height:30px;white-space:normal;overflow-wrap:anywhere}
+.cv.run-dock {width:auto;min-width:0}
+.run-dock .run-track {display:flex;gap:7px;overflow:auto;padding:4px;align-items:stretch}
+.run-track button{flex:0 0 auto;cursor:pointer;border-radius:var(--wb-radius);border:1px solid var(--wb-line);background:var(--wb-well);padding:7px;display:grid;place-items:center;gap:4px}
+.run-track button[aria-pressed=true]{border-color:var(--wb-accent-ink);box-shadow:0 0 0 1px var(--wb-accent-ink)}
+.run-track button:hover:enabled {background:var(--wb-segment-selected)}
+.run-track button:disabled {cursor:default}
+.run-dock :focus-visible,.run-rail :focus-visible {outline:2px solid var(--wb-ink);outline-offset:1px}
+.run-line {display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;min-width:0}
+.run-line input[type=range]{width:min(220px,25vw)}
+.run-rail .cv {padding:0}
+.run-dock .run-line input[type=range]{width:min(210px,23vw);flex:none}
+.run-dock .run-track{justify-content:safe center}
+.run-dock .run-track button{min-width:38px;min-height:38px}
+.run-dock .run-line span{font-variant-numeric:tabular-nums}
+.run-dock .as-strip>button{justify-self:center}
+.run-rail .sa-presets button{min-height:58px}

@@ -325,5 +325,22 @@
   "style.preset": "De la plantilla",
   "pieceCount": "{n} piezas",
   "allRows": "Todas",
-  "piece": "Pieza {n}"
+  "piece": "Pieza {n}",
+  "runSubject": "Personaje o escena",
+  "runHint": "Describe qué quieres dibujar",
+  "runAdd": "Añadir referencia",
+  "runRemove": "Quitar referencia",
+  "runStop": "Detener",
+  "runStopping": "Deteniendo",
+  "runProgress": "Detener al terminar el paso actual",
+  "runSingle": "Revisar 1 imagen",
+  "runStart": "Revisar {n} imágenes",
+  "runRetry": "Reintentar pendientes",
+  "runExample": "Ver ejemplo",
+  "runDetails": "Detalles",
+  "runViewer": "Visor",
+  "runPlan": "Plan",
+  "runChanged": "La ejecución cambió. Actualízala antes de continuar.",
+  "runPreview": "Ejemplo",
+  "runSample": "Un zorro naranja con una bufanda violeta y un cascabel dorado. De perfil, mirando a la derecha."
 }

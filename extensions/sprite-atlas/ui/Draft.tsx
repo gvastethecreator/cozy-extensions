@@ -20,26 +20,17 @@ export function DraftSettings({
   props,
   contract,
   busy,
-  create,
 }: {
   host: ExtensionUiHost;
   props: ExtensionWorkflowViewProps;
   contract: SpriteAtlasContract;
   busy: boolean;
-  create: () => void;
 }) {
   const { t } = host;
-  const { Button, ControlDropdown } = uiComponents(host);
-  const { prompt, params, setParams, references } = props;
+  const { ControlDropdown } = uiComponents(host);
+  const { params, setParams } = props;
   const [kind, filter] = useState('all');
   const choices = presets.filter((p) => kind === 'all' || p.assetKind === kind);
-  const reason = !contract.rows.length
-    ? 'noRows'
-    : !atlasDimensions(contract).fits
-      ? 'tooLarge'
-      : !prompt.trim() && !references
-        ? 'needInput'
-        : null;
   return (
     <>
       <fieldset disabled={busy} className="sa-stack">
@@ -100,14 +91,6 @@ export function DraftSettings({
         <Row label={t('matte')} info={contract.transparent ? undefined : t('background')}>
           {t(contract.transparent ? 'transparent' : 'opaque')}
         </Row>
-        <Button type="button" disabled={busy || !!reason} data-tooltip={t('prepareTip')} onClick={create}>
-          {t('prepare')}
-        </Button>
-        {reason && (
-          <p role="status" className="cv-hint">
-            {t(reason)}
-          </p>
-        )}
       </div>
     </>
   );
@@ -149,7 +132,10 @@ export function DraftPreview({
         items={[
           [t('atlas'), `${width} × ${height} px`],
           [t('cell'), `${contract.cell.width} × ${contract.cell.height} px`],
-          [t(temporal ? 'frames' : 'pieces'), String(contract.rows.reduce((n, r) => n + r.frames, 0))],
+          [
+            t(temporal ? 'frames' : 'pieces'),
+            String(contract.rows.reduce((n, r) => n + r.frames, 0)),
+          ],
           [t('content'), t(contract.frameSemantics)],
           [t('view'), t('camera.' + contract.camera)],
           [t('cut'), t(contract.extractionMode)],

@@ -170,3 +170,16 @@ span.sa-motion { padding-left: 13px; }
   .sa-facts dd { font-size: var(--type-xs, 12px); }
   .cv-segments button { padding-inline: 4px; }
 }
+
+.run-rail .sa-presets {grid-template-columns:minmax(0,1fr);max-height:246px;overflow:auto;padding:3px}
+.run-rail .sa-pair {grid-template-columns:minmax(0,1fr)}
+.sa-editor .sa-viewer {flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(156px,20%);gap:14px}
+.sa-screen {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:0;background:var(--wb-well);border-radius:var(--wb-radius)}
+.sa-screen img {max-width:94%;max-height:78%;object-fit:contain}
+.sa-art {display:block;height:58px;max-width:100%;background-repeat:no-repeat;image-rendering:pixelated}
+.sa-screen .sa-art {height:min(70%,400px);max-width:94%}
+.sa-picker {display:flex;flex-direction:column;gap:6px;overflow:auto;padding:4px}
+.sa-picker button {display:grid;gap:4px;padding:10px;cursor:pointer;text-align:start;white-space:normal;border-radius:var(--wb-radius);border:1px solid var(--wb-line);background:var(--wb-panel)}
+.sa-picker button[aria-pressed=true]{border-color:var(--wb-accent-ink);background:var(--wb-segment-selected)}
+.sa-picker span,.sa-screen small{color:var(--wb-muted)}
+@container atlas (max-width:570px){.sa-editor .sa-viewer{grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto}.sa-picker{flex-direction:row}.sa-picker button{min-width:108px}}

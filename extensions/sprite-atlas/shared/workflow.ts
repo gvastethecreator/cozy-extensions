@@ -11,7 +11,12 @@ const SPRITE_ATLAS_FRAME_MEANING = {
   items: 'Frames are separate items. Do not imply motion between them.',
 } as const;
 
-function describeSpriteAtlasRow(row: { id: string; frames: number; loop: boolean; action: string }) {
+function describeSpriteAtlasRow(row: {
+  id: string;
+  frames: number;
+  loop: boolean;
+  action: string;
+}) {
   const action = row.action ? `: ${row.action}` : '';
   return `${row.id}${action} (${row.frames} frames, ${row.loop ? 'loops back to frame 1' : 'plays once'})`;
 }
@@ -47,7 +52,9 @@ function buildSpriteAtlasDirectives(params: Record<string, unknown>) {
         directive('Camera', contract.camera),
         directive('Style', contract.customStyle || contract.stylePreset),
         directive('Row', row ? describeSpriteAtlasRow(row) : ''),
-        ...(row?.motionPreset ? [directive('Playback', motionInstruction(row, contract.camera))] : []),
+        ...(row?.motionPreset
+          ? [directive('Playback', motionInstruction(row, contract.camera))]
+          : []),
         directive(
           'Rows',
           row
@@ -83,7 +90,11 @@ export const buildSpec: ExtensionWorkflowDefinition['buildSpec'] = ({
 }) => {
   const contract = createSpriteAtlasContract(params);
   const rowId = params.rowId;
+  const strip = contract.rows.find((r) => r.id === rowId);
   return {
+    ...(strip && {
+      dimensions: { width: strip.frames * contract.cell.width, height: contract.cell.height },
+    }),
     task: task ?? 'sprite_sheet',
     prompt,
     negativePrompt,

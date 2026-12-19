@@ -325,5 +325,22 @@
   "style.preset": "From the preset",
   "pieceCount": "{n} pieces",
   "allRows": "All",
-  "piece": "Piece {n}"
+  "piece": "Piece {n}",
+  "runSubject": "Subject",
+  "runHint": "Describe what to draw",
+  "runAdd": "Add reference",
+  "runRemove": "Remove reference",
+  "runStop": "Stop",
+  "runStopping": "Stopping",
+  "runProgress": "Stop after the current step",
+  "runSingle": "Review 1 image",
+  "runStart": "Review {n} images",
+  "runRetry": "Retry pending steps",
+  "runExample": "Try example",
+  "runDetails": "Details",
+  "runViewer": "Viewer",
+  "runPlan": "Plan",
+  "runChanged": "The run changed. Refresh it before continuing.",
+  "runPreview": "Example",
+  "runSample": "An orange fox with a violet scarf and a golden bell, facing right in profile."
 }
