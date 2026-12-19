@@ -32,7 +32,8 @@ export default defineUi((host) => {
   const { Button, ControlDropdown, Input } = uiComponents(host);
   const { t } = host;
 
-  function View({ params, setParams, aspectRatio, outputBackground }: ExtensionWorkflowViewProps) {
+  function View({ params, setParams, aspectRatio, outputBackground, references }: ExtensionWorkflowViewProps) {
+    const parked = useRef<{ grid: string; prompts: Record<number, string> }>({ grid: '', prompts: {} });
     const [guides, setGuides] = useState(true);
     const [editing, setEditing] = useState<number | null>(null);
     const [hex, setHex] = useState<string | null>(null);
@@ -46,7 +47,12 @@ export default defineUi((host) => {
 
     function chooseGrid(grid: string) {
       const { gridCols: cols, gridRows: rows } = parseSpritesheetGrid(grid);
-      const visible = Object.entries(prompts).filter(([index]) => Number(index) < cols * rows);
+      const hidden = parked.current.grid === params.grid ? parked.current.prompts : {};
+      const cells = Object.entries({ ...hidden, ...prompts });
+      const visible = cells.filter(([index]) => Number(index) < cols * rows);
+      parked.current = {
+        grid, prompts: Object.fromEntries(cells.filter(([index]) => Number(index) >= cols * rows)),
+      };
       setEditing(null);
       setParams({ ...params, grid, cellPrompts: Object.fromEntries(visible) });
     }
@@ -57,8 +63,16 @@ export default defineUi((host) => {
           <ChoiceTiles label={t(key)} value={String(params[key])}
             choices={fields[key].enum.map((id) => id === fields[key].default
               ? { id, label: t('auto'), hint: t(id), image: auto }
-              : { id, label: t(id), image: host.api.url('assets/' + samples[id] + '.webp') })}
-            onChange={(value) => setParams({ ...params, [key]: value })} />
+              : { id, label: key === 'style' ? t('style.' + samples[id]) : t(id),
+                  hint: key === 'style' ? t(id) : t('view.hint'), image: host.api.url('assets/' + samples[id] + '.webp') })}
+            onChange={(value) => {
+              const next = { ...params, [key]: value };
+              if (!references && key === 'view' && next.style === fields.style.default)
+                next.style = 'Pixel Art (16-bit)';
+              if (!references && key === 'style' && next.view === fields.view.default)
+                next.view = 'Front View';
+              setParams(next);
+            }} />
         </Group>
       );
     }
@@ -68,6 +82,7 @@ export default defineUi((host) => {
         <ControlDropdown
           title={t(key)}
           value={String(params[key])}
+          tooltip={key === 'dividers' ? t('dividers.hint') : undefined}
           options={fields[key].enum.map((value) => ({ value, label: t(value) }))}
           onSelect={(value) => setParams({ ...params, [key]: value })}
         />
@@ -80,7 +95,10 @@ export default defineUi((host) => {
         <Group>
           <span className="dock-name">{t('layout')}</span>
           <OptionList label={t('layout')} value={String(params.grid)} onChange={chooseGrid}
-            options={fields.grid.enum.map((id) => ({ id, label: t(id) }))} />
+            options={fields.grid.enum.map((id) => {
+              const size = parseSpritesheetGrid(id);
+              return { id, label: t('grid.option', { cols: size.gridCols, rows: size.gridRows }) };
+            })} />
         </Group>
       </>
     );
@@ -105,6 +123,7 @@ export default defineUi((host) => {
               </div>
             )}
           </fieldset>
+          {transparent && <p>{t('background.off')}</p>}
           {picker('dividers')}
         </div>
       </AdvancedGroup>
@@ -120,12 +139,17 @@ export default defineUi((host) => {
                 onClick={() => setParams({ ...params, view: 'Front View', style: 'Pixel Art (16-bit)' })}>
                 {t('fromPrompt')}
               </Button>
-              <Button type="button" variant="secondary"
+              <Button type="button" variant="secondary" disabled={!references}
                 onClick={() => setParams({ ...params, view: 'Match Source', style: 'Preserve Style' })}>
                 {t('useSource')}
               </Button>
             </div>
-            <label>
+            <Button type="button" size="sm" variant="ghost" disabled={!Object.values(prompts).some((text) => text.trim())}
+              onClick={() => {
+                parked.current = { grid: '', prompts: {} };
+                setParams({ ...params, cellPrompts: {} });
+              }}>{t('cells.clear')}</Button>
+            <label data-tooltip={t('guides.hint')}>
               <input type="checkbox" checked={guides} onChange={(event) => setGuides(event.currentTarget.checked)} />
               {t('showGuides')}
             </label>
