@@ -1,0 +1,10 @@
+{
+  "name": "@cozy-extensions/banner",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@cozy-extensions/sdk": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

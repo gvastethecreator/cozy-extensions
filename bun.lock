@@ -11,6 +11,14 @@
         "typescript": "~7.0.2",
       },
     },
+    "extensions/banner": {
+      "name": "@cozy-extensions/banner",
+      "version": "1.0.0",
+      "dependencies": {
+        "@cozy-extensions/sdk": "workspace:*",
+        "zod": "4.6.7",
+      },
+    },
     "extensions/character-sheet": {
       "name": "@cozy-extensions/character-sheet",
       "version": "1.0.0",
@@ -45,6 +53,8 @@
     },
   },
   "packages": {
+    "@cozy-extensions/banner": ["@cozy-extensions/banner@workspace:extensions/banner"],
+
     "@cozy-extensions/character-sheet": ["@cozy-extensions/character-sheet@workspace:extensions/character-sheet"],
 
     "@cozy-extensions/comfyui": ["@cozy-extensions/comfyui@workspace:extensions/comfyui"],
@@ -134,6 +144,8 @@
     "undici-types": ["undici-types@8.14.1", "", {}, "sha512-yzyRonQ9qjBl2nyeY0t5/7K6j54Liqfi7zPRCn+GH1a+sIAUG+PMatjpIeKyZKgphmKmvtl5nX7xa3J6RJMqgQ=="],
 
     "util-deprecate": ["util-deprecate@1.0.2", "", {}, "sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw=="],
+
+    "zod": ["zod@4.6.7", "", {}, "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="],
 
     "@types/node/undici-types": ["undici-types@8.9.0", "", {}, "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="],
   }

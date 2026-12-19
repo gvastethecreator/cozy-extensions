@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.banner",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "Banners",
+  "description": "Arrange three images and text on a grid and export a PNG.",
+  "labels": {
+    "es": {
+      "title": "Banners",
+      "description": "Combina tres imágenes y texto en una cuadrícula y exporta un PNG."
+    }
+  },
+  "code": {
+    "studioApi": "^1.24.0",
+    "server": "server/index.js",
+    "ui": {
+      "entry": "ui/index.js",
+      "mode": "module"
+    },
+    "permissions": [
+      "workflows.contribute",
+      "catalog.read",
+      "storage"
+    ],
+    "contributes": {
+      "workflows": [
+        {
+          "recipeId": "banner",
+          "labels": {
+            "en": {
+              "title": "Banners",
+              "description": "Arrange three images and text on a grid and export a PNG."
+            },
+            "es": {
+              "title": "Banners",
+              "description": "Combina tres imágenes y texto en una cuadrícula y exporta un PNG."
+            }
+          },
+          "paramsVersion": 1,
+          "variation": "none",
+          "category": "create",
+          "icon": "grid",
+          "card": "assets/banner.webp",
+          "tasks": {
+            "default": "image_generate",
+            "supported": [
+              "image_generate"
+            ]
+          },
+          "parameters": "schemas/banner.params.json",
+          "references": {
+            "max": 0
+          },
+          "mcp": "ui-only",
+          "composer": {
+            "dock": "workflow"
+          }
+        }
+      ]
+    }
+  }
+}

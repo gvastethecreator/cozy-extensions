@@ -54,6 +54,7 @@ Thumbs.db
 !/extensions/character-lab/assets/character-lab.webp
 !/extensions/character-lab/assets/character-lab-control-atlas.webp
 !/extensions/character-lab/assets/character-lab-option-atlas.webp
+!/extensions/banner/assets/*.webp
 *.gif
 *.avif
 *.gguf

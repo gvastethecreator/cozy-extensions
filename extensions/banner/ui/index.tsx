@@ -1,0 +1,546 @@
+import { useState, useEffect, useRef } from 'react';
+import {
+  defineUi,
+  type ExtensionWorkflowViewProps as WorkflowViewProps,
+} from '@cozy-extensions/sdk';
+import { createComponents, uiComponents } from '@cozy-extensions/sdk/react';
+import {
+  bannerBoxes,
+  layouts,
+  colors,
+  blankBanner,
+  type BannerCell,
+  type BannerDraft,
+  type BannerPreview,
+} from '../shared/banner';
+import { workflow } from '../shared/workflow';
+import { render, imageRoute } from './render';
+import css from './banner.css' with { type: 'text' };
+import en from './en.json';
+import es from './es.json';
+
+const icon = (path: string) =>
+  function Icon({ size = 18 }: { size?: number }) {
+    return (
+      <svg
+        aria-hidden="true"
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d={path} />
+      </svg>
+    );
+  };
+const IconChevronLeft = icon('M15 5l-7 7 7 7');
+const IconChevronRight = icon('M9 5l7 7-7 7');
+const IconPhotoFilled = icon('M3 4h18v16H3zM3 16l6-6 7 7 3-3 2 2M16 8h1');
+const IconTypography = icon('M4 7V4h16v3M12 4v16M9 20h6');
+const IconAlignLeft = icon('M3 5h18M3 10h11M3 15h18M3 20h13');
+const IconAlignRight = icon('M3 5h18M10 10h11M3 15h18M8 20h13');
+const IconAlignCenter = icon('M3 5h18M7 10h10M3 15h18M6 20h12');
+const IconMaximize = icon('M4 9V4h5M15 4h5v5M4 15v5h5M15 20h5v-5');
+const IconX = icon('M5 5l14 14M5 19L19 5');
+const IconDownload = icon('M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4');
+const IconPlus = icon('M12 5v14M5 12h14');
+const IconArrowsExchange = icon('M3 8h17l-4-4M21 16H4l4 4');
+const IconLayoutCollage = icon('M3 4h18v16H3zM13 4v16M13 12h8');
+
+export default defineUi((host) => {
+  host.registerMessages('es', es);
+  host.registerMessages('en', en);
+  const { t } = host;
+  const { Layout, ChoiceTiles } = createComponents(host).dock!;
+  const {
+    icons: { trash: IconTrash, check: IconCheck },
+  } = uiComponents(host);
+  const draftRoute = (workspaceId: string) => 'draft?' + new URLSearchParams({ workspaceId });
+  const readBanner = (id: string) => host.api.json<BannerDraft>(draftRoute(id));
+  const saveBanner = (id: string, draft: BannerDraft) =>
+    host.api.json<BannerDraft>(draftRoute(id), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(draft),
+    });
+  type Page = {
+    images: { id: string; prompt: string; thumbnailUrl: string | null }[];
+    cursor: string | null;
+  };
+  function Pictures({
+    workspaceId,
+    onPick,
+  }: {
+    workspaceId: string;
+    onPick: (id: string) => void;
+  }) {
+    const [query, setQuery] = useState('');
+    const [cursors, setCursors] = useState<string[]>([]);
+    const [page, setPage] = useState<Page>();
+    const [error, setError] = useState(false);
+    const [attempt, retry] = useState(0);
+    useEffect(() => {
+      let current = true;
+      const timer = setTimeout(() => {
+        setError(false);
+        void host.api
+          .json<Page>(
+            'images?' +
+              new URLSearchParams({ workspaceId, q: query, cursor: cursors.at(-1) ?? '' }),
+          )
+          .then(
+            (data) => {
+              if (current) setPage(data);
+            },
+            () => {
+              if (current) setError(true);
+            },
+          );
+      }, 150);
+      return () => {
+        current = false;
+        clearTimeout(timer);
+      };
+    }, [query, cursors, attempt, workspaceId]);
+    return (
+      <section className="bn-stack">
+        <div className="bn-row">
+          <strong>{t('library')}</strong>
+          <span className="bn-spacer" />
+          <button
+            disabled={!cursors.length}
+            title={t('previous')}
+            onClick={() => setCursors(cursors.slice(0, -1))}
+          >
+            <IconChevronLeft />
+          </button>
+          <button
+            disabled={!page?.cursor}
+            title={t('next')}
+            onClick={() => page?.cursor && setCursors([...cursors, page.cursor])}
+          >
+            <IconChevronRight />
+          </button>
+        </div>
+        <input
+          type="search"
+          value={query}
+          placeholder={t('search')}
+          aria-label={t('search')}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setCursors([]);
+          }}
+        />
+        {error ? (
+          <button onClick={() => retry(attempt + 1)}>{t('retry')}</button>
+        ) : !page ? (
+          <small>{t('loading')}</small>
+        ) : page.images.length ? (
+          <div className="bn-pics">
+            {page.images.map((img) => (
+              <button
+                key={img.id}
+
+                title={img.prompt || t('choose')}
+                onClick={() => onPick(img.id)}
+              >
+                <img
+                  src={
+                    img.thumbnailUrl
+                      ? host.library.thumbnail(img.thumbnailUrl, 180)
+                      : host.api.url(imageRoute(workspaceId, img.id))
+                  }
+                  alt={img.prompt || t('choose')}
+                />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <small>{t('none')}</small>
+        )}
+      </section>
+    );
+  }
+
+  function BannerRecipe(props: WorkflowViewProps) {
+    return <Editor key={props.workspaceId} {...props} />;
+  }
+
+  function Editor(props: WorkflowViewProps) {
+    const workspaceId = props.workspaceId ?? '';
+
+    const [draft, setDraft] = useState(blankBanner);
+    const current = useRef(draft);
+    const revision = useRef(0);
+    const writes = useRef(Promise.resolve());
+    const [selected, select] = useState(0);
+    const [status, setStatus] = useState<'loading' | 'ready' | 'error' | 'saveFailed'>('loading');
+    const [attempt, reload] = useState(0);
+    const [preview, setPreview] = useState<BannerPreview>();
+    const [pending, setPending] = useState(false);
+    const [failed, setFailed] = useState(false);
+    const [renderId, refresh] = useState(0);
+    const [done, setDone] = useState(false);
+    const [clean, setClean] = useState(false);
+    const cell = draft.cells[selected];
+    const count = draft.cells.filter((c) => c.imageId).length;
+    useEffect(() => {
+      let active = true;
+      setStatus('loading');
+      void readBanner(workspaceId).then(
+        (data) => {
+          if (!active) return;
+          current.current = data;
+
+          revision.current = data.revision;
+          writes.current = Promise.resolve();
+          setDraft(data);
+          setStatus('ready');
+        },
+        () => {
+          if (active) setStatus('error');
+        },
+      );
+      return () => {
+        active = false;
+      };
+    }, [workspaceId, attempt]);
+    useEffect(() => {
+      if (!count) return;
+      const ac = new AbortController();
+      const timer = setTimeout(() => {
+        void render(host, workspaceId, draft, ac.signal).then(
+          (data) => {
+            if (!ac.signal.aborted) {
+              setPreview(data);
+              setPending(false);
+            }
+          },
+          () => {
+            if (!ac.signal.aborted) {
+              setFailed(true);
+              setPending(false);
+            }
+          },
+        );
+      }, 140);
+      return () => {
+        ac.abort();
+        clearTimeout(timer);
+      };
+    }, [draft, count, workspaceId, renderId]);
+    function update(next: BannerDraft) {
+      current.current = next;
+      setDraft(next);
+      setDone(false);
+      setClean(false);
+      setFailed(false);
+      setPending(next.cells.some((c) => c.imageId !== null));
+      if (!next.cells.some((c) => c.imageId !== null)) setPreview(undefined);
+      writes.current = writes.current.then(async () => {
+        const saved = await saveBanner(workspaceId, { ...next, revision: revision.current });
+        revision.current = saved.revision;
+      });
+      void writes.current.catch(() => setStatus('saveFailed'));
+    }
+    function change(changes: Partial<BannerCell>, index = selected) {
+      const next = current.current;
+      update({
+        ...next,
+        cells: next.cells.map((c, i) => (i === index ? { ...c, ...changes } : c)),
+      });
+    }
+    function example() {
+      const next = { ...draft, cells: blankBanner().cells };
+      next.cells.forEach((c, i) => {
+        c.imageId = 'example-' + i;
+        c.prompt = [t('mug'), t('boat'), t('cabin')][i];
+      });
+      next.cells[0].title = t('voyage');
+      next.cells[0].subtitle = t('alpine');
+      select(0);
+      update(next);
+    }
+    function swap() {
+      const cells = [...draft.cells],
+        j = (selected + 1) % 3;
+      [cells[j], cells[selected]] = [cells[selected], cells[j]];
+      update({ ...draft, cells });
+      select(j);
+    }
+    const url = preview ? 'data:image/png;base64,' + preview.png : '';
+    function download() {
+      if (!url) return;
+      const a = document.createElement('a');
+      a.download = 'banner.png';
+      a.href = url;
+      a.click();
+      setDone(true);
+      setClean(true);
+    }
+    const complete = !pending && !failed && !!preview && count === 3 && !preview.missing.length;
+    const label = (i: number) => t('cell', { n: String(i + 1) });
+    if (status !== 'ready')
+      return (
+        <div className="bn-row" role="status">
+          {t(`${status}`)}
+          {status !== 'loading' && (
+            <button
+              onClick={() => {
+                setPreview(undefined);
+                reload(attempt + 1);
+              }}
+            >
+              {t('reload')}
+            </button>
+          )}
+        </div>
+      );
+    const controls = (
+      <>
+        <div className="bn-stack bn-rail">
+          <div className="bn-row">
+            <IconPhotoFilled />
+            <strong>{label(selected)}</strong>
+            <span className="bn-spacer" />
+            {count === 0 ? (
+              <button onClick={example}>{t('example')}</button>
+            ) : (
+              <button
+                title={t('remove')}
+                disabled={!cell.imageId}
+                onClick={() => change({ imageId: null })}
+              >
+                <IconTrash />
+              </button>
+            )}
+          </div>
+          <Pictures workspaceId={workspaceId} onPick={(imageId) => change({ imageId })} />
+          <div className="bn-row">
+            <select
+              aria-label={t('crop')}
+              value={cell.fit}
+              onChange={(e) => change({ fit: e.target.value as BannerCell['fit'] })}
+            >
+              <option value="cover">{t('cover')}</option>
+              <option value="contain">{t('contain')}</option>
+            </select>
+            <select
+              aria-label={t('focus')}
+              value={cell.focus}
+              onChange={(e) => change({ focus: e.target.value as BannerCell['focus'] })}
+            >
+              {(['centre', 'top', 'bottom', 'left', 'right'] as const).map((p) => (
+                <option key={p} value={p}>
+                  {t(p === 'centre' ? 'center' : `${p}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="bn-row">
+            <IconTypography />
+            <strong>{t('text')}</strong>
+            <span className="bn-spacer" />
+            {(['left', 'center', 'right'] as const).map((align, i) => {
+              const Icon = [IconAlignLeft, IconAlignCenter, IconAlignRight][i];
+              return (
+                <button
+                  key={align}
+                  aria-pressed={cell.align === align}
+                  title={t(`${align}`)}
+                  onClick={() => change({ align })}
+                >
+                  <Icon />
+                </button>
+              );
+            })}
+          </div>
+          <label>
+            {t('title')}
+            <input
+              maxLength={36}
+              value={cell.title}
+              onChange={(e) => change({ title: e.target.value })}
+            />
+          </label>
+          <label>
+            {t('sub')}
+            <input
+              maxLength={48}
+              value={cell.subtitle}
+              onChange={(e) => change({ subtitle: e.target.value })}
+            />
+          </label>
+          <div className="bn-row">
+            <small>{t('color')}</small>
+            <span className="bn-spacer" />
+            {colors.map((color, i) => (
+              <button
+                key={color}
+                title={t((['cream', 'white', 'amber', 'plum'] as const)[i])}
+                aria-pressed={cell.color === color}
+                className="bn-color"
+                style={{ background: color }}
+                onClick={() => change({ color })}
+              />
+            ))}
+          </div>
+        </div>
+      </>
+    );
+    const stage = (
+      <div className="bn-stage">
+        <div className="bn-row">
+          <strong>{done ? t('done') : t('canvas')}</strong>
+          <small>{t('dimensions')}</small>
+          <span className="bn-spacer" />
+          <button
+            title={clean ? t('close') : t('preview')}
+            disabled={!complete}
+            onClick={() => {
+              setClean(!clean);
+              setDone(false);
+            }}
+          >
+            {clean ? <IconX /> : <IconMaximize />}
+          </button>
+          <button className="bn-primary" disabled={!complete} onClick={download}>
+            <IconDownload />
+            {t('export')}
+          </button>
+        </div>
+        <div className="bn-well">
+          <div className="bn-board">
+            {url && <img src={url} alt={t('canvas')} />}
+            {!clean &&
+              bannerBoxes(draft).map(({ left, top, width, height }, i) => (
+                <button
+                  className="bn-cell"
+                  key={i}
+                  aria-label={label(i)}
+                  aria-pressed={selected === i}
+                  data-empty={!draft.cells[i].imageId}
+                  onClick={() => select(i)}
+                  style={{
+                    left: left / 19.2 + '%',
+                    top: top / 9.6 + '%',
+                    width: width / 19.2 + '%',
+                    height: height / 9.6 + '%',
+                  }}
+                >
+                  {count === 0 && (
+                    <img
+                      className="bn-sample"
+                      alt=""
+                      draggable={false}
+                      src={host.api.url(imageRoute(workspaceId, 'example-' + i))}
+                    />
+                  )}
+                  <b>{i + 1}</b>
+                  {!draft.cells[i].imageId ? (
+                    <>
+                      <IconPlus />
+                      <span>{t('empty')}</span>
+                    </>
+                  ) : preview?.missing.includes(i) ? (
+                    t('missing')
+                  ) : null}
+                </button>
+              ))}
+          </div>
+        </div>
+        <div className="bn-row" role="status">
+          {failed ? (
+            <>
+              {t('error')}
+              <button
+                onClick={() => {
+                  setFailed(false);
+                  refresh(renderId + 1);
+                }}
+              >
+                {t('retry')}
+              </button>
+            </>
+          ) : done ? (
+            <>
+              <IconCheck />
+              {t('done')}
+            </>
+          ) : preview?.missing.length ? (
+            t('missing')
+          ) : count && (!preview || pending) ? (
+            t('loading')
+          ) : count ? (
+            t('count', { n: String(count) })
+          ) : (
+            t('choose')
+          )}
+          <span className="bn-spacer" />
+          {clean ? (
+            <button
+              onClick={() => {
+                setClean(false);
+                setDone(false);
+              }}
+            >
+              {t('edit')}
+            </button>
+          ) : (
+            <>
+              <small>{label(selected)}</small>
+              <button title={t('swap')} disabled={!count} onClick={swap}>
+                <IconArrowsExchange />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+    const dock = (
+      <div className="bn-stack bn-dock">
+        <div className="bn-row">
+          <IconLayoutCollage />
+          <strong>{t('grid')}</strong>
+          <span className="bn-spacer" />
+          <label className="bn-row">
+            {t('gap')}
+            <input
+              type="range"
+              min={0}
+              max={40}
+              step={2}
+              value={draft.gap}
+              onChange={(e) => update({ ...draft, gap: e.target.valueAsNumber })}
+            />
+            <output>{draft.gap} px</output>
+          </label>
+        </div>
+        <div className="bn-layouts">
+          <ChoiceTiles
+            label={t('grid')}
+            value={draft.layout ? '' : String(draft.grid)}
+            choices={layouts.map((_, grid) => ({
+              id: String(grid),
+              label: t((['g0', 'g1', 'g2', 'g3', 'g4'] as const)[grid]),
+              image: host.api.url('assets/grid-' + grid + '.webp'),
+            }))}
+            onChange={(id) => update({ ...draft, grid: Number(id), layout: undefined })}
+          />
+        </div>
+      </div>
+    );
+    return (
+      <>
+        <style>{css}</style>
+        <Layout title="Banners" stage={stage} rail={controls} controls={dock} />
+      </>
+    );
+  }
+  return { workflows: { banner: { View: BannerRecipe, buildSpec: workflow.buildSpec } } };
+});
