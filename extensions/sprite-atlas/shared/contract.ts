@@ -722,6 +722,10 @@ function readNumber(params: Record<string, unknown>, key: string, fallback: numb
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
+export const SPRITE_ATLAS_STYLE_PRESETS = [
+  'pixel-art', 'illustration', 'painterly', 'realistic', 'anime', 'vector', 'custom',
+];
+
 function readFormats(formats: unknown, fallback: string[]) {
   const value = typeof formats === 'string' ? formats.split(',') : formats;
   if (!Array.isArray(value)) return fallback;
@@ -781,8 +785,13 @@ export function createSpriteAtlasContract(
   const frameBudgetValue = readString(input, 'frameBudget', 'preset');
   const backgroundRemovalValue = readString(input, 'backgroundRemoval', 'alpha');
   const qaModeValue = readString(input, 'qaMode', 'standard');
-  const stylePreset = readString(input, 'stylePreset', preset.style || 'pixel-art');
-  const customStyle = readString(input, 'customStyle');
+  // Older presets stored the description in the style field instead of a named option.
+  const requested = readString(input, 'stylePreset', preset.style || 'pixel-art');
+  const stylePreset = SPRITE_ATLAS_STYLE_PRESETS.includes(requested) ? requested : 'custom';
+  const description = requested === 'custom' ? preset.style : requested;
+  const customStyle =
+    readString(input, 'customStyle') ||
+    (SPRITE_ATLAS_STYLE_PRESETS.includes(description) ? '' : description);
   const cellWidth = Math.max(16, Math.round(readNumber(input, 'cellWidth', preset.cell.width)));
   const cellHeight = Math.max(16, Math.round(readNumber(input, 'cellHeight', preset.cell.height)));
   const columns = Math.max(1, Math.round(readNumber(input, 'columns', preset.columns)));

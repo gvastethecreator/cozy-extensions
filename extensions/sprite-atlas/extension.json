@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.sprite-atlas",
   "kind": "code",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "studio": ">=0.3.0",
   "title": "Sprite Atlas",
   "description": "Plan and generate row strips, review individual cells and export a PNG atlas and JSON manifest.",
@@ -13,7 +13,7 @@
     }
   },
   "code": {
-    "studioApi": "^1.27.0",
+    "studioApi": "^1.35.0",
     "server": "server/index.js",
     "ui": {
       "entry": "ui/index.js",
@@ -81,7 +81,18 @@
             "max": 4
           },
           "output": {
-            "fidelity": "source"
+            "fidelity": "source",
+            "backgroundRules": [
+              { "when": { "transparent": false }, "background": "auto" },
+              { "when": { "background": "opaque", "backgroundRemoval": "chroma", "transparent": true }, "background": "opaque" },
+              { "when": { "transparent": true, "backgroundRemoval": "chroma" }, "background": "opaque", "ifUnset": true },
+              { "when": { "transparent": true }, "background": "transparent", "ifUnset": true },
+              { "when": { "presetId": "texture-pack" }, "background": "auto" },
+              { "when": { "backgroundRemoval": "chroma" }, "background": "opaque", "ifUnset": true },
+              { "when": { "backgroundRemoval": "alpha" }, "background": "transparent", "ifUnset": true },
+              { "when": { "backgroundRemoval": "rembg" }, "background": "transparent", "ifUnset": true },
+              { "when": { "backgroundRemoval": "auto" }, "background": "transparent", "ifUnset": true }
+            ]
           },
           "mcp": "ui-only",
           "composer": {

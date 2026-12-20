@@ -16,8 +16,12 @@ export function prepareRow(run: Run, rowId: string, prompt: string, variants: nu
   const row = run.rows.find((r) => r.id === rowId);
   const anchor = identityAnchor(run, rowId);
   if (!row || row.status === 'generating' || anchor === false || !prompt.trim()) return null;
+  // A prepared run owns its matte even if the next draft uses a different one.
+  const alpha = run.contract.transparent && run.contract.backgroundRemoval !== 'chroma';
+  const outputBackground: 'transparent' | 'workflow' = alpha ? 'transparent' : 'workflow';
   return {
     runId: run.id,
+    outputBackground,
     prompt,
     variants,
     referenceImageIds: anchor ? [anchor] : [],
@@ -28,8 +32,7 @@ export function prepareRow(run: Run, rowId: string, prompt: string, variants: nu
       runItemId: rowId,
       dispatchId: crypto.randomUUID(),
       aspectRatio: '21:9',
-      background:
-        run.contract.transparent && run.contract.backgroundRemoval === 'alpha' ? 'transparent' : 'preserve',
+      background: alpha ? 'transparent' : run.contract.transparent ? 'opaque' : 'preserve',
     },
   };
 }

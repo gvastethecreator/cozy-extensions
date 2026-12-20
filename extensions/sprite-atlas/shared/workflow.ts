@@ -1,5 +1,5 @@
-import type { ExtensionWorkflowDefinition } from '@cozy-extensions/sdk';
-import { createSpriteAtlasContract, motionInstruction } from './contract';
+import type { ExtensionWorkflowDefinition, WorkflowBuildInput } from '@cozy-extensions/sdk';
+import { createSpriteAtlasContract, motionInstruction, type SpriteAtlasContract } from './contract';
 export const RECIPE_ID = 'sprite-atlas';
 function directive(label: string, value: string) {
   return { label, value };
@@ -21,9 +21,20 @@ function describeSpriteAtlasRow(row: {
   return `${row.id}${action} (${row.frames} frames, ${row.loop ? 'loops back to frame 1' : 'plays once'})`;
 }
 
-function buildSpriteAtlasDirectives(params: Record<string, unknown>) {
-  const contract = createSpriteAtlasContract(params);
-  const rowId = params.rowId;
+// Studio resolves legacy defaults and the user's explicit choice before either call.
+export function atlasForOutput(
+  params: Record<string, unknown>,
+  background: WorkflowBuildInput['outputBackground'],
+) {
+  if (!background) return createSpriteAtlasContract(params);
+  return createSpriteAtlasContract({
+    ...params,
+    transparent: background !== 'auto',
+    backgroundRemoval: background === 'opaque' ? 'chroma' : 'alpha',
+  });
+}
+
+function buildSpriteAtlasDirectives(contract: SpriteAtlasContract, rowId: unknown) {
   const row = rowId ? contract.rows.find((item) => item.id === rowId) : undefined;
   const cellAspect = `${contract.cell.width}:${contract.cell.height}`;
 
@@ -87,8 +98,9 @@ export const buildSpec: ExtensionWorkflowDefinition['buildSpec'] = ({
   params,
   negativePrompt,
   references,
+  outputBackground,
 }) => {
-  const contract = createSpriteAtlasContract(params);
+  const contract = atlasForOutput(params, outputBackground);
   const rowId = params.rowId;
   const strip = contract.rows.find((r) => r.id === rowId);
   return {
@@ -102,7 +114,7 @@ export const buildSpec: ExtensionWorkflowDefinition['buildSpec'] = ({
       protocol: 'recipe-provider-directives/v1',
       recipeId: RECIPE_ID,
       title: 'Sprite Atlas',
-      sections: buildSpriteAtlasDirectives(params).map(({ title, directives }) => ({
+      sections: buildSpriteAtlasDirectives(contract, rowId).map(({ title, directives }) => ({
         title,
         directives: directives.filter(({ value }) => value.trim()),
       })),

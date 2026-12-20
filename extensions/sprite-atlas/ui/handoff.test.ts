@@ -6,9 +6,10 @@ import {
   requiresIdleAnchor,
   type SpriteAtlasRunView,
 } from '../shared/contract';
+import { atlasForOutput, buildSpec, RECIPE_ID } from '../shared/workflow';
 import { canCompose, canReview, prepareRow } from './handoff';
 
-test('uses the saved contract and live idle anchor, and keeps fixture review separate', () => {
+test('uses the saved contract and live idle anchor, and keeps fixture review separate', async () => {
   const contract = createSpriteAtlasContract({
     presetId: 'platformer-character',
     cellWidth: 96,
@@ -16,6 +17,9 @@ test('uses the saved contract and live idle anchor, and keeps fixture review sep
     formats: 'webp, png',
   });
   expect(contract.formats).toEqual(['webp', 'png']);
+  expect(createSpriteAtlasContract({ stylePreset: 'Ink on paper' })).toMatchObject({
+    stylePreset: 'custom', customStyle: 'Ink on paper',
+  });
   const run: SpriteAtlasRunView = {
     id: 'example.run',
     workspaceId: 'fixture',
@@ -49,15 +53,30 @@ test('uses the saved contract and live idle anchor, and keeps fixture review sep
   expect(canReview(run)).toBe(false);
   const request = prepareRow(run, 'run', 'One strip', 2)!;
   expect(request.referenceImageIds).toEqual(['image-idle']);
-  expect(request.params).toMatchObject({ cellWidth: 96, aspectRatio: '21:9', runItemId: 'run' });
+  expect(request.outputBackground).toBe('transparent');
+  expect(request.params).toMatchObject({
+    runId: run.id, rowId: 'run', runItemId: 'run', cellWidth: 96, aspectRatio: '21:9', formats: ['webp', 'png'],
+  });
+  expect(request.params).not.toHaveProperty('rows');
   expect(createSpriteAtlasContract(request.params)).toEqual(contract);
   expect(request.params.background).toBe('transparent');
   const keyed: SpriteAtlasRunView = { ...run, contract: { ...contract, backgroundRemoval: 'chroma' } };
-  expect(prepareRow(keyed, 'idle', 'Idle', 1)?.params).toMatchObject({
-    background: 'preserve',
-    backgroundRemoval: 'chroma',
-    transparent: true,
+  const keyRow = prepareRow(keyed, 'idle', 'Idle', 1)!;
+  expect(keyRow.outputBackground).toBe('workflow');
+  expect(keyRow.params).toMatchObject({ background: 'opaque', backgroundRemoval: 'chroma', transparent: true });
+  const plain = atlasForOutput(keyRow.params, 'auto');
+  expect(plain.transparent).toBe(false);
+  expect(prepareRow({ ...run, contract: plain }, 'idle', 'Idle', 1)).toMatchObject({
+    outputBackground: 'workflow', params: { background: 'preserve', transparent: false },
   });
+  const input = {
+    recipeId: RECIPE_ID, task: null, prompt: 'Idle', negativePrompt: null, params: keyRow.params, references: [],
+  };
+  const matte = await buildSpec({ ...input, outputBackground: 'opaque' });
+  expect(matte.quality?.color).toBe(contract.chromaKey);
+  const alpha = await buildSpec({ ...input, outputBackground: 'transparent' });
+  expect(alpha.quality?.color).toBeUndefined();
+  expect(JSON.stringify(alpha.directives)).toContain('Native transparency.');
   expect(prepareRow(run, 'idle', 'Idle', 1)?.referenceImageIds).toEqual([]);
   run.rows[0].sourceSha256 = 'different';
   expect(prepareRow(run, 'run', 'One strip', 2)).toBeNull();

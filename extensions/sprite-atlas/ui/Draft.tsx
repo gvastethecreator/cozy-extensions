@@ -9,11 +9,11 @@ import {
   createSpriteAtlasContract,
   createSpriteAtlasPresetSummaries,
   SPRITE_ATLAS_ASSET_KINDS,
+  SPRITE_ATLAS_STYLE_PRESETS,
   type SpriteAtlasContract,
 } from '../shared/contract';
 
 const presets = createSpriteAtlasPresetSummaries();
-const styles = ['pixel-art', 'illustration', 'painterly', 'realistic', 'anime', 'vector', 'custom'];
 
 export function Background({
   host,
@@ -48,9 +48,13 @@ export function DraftSettings({
   const { ControlDropdown } = uiComponents(host);
   const { params, setParams } = props;
   const [kind, filter] = useState('all');
+  const customStyle = params.stylePreset === 'custom' && typeof params.customStyle === 'string'
+    ? params.customStyle
+    : contract.customStyle ?? '';
   const choices = presets.filter((p) => kind === 'all' || p.assetKind === kind);
   return (
     <>
+      <Background host={host} contract={contract} draft />
       <fieldset disabled={busy} className="sa-stack">
         <div className="sa-pair">
           <ControlDropdown
@@ -62,13 +66,11 @@ export function DraftSettings({
           <ControlDropdown
             title={t('style')}
             value={contract.stylePreset}
-            options={[
-              ...(styles.includes(contract.stylePreset)
-                ? []
-                : [{ value: contract.stylePreset, label: t('style.preset') }]),
-              ...styles.map((s) => ({ value: s, label: t('style.' + s) })),
-            ]}
-            onSelect={(stylePreset) => setParams({ ...params, stylePreset })}
+            options={SPRITE_ATLAS_STYLE_PRESETS.map((value) => ({ value, label: t('style.' + value) }))}
+            onSelect={(stylePreset) => {
+              const next = createSpriteAtlasContract({ presetId: contract.presetId, stylePreset });
+              setParams({ ...params, stylePreset, customStyle: next.customStyle ?? '' });
+            }}
           />
         </div>
         {contract.stylePreset === 'custom' && (
@@ -76,8 +78,8 @@ export function DraftSettings({
             rows={3}
             aria-label={t('customStyle')}
             placeholder={t('customStyle')}
-            value={String(params.customStyle ?? '')}
-            onChange={(e) => setParams({ ...params, customStyle: e.currentTarget.value })}
+            value={customStyle}
+            onChange={(e) => setParams({ ...params, stylePreset: 'custom', customStyle: e.currentTarget.value })}
           />
         )}
         <div role="group" aria-label={t('preset')} className="sa-presets">
@@ -91,7 +93,12 @@ export function DraftSettings({
                 const next = createSpriteAtlasContract({ presetId: p.id });
                 const nextParams = { ...params };
                 if (p.id !== contract.presetId) delete nextParams.motionByRow;
-                setParams({ ...nextParams, presetId: p.id, stylePreset: next.stylePreset });
+                setParams({
+                  ...nextParams,
+                  presetId: p.id,
+                  stylePreset: next.stylePreset,
+                  customStyle: next.customStyle ?? '',
+                });
               }}
             >
               <strong>{t('preset.' + p.id)}</strong>
@@ -105,9 +112,6 @@ export function DraftSettings({
           ))}
         </div>
       </fieldset>
-      <div className="sa-foot">
-        <Background host={host} contract={contract} draft />
-      </div>
     </>
   );
 }

@@ -324,7 +324,6 @@
   "pieces": "Pieces",
   "runBlocked": "A row is blocked",
   "runsError": "Your atlases did not load.",
-  "style.preset": "From the preset",
   "pieceCount": "{n} pieces",
   "allRows": "All",
   "piece": "Piece {n}",

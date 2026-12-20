@@ -324,7 +324,6 @@
   "pieces": "Piezas",
   "runBlocked": "Hay una fila bloqueada",
   "runsError": "No se cargaron tus atlas.",
-  "style.preset": "De la plantilla",
   "pieceCount": "{n} piezas",
   "allRows": "Todas",
   "piece": "Pieza {n}",

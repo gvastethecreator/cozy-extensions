@@ -19,7 +19,8 @@
       "type": "string"
     },
     "backgroundRemoval": {
-      "type": "string"
+      "type": "string",
+      "default": "alpha"
     },
     "chromaKey": {
       "type": "string"

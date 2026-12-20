@@ -3,10 +3,9 @@ import { defineUi, type ExtensionWorkflowViewProps } from '@cozy-extensions/sdk'
 import { RunDock, useOrderedRun } from '../../shared/RunDock';
 import { createComponents, uiComponents } from '@cozy-extensions/sdk/react';
 import { useRuns } from '../../shared/useRuns';
-import { buildSpec, RECIPE_ID } from '../shared/workflow';
+import { atlasForOutput, buildSpec, RECIPE_ID } from '../shared/workflow';
 import {
   atlasDimensions,
-  createSpriteAtlasContract,
   createSpriteAtlasContractParams,
   type SpriteAtlasRunView as Run,
   type SpriteAtlasComposeResult,
@@ -64,12 +63,7 @@ export default defineUi((host) => {
     const { active, runs, update, refresh, fetchActive, unavailable, stale, loading, failed } =
       useRuns(host, api, workspace, id, RECIPE_ID);
     const row = active?.rows.find((r) => r.id === params.rowId) ?? active?.rows[0];
-    const chroma = params.backgroundRemoval === 'chroma' && params.transparent !== false;
-    const draft = createSpriteAtlasContract({
-      ...params,
-      transparent: outputBackground === 'transparent' || chroma,
-      backgroundRemoval: outputBackground === 'transparent' || !chroma ? 'alpha' : 'chroma',
-    });
+    const draft = atlasForOutput(params, outputBackground);
     const variants = typeof params.variantsPerRow === 'number' ? params.variantsPerRow : 1;
     const [working, work] = useState(false);
     const [grid, showGrid] = useState(false);
@@ -118,7 +112,12 @@ export default defineUi((host) => {
         : null;
 
     function select(runId: string, rowId = '') {
-      setParams({ ...last.current, runId, rowId });
+      // A saved dispatch describes one job, never the next row or an editable draft.
+      const next: Record<string, unknown> = { ...last.current, runId, rowId };
+      delete next.runItemId;
+      delete next.dispatchId;
+      delete next.background;
+      setParams(next);
       report(null);
     }
     async function perform(action: () => Promise<string | null>, error = 'updateFailed') {
