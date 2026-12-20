@@ -27,5 +27,8 @@ test('restoration edits the first source while reinterpretation uses it as a ref
   expect((await change(50)).task).toBe('image_edit');
   const creative = await change(49);
   expect(creative.task).toBe('image_generate');
+  const free = await change(0);
+  expect(free.task).toBe('image_generate');
+  expect(free.directives.sections[2].directives[0].value).toStartWith('0/100.');
   expect(creative.references?.map(({ role }) => role)).toEqual(['reference', 'reference']);
 });

@@ -1,30 +1,3 @@
-.remaster-picture {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.remaster-choice {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.remaster-choice > :first-child {
-  flex: 1;
-  min-width: 0;
-}
-.remaster-choice button[role="combobox"] {
-  height: auto;
-  min-height: 32px;
-}
-.remaster-choice button[role="combobox"] span {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.remaster-range input[type="range"] {
-  accent-color: var(--primary);
-  cursor: pointer;
-}
-.remaster-range input[type="number"] {
-  width: 5rem;
-  font-variant-numeric: tabular-nums;
+.remaster-empty > .workflow-empty {
+  display: contents;
 }

@@ -1,5 +1,5 @@
 import { defineUi, type ExtensionWorkflowViewProps } from '@cozy-extensions/sdk';
-import { createComponents, uiComponents } from '@cozy-extensions/sdk/react';
+import { createComponents } from '@cozy-extensions/sdk/react';
 import schema from '../schemas/remaster.params.json';
 import { remaster } from '../shared/remaster';
 import en from './en.json';
@@ -33,9 +33,10 @@ function glyph(path: string, size = 14) {
 export default defineUi((host) => {
   host.registerMessages('en', en);
   host.registerMessages('es', es);
-  const { dock, SourceImage } = createComponents(host);
-  const { Layout, Group, ChoiceTiles, AdvancedGroup, AdvancedRow, OptionList, StageUpload } = dock!;
-  const { Input } = uiComponents(host);
+  const { dock } = createComponents(host);
+  const { Layout, Group, ChoiceTiles, AdvancedGroup, AdvancedRow, OptionList } = dock!;
+  const SourceStage = dock!.SourceStage!;
+  const RangeField = dock!.RangeField!;
   const { t } = host;
   const sample = (name: string) => host.api.url('assets/' + name + '.webp');
 
@@ -43,24 +44,18 @@ export default defineUi((host) => {
     const update = (patch: Record<string, unknown>) => setParams({ ...params, ...patch });
     const fidelity = Number(params.fidelity);
     const goal = fidelity < 50 ? 'reinterpret' : 'restore';
+    const preset = goal === 'restore' ? restore : reinterpret;
     const automatic = goal === 'restore' ? restore : { ...restore, ...reinterpret };
+    const source = <SourceStage title={t('empty')} alt={t('picture')} />;
     const band = fidelity >= 80 ? 'close' : fidelity >= 50 ? 'moderate' : 'free';
-    const setFidelity = (value: number) => {
-      if (Number.isFinite(value)) update({ fidelity: Math.min(100, Math.max(0, Math.round(value))) });
-    };
 
     function row(key: typeof advanced[number], name: string = key) {
-      const active = params[key] === automatic[key];
       return (
-        <AdvancedRow label={t(name)} hint={t(name + '.hint')} stack>
-          <div className="remaster-choice">
-            <OptionList label={t(name)} value={String(params[key])}
-              options={fields[key].enum.map((id) => ({ id, label: t(id) }))}
-              onChange={(value) => update({ [key]: value })} />
-            <button type="button" className="dock-auto" aria-pressed={active}
-              aria-label={t(name) + ' · ' + t('auto')} data-tooltip={t(active ? 'auto.on' : 'auto.back')}
-              onClick={() => update({ [key]: automatic[key] })}>{t('auto')}</button>
-          </div>
+        <AdvancedRow label={t(name)} hint={t(name + '.hint')} stack
+          auto={{ active: params[key] === automatic[key], onAuto: () => update({ [key]: automatic[key] }) }}>
+          <OptionList label={t(name)} value={String(params[key])}
+            options={fields[key].enum.map((id) => ({ id, label: t(id) }))}
+            onChange={(value) => update({ [key]: value })} />
         </AdvancedRow>
       );
     }
@@ -69,19 +64,21 @@ export default defineUi((host) => {
       <Layout title={t('title')} icon={glyph('M3 18L16 5l3 3L6 21zM13 8l3 3M5 3v6M2 6h6M19 14v6M16 17h6', 17)}
         stage={<>
           <style>{css}</style>
-          {references ? <SourceImage className="remaster-picture" alt={t('picture')} /> : (
-            <div className="workflow-empty">
+          {references ? source : (
+            <div className="workflow-empty remaster-empty">
               <div className="workflow-empty-art"><img alt="" src={sample('remaster')} /></div>
-              <StageUpload title={t('empty')} />
+              {source}
             </div>
           )}
         </>}
         primary={<>
           <Group name={t('goal')}>
-            <ChoiceTiles label={t('goal')} value={goal} choices={[
-              { id: 'restore', label: t('goal.restore'), hint: t('goal.restoreHint'), image: sample('restore') },
-              { id: 'reinterpret', label: t('reinterpret'), hint: t('goal.reinterpretHint'), image: sample('reinterpret') },
-            ]} onChange={(id) => update(id === 'restore' ? restore : reinterpret)} />
+            <ChoiceTiles label={t('goal')} value={goal}
+              changed={Object.entries(preset).some(([key, value]) => params[key] !== value)}
+              choices={[
+                { id: 'restore', label: t('goal.restore'), hint: t('goal.restoreHint'), image: sample('restore') },
+                { id: 'reinterpret', label: t('reinterpret'), hint: t('goal.reinterpretHint'), image: sample('reinterpret') },
+              ]} onChange={(id) => update(id === 'restore' ? restore : reinterpret)} />
           </Group>
           <Group name={t('style')}>
             <ChoiceTiles label={t('style')} value={String(params.style)}
@@ -93,12 +90,9 @@ export default defineUi((host) => {
         controls={
           <Group>
             <span className="dock-name" data-tooltip={t('fidelity.hint')}>{t('fidelity')}</span>
-            <div className="dock-range remaster-range">
-              <input type="range" min={0} max={100} step={1} aria-label={t('fidelity')} value={fidelity}
-                onChange={(event) => setFidelity(event.currentTarget.valueAsNumber)} />
-              <Input type="number" min={0} max={100} step={1} aria-label={t('fidelityValue')} value={fidelity}
-                onChange={(event) => setFidelity(event.currentTarget.valueAsNumber)} />
-            </div>
+            <RangeField label={t('fidelity')} inputLabel={t('fidelityValue')}
+              min={fields.fidelity.minimum} max={fields.fidelity.maximum} value={fidelity}
+              onChange={(value) => update({ fidelity: value })} />
             <span className="dock-word">
               {['close', 'moderate', 'free'].map((id) => (
                 <span key={id} data-on={id === band || undefined} aria-hidden={id !== band}>
