@@ -1,0 +1,48 @@
+import type { CozyGenerationLink } from '../../../shared/domain/integrations/cozy';
+
+/**
+ * Batch contract. It is implemented in `store/cozyStore.ts` (`planBatch`, `generateBatch`)
+ * and called from the report and the prompt cards. The preview costs nothing.
+ * Studio reviews each request before adding it to Jobs.
+ */
+export type BatchTarget =
+  | { kind: 'result'; resultId: string }
+  | { kind: 'element'; elementId: string };
+
+export interface BatchGenerationItem {
+  /** Stable per item, such as `result:<id>` or `element:<id>`. */
+  key: string;
+  sessionId: string;
+  prompt: string;
+  /** Where each image is recorded once it exists (`cozyGenerations` or `recordElementGeneration`). */
+  target: BatchTarget;
+  /** Catalog images used as references, by id. The analyzed image is added unless the session says no. */
+  referenceIds?: readonly string[];
+  /** Images for this item, 1–16 ("Generar N de cada"). */
+  count: number;
+  /** Optional per item. Defaults: Cozy's provider choice, 1:1 and 1K. */
+  providerId?: string;
+  aspectRatio?: string;
+  imageSize?: string;
+}
+
+export interface BatchGenerationPlan {
+  items: { key: string; providerId: string; imageCount: number }[];
+  totalImages: number;
+  /** Cozy's own plan response, shown as it comes. */
+  cozyPlan: unknown;
+}
+
+/** One receipt per item, already saved before the request was sent. */
+export interface BatchGenerationReceipt {
+  items: { key: string; target: BatchTarget; link: CozyGenerationLink }[];
+}
+
+export interface BatchGenerationApi {
+  planBatch: (items: readonly BatchGenerationItem[]) => Promise<BatchGenerationPlan>;
+  generateBatch: (items: readonly BatchGenerationItem[]) => Promise<BatchGenerationReceipt>;
+}
+
+/** Prompts and pieces in one batch. Each goes to Cozy as its own request. */
+export const MAX_BATCH_ITEMS = 32;
+export const MAX_IMAGES_PER_ITEM = 16;

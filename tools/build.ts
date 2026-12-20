@@ -103,7 +103,7 @@ export async function buildExtension(name: string) {
         format: 'esm',
         external: UI_EXTERNALS,
         // Bundle Three from the contract checkout, never from the running Studio page.
-        plugins: camera ? [{
+        plugins: manifest.id === 'cozy.prompt-wizard' ? [(await import('../extensions/prompt-wizard/build')).wizardStyles()] : camera ? [{
           name: 'camera-three',
           setup(build) {
             build.onResolve({ filter: /^three$/ }, () => ({ path: path.join(three, 'build', 'three.module.js') }));

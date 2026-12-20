@@ -15,7 +15,7 @@ This repository is public. Read these rules before you change anything.
 - The Extension API contract lives in Cozy Studio, `packages/shared/src/extensionApi`. Change it there, never with a copy here. The SDK only re-exports its types and adds `defineServer`, `defineUi`, `defineTool` and `defineWorkflow`.
 - An extension talks to Studio only through `ctx` (server) and `host` (UI). Never read Studio's database, Library folders or settings files directly.
 - Declare every permission an extension uses in `extension.json`. Studio refuses any `ctx` call outside the granted list.
-- Tool names start with the extension's `mcpToolPrefix`. `studio_`, `wizard_` and `page_` belong to Studio.
+- Tool names start with the extension's `mcpToolPrefix`. `studio_` and `page_` belong to Studio. Only Prompt Wizard uses `wizard_`. It needs a Studio version that has released that prefix.
 - An extension keeps its data in `ctx.storage` and its settings in `ctx.settings`, never elsewhere.
 - The UI never bundles React; the build keeps it external and Studio supplies one copy. Style with Studio's CSS tokens scoped to the view's root.
 - A server that starts helper processes stops them in `stop()`.

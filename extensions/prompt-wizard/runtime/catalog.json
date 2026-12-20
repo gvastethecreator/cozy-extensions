@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "engines": {
+    "win32-x64": [
+      {
+        "id": "llama-b13007-win-vulkan-x64",
+        "build": "b13007",
+        "accelerator": "vulkan",
+        "archive": "zip",
+        "executable": "llama-server.exe",
+        "license": "MIT",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13007/llama-b13007-bin-win-vulkan-x64.zip",
+        "fileName": "llama-b13007-bin-win-vulkan-x64.zip",
+        "size": 38612993,
+        "sha256": "ee8d80dd6574c042df8693a0c2a4e872eae0fa4b11f7650fe1e3d6b8782d3db0"
+      }
+    ],
+    "win32-arm64": [
+      {
+        "id": "llama-b13007-win-cpu-arm64",
+        "build": "b13007",
+        "accelerator": "cpu",
+        "archive": "zip",
+        "executable": "llama-server.exe",
+        "license": "MIT",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13007/llama-b13007-bin-win-cpu-arm64.zip",
+        "fileName": "llama-b13007-bin-win-cpu-arm64.zip",
+        "size": 13545253,
+        "sha256": "b9529d19b72d04ea09da78f17dc362dd3f9709ec327b545b6decce85256e9e8c"
+      }
+    ],
+    "darwin-arm64": [
+      {
+        "id": "llama-b13007-macos-arm64",
+        "build": "b13007",
+        "accelerator": "metal",
+        "archive": "tar.gz",
+        "executable": "llama-b13007/llama-server",
+        "license": "MIT",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13007/llama-b13007-bin-macos-arm64.tar.gz",
+        "fileName": "llama-b13007-bin-macos-arm64.tar.gz",
+        "size": 17078784,
+        "sha256": "0b1f700ab0f40d4f147078c601a772503c4b70c02e93bff38b697917c6bbb60d"
+      }
+    ],
+    "darwin-x64": [
+      {
+        "id": "llama-b13007-macos-x64",
+        "build": "b13007",
+        "accelerator": "cpu",
+        "archive": "tar.gz",
+        "executable": "llama-b13007/llama-server",
+        "license": "MIT",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13007/llama-b13007-bin-macos-x64.tar.gz",
+        "fileName": "llama-b13007-bin-macos-x64.tar.gz",
+        "size": 12796764,
+        "sha256": "4134c6a57a80dedef50fb1f8e0dbd38f21253dd30b52dfe20ce272b29b78ff79"
+      }
+    ],
+    "linux-x64": [
+      {
+        "id": "llama-b13007-linux-vulkan-x64",
+        "build": "b13007",
+        "accelerator": "vulkan",
+        "archive": "tar.gz",
+        "executable": "llama-b13007/llama-server",
+        "license": "MIT",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13007/llama-b13007-bin-ubuntu-vulkan-x64.tar.gz",
+        "fileName": "llama-b13007-bin-ubuntu-vulkan-x64.tar.gz",
+        "size": 36524330,
+        "sha256": "4370a434692765106f6be3f57992286e4193bd868c282ee99e82a6b2c7275379"
+      }
+    ],
+    "linux-arm64": [
+      {
+        "id": "llama-b13007-linux-vulkan-arm64",
+        "build": "b13007",
+        "accelerator": "vulkan",
+        "archive": "tar.gz",
+        "executable": "llama-b13007/llama-server",
+        "license": "MIT",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13007/llama-b13007-bin-ubuntu-vulkan-arm64.tar.gz",
+        "fileName": "llama-b13007-bin-ubuntu-vulkan-arm64.tar.gz",
+        "size": 29317665,
+        "sha256": "200470bafc31450c5cca904b92ffb217d76b7078df30743e98a2e16a836d5a6c"
+      }
+    ]
+  },
+  "models": [
+    {
+      "id": "qwen4-35b-a3b-iq4xs",
+      "label": "Qwen4-35B-A3B · IQ4_XS",
+      "license": "Apache-2.0",
+      "model": {
+        "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/85a51187d937d87d799be9a10fa30732ee31432c/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+        "fileName": "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+        "size": 20516282464,
+        "sha256": "513d029c8c267ee07c9d6742dd9958629bb73d4046604524ce3a6734b813120c"
+      },
+      "shards": [
+        {
+          "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/85a51187d937d87d799be9a10fa30732ee31432c/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
+          "fileName": "Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
+          "size": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+        }
+      ],
+      "mmproj": {
+        "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/85a51187d937d87d799be9a10fa30732ee31432c/mmproj-F16.gguf",
+        "fileName": "mmproj-F16.gguf",
+        "size": 899283200,
+        "sha256": "3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6"
+      },
+      "vramMiB": 21504,
+      "ramMiB": 22528,
+      "cpuExpertsMinMiB": 4608,
+      "recommended": true
+    },
+    {
+      "id": "qwen4-35b-a3b-iq3s",
+      "label": "Qwen4-35B-A3B · IQ3_S",
+      "license": "Apache-2.0",
+      "model": {
+        "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/85a51187d937d87d799be9a10fa30732ee31432c/UD-IQ3_S/Qwen4-35B-A3B-UD-IQ3_S-00001-of-00002.gguf",
+        "fileName": "Qwen4-35B-A3B-UD-IQ3_S-00001-of-00002.gguf",
+        "size": 18288935008,
+        "sha256": "63ad2e3c3a7c34cc35d68f94e57a9de3b809831f869510fc2a31663874f21f74"
+      },
+      "shards": [
+        {
+          "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/85a51187d937d87d799be9a10fa30732ee31432c/UD-IQ3_S/Qwen4-35B-A3B-UD-IQ3_S-00002-of-00002.gguf",
+          "fileName": "Qwen4-35B-A3B-UD-IQ3_S-00002-of-00002.gguf",
+          "size": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+        }
+      ],
+      "mmproj": {
+        "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/85a51187d937d87d799be9a10fa30732ee31432c/mmproj-F16.gguf",
+        "fileName": "mmproj-F16.gguf",
+        "size": 899283200,
+        "sha256": "3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6"
+      },
+      "vramMiB": 19456,
+      "ramMiB": 22528,
+      "cpuExpertsMinMiB": 4608,
+      "recommended": false
+    }
+  ]
+}

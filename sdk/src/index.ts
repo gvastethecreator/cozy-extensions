@@ -13,6 +13,11 @@ import type {
 } from '#studio-extension-api';
 
 export type * from '#studio-extension-api';
+export type AnalysisInput = Exclude<
+  Parameters<ExtensionUiHost['analysis']['authorize']>[1],
+  { confirmationId: string }
+>;
+export type AnalysisOutcome = Awaited<ReturnType<ExtensionServerContext['analysis']['run']>>;
 
 /** The default export of a server entry: Studio calls it once per process start with `ctx`. */
 export function defineServer(
@@ -38,12 +43,17 @@ export function defineWorkflow(definition: ExtensionWorkflowDefinition): Extensi
 
 /**
  * An error a tool or route answers on purpose. Studio passes `code` and `status` on to the agent
- * (`{ error, code }` with that HTTP status), so an agent can act on `plan_stale` or `newer_change`.
+ * (`{ error, code, details? }` with that HTTP status), so an agent can act on `plan_stale` or `newer_change`.
  */
 export class ToolError extends Error {
   readonly code: string;
-  readonly status: 400 | 404 | 409;
-  constructor(code: string, message: string, status: 400 | 404 | 409 = 400) {
+  readonly status: 400 | 404 | 408 | 409 | 413;
+  constructor(
+    code: string,
+    message: string,
+    status: ToolError['status'] = 400,
+    readonly details?: Record<string, unknown>,
+  ) {
     super(message);
     this.name = 'ToolError';
     this.code = code;

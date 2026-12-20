@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.prompt-wizard",
+  "kind": "code",
+  "version": "0.1.0",
+  "studio": ">=0.3.0",
+  "title": "Prompt Wizard",
+  "description": "Analyze images and organize reports, conversations and prompts in a separate library.",
+  "labels": {
+    "es": {
+      "title": "Prompt Wizard",
+      "description": "Analiza imágenes y organiza informes, conversaciones y prompts en una biblioteca propia."
+    }
+  },
+  "code": {
+    "studioApi": "^1.32.0",
+    "server": "server/index.js",
+    "permissions": [
+      "storage",
+      "catalog.read",
+      "catalog.organize",
+      "images.process",
+      "runtime",
+      "analysis.run",
+      "generation.submit"
+    ],
+    "runtime": {
+      "kind": "llama-server",
+      "catalog": "runtime/catalog.json",
+      "downloadsOnInstall": false
+    },
+    "mcpToolPrefix": "wizard_",
+    "tools": [
+      {
+        "name": "wizard_status",
+        "access": "read",
+        "description": "Prompt Wizard: read the local analysis library: libraryId, revision, storage type and the project and trash counts. Call it first: every other wizard_ tool needs this libraryId.",
+        "input": "schemas/status.json",
+        "webMcp": true
+      },
+      {
+        "name": "wizard_projects",
+        "access": "read",
+        "description": "Prompt Wizard: action \"list\" returns the projects and their session summaries; action \"get\" with id returns one whole project. The full project identifies each image by media.catalogImageId. Neither action returns image bytes.",
+        "input": "schemas/projects.json",
+        "webMcp": true
+      },
+      {
+        "name": "wizard_create_project",
+        "access": "organize",
+        "description": "Prompt Wizard: create an empty project in the local library. Needs Organize or Full control access.",
+        "input": "schemas/create_project.json",
+        "webMcp": true
+      },
+      {
+        "name": "wizard_create_session",
+        "access": "organize",
+        "description": "Prompt Wizard: create an analysis session inside a project. Needs Organize or Full control access.",
+        "input": "schemas/create_session.json",
+        "webMcp": true
+      },
+      {
+        "name": "wizard_attach_image",
+        "access": "organize",
+        "description": "Prompt Wizard: attach a Studio Library image to a session by its catalog image ID (from studio_catalog, or from studio_import_reference for a new image). The session keeps only the ID; the Wizard reads the bytes from the Library. Replaces the session image. Needs Organize or Full control access.",
+        "input": "schemas/attach_image.json",
+        "webMcp": true
+      },
+      {
+        "name": "wizard_compose_request",
+        "access": "read",
+        "description": "Prompt Wizard: compose the visual analysis request for a session and a named client (providerId, never inferred). Reads the session image by its id. Calls no provider and changes nothing. Pass language (en or es, the Studio UI language from studio_settings) so the report text a person reads comes out in it; prompts stay English, and without language the report is in English. Returns the request, sessionVersion and imageSha256. Run the request with that client, then save the JSON report with wizard_save_report. Scope \"report\" (the default) needs workspaceId and sessionId. Scopes \"question\", \"compose\" and \"variations\" build one Wizard Chat turn, the same instruction and schema the in-app chat sends: pass message, and catalogImageId for question and variations (compose may run without an image); prompt is the prompt to build on (compose) or the one the image was made with (variations; read from the Library when omitted); styleNames (from studio_find_styles) are applied separately, so the prompts leave the look to them. These return only the request; save prompts you keep with wizard_save_prompts.",
+        "input": "schemas/compose_request.json",
+        "webMcp": true
+      },
+      {
+        "name": "wizard_save_report",
+        "access": "organize",
+        "description": "Prompt Wizard: save the complete JSON report of a wizard_compose_request into its session. Pass providerId and options from the composed request, and the sessionVersion and imageSha256 that wizard_compose_request returned; they must still match the session and its image. Do not send the request back. Needs Organize or Full control access.",
+        "input": "schemas/save_report.json",
+        "webMcp": true
+      },
+      {
+        "name": "wizard_variation_context",
+        "access": "read",
+        "description": "Prompt Wizard: what Studio Library images were made with, by catalog image ID (1 to 8): stored prompt, aspect ratio, recipe ID and applied style names, or null for an image that is gone. No image bytes. Use it before writing variations of an image.",
+        "input": "schemas/variation_context.json",
+        "webMcp": true
+      },
+      {
+        "name": "wizard_prompts",
+        "access": "read",
+        "description": "Prompt Wizard: list and search the saved prompts shelf, newest first. Filter by project (workspaceId; null for prompts outside any project), text query, tag and source kind (chat, library, session, workflow, manual). Returns up to limit prompts (default 50) and the total.",
+        "input": "schemas/prompts.json",
+        "webMcp": true
+      },
+      {
+        "name": "wizard_save_prompts",
+        "access": "organize",
+        "description": "Prompt Wizard: save 1 to 20 new prompts to the saved prompts shelf, in a project (workspaceId) or outside any project. Each has text and optional title, format (natural, midjourney or video), tags and styleIds (\"<packId>:<presetId>\"). sourceKind says where they came from (default manual). Never replaces a stored prompt. Needs Organize or Full control access.",
+        "input": "schemas/save_prompts.json",
+        "webMcp": true
+      },
+      {
+        "name": "wizard_chats",
+        "access": "read",
+        "description": "Prompt Wizard: action \"list\" returns the Wizard Chat conversations, newest first (workspaceId filters by project; null for chats outside any project); action \"read\" with id returns one chat and its turns, to continue where the user left off. Turns carry text, cards and image IDs, never image bytes.",
+        "input": "schemas/chats.json",
+        "webMcp": true
+      }
+    ],
+    "ui": {
+      "entry": "ui/index.js",
+      "mode": "module"
+    },
+    "contributes": {
+      "rail": {
+        "icon": "wand",
+        "labels": {
+          "en": "Prompt Wizard",
+          "es": "Prompt Wizard"
+        }
+      },
+      "settingsPanel": true,
+      "keepMounted": true,
+      "imageBadge": {
+        "path": "library/analyzed-catalog-ids",
+        "labels": {
+          "en": "Analyzed",
+          "es": "Analizada"
+        }
+      },
+      "viewActions": [
+        {
+          "id": "chat",
+          "placements": [
+            "header",
+            "create",
+            "image",
+            "viewer",
+            "selection",
+            "page"
+          ],
+          "target": "dock",
+          "labels": {
+            "en": "Wizard Chat",
+            "es": "Chat de Wizard"
+          },
+          "intents": [
+            "ask",
+            "prompts",
+            "variations",
+            "video"
+          ]
+        },
+        {
+          "id": "analyze",
+          "placements": [
+            "image",
+            "viewer",
+            "selection",
+            "reference",
+            "drop"
+          ],
+          "target": "main",
+          "labels": {
+            "en": "Analyze in Prompt Wizard",
+            "es": "Analizar en Prompt Wizard"
+          }
+        }
+      ]
+    }
+  }
+}
