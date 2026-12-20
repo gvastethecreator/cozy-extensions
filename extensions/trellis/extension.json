@@ -57,6 +57,7 @@
           "variation": "none",
           "category": "create",
           "icon": "sphere",
+          "card": "assets/trellis.webp",
           "tasks": {
             "default": "model_generate",
             "supported": [
