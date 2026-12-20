@@ -61,7 +61,8 @@ export default defineUi((host) => {
   const { t } = host;
   host.registerMessages('en', en);
   host.registerMessages('es', es);
-  const { SourceImage, dock } = createComponents(host);
+  const { dock } = createComponents(host);
+  const SourceStage = dock!.SourceStage!;
   const { Layout, TextChoice } = dock!;
   const { Button } = uiComponents(host);
   function View(props: ExtensionWorkflowViewProps) {
@@ -144,6 +145,7 @@ export default defineUi((host) => {
       }
     };
     const request = (action: CharacterLabAction) => ({
+      label: cardName(action),
       params: buildCharacterLabParams(mode, { ...view, actionId: action.id }, subject, references),
       prompt: buildCharacterLabPrompt(action, {
         ...view,
@@ -258,9 +260,7 @@ export default defineUi((host) => {
       </div>
     );
     const picture = references ? (
-      <div className="lab-picture">
-        <SourceImage alt={t('source')} />
-      </div>
+      <SourceStage title={t('addSource')} alt={t('source')} />
     ) : !missing && text ? (
       <div className="workflow-empty lab-description">
         <strong>{t('subject')}</strong>

@@ -61,8 +61,6 @@
 
 .cl-stage { display:flex; height:100%; min-width:0; min-height:0; padding:12px; gap:12px; }
 .cl-picture { flex:1; min-width:0; min-height:0; }
-.cl-picture .lab-picture { display:grid; place-items:center; height:100%; container-type:size; }
-.cl-picture .lab-picture img { max-width:100cqw; max-height:100cqh; border-radius:12px; }
 .cl-drop {
   width:min(370px,100%); min-height:90px; border:1px dashed var(--wb-muted);
   background:var(--wb-panel); color:var(--wb-ink); border-radius:12px; font-weight:600;
