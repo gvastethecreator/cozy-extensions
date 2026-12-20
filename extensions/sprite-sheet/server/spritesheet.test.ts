@@ -1,3 +1,4 @@
+import manifest from '../extension.json';
 import { expect, test } from 'bun:test';
 import {
   createSpritesheetCellDirectives,
@@ -18,6 +19,9 @@ test('the visible sprite grid determines cell order, separation and output fill'
   expect(createSpritesheetCellDirectives({ 9: 'stale', 0: 'idle', 2: 'run', 3: '' }, 4))
     .toEqual(['Cell 1: idle', 'Cell 3: run']);
 
+  expect(manifest.code.contributes.workflows[0].tasks.default).toBe('sprite_sheet');
+  expect(schema.properties.grid.enum).toContain('4x2');
+  expect(schema.properties.grid.enum).not.toContain('13x13');
   const defaults = Object.fromEntries(Object.entries(schema.properties).map(([key, field]) => [key, field.default]));
   const input = {
     recipeId: 'spritesheet', task: null,

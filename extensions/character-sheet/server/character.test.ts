@@ -16,6 +16,20 @@ test('sheet instructions follow the layout, framing, style and attached identity
     references: [],
   };
   const original = await character.buildSpec(input);
+  expect(original.directives).toMatchObject({
+    protocol: 'recipe-provider-directives/v1', recipeId: 'character', title: 'Character Sheet',
+  });
+  const identity = { ...input, references: [{ id: 'example.identity' }] };
+  const expressions = await character.buildSpec({
+    ...identity, params: { ...defaults, layout: 'Expression Sheet' },
+  });
+  expect(expressions.directives.sections[0].directives[0].value).toContain('2x3 grid');
+  expect(expressions.directives.sections[2].directives.at(-1)?.value).toContain("reference image's art style");
+  const fallback = await character.buildSpec({
+    ...identity, params: { ...defaults, layout: 'unknown', style: 'Cyberpunk Neon' },
+  });
+  expect(fallback.directives.sections[0].directives[0].value).toContain('turnaround reference sheet');
+  expect(fallback.directives.sections[2].directives[1].value).toContain('CYBERPUNK NEON');
   expect(original.task).toBe('image_generate');
   expect(original.directives.sections[1].directives.at(-1)?.label).toBe('Background');
   const cutout = await character.buildSpec({ ...input, outputBackground: 'transparent' });
@@ -51,5 +65,7 @@ test('sheet instructions follow the layout, framing, style and attached identity
     { label: 'Shot Framing', value: 'Knee Up. Use this crop for every view.' },
     { label: 'Design Focus', value: 'Give extra detail to Facial Features.' },
   ]);
+  expect(objective.directives).toContainEqual({ label: 'Rules', value: 'No text, labels, captions, arrows, or watermarks.' });
+  expect(art.directives[0]).toEqual({ label: 'Style', value: 'Concept Art (Digital)' });
   expect(art.directives[1].value).toContain('CONCEPT ART (DIGITAL)');
 });

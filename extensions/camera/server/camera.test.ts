@@ -1,3 +1,4 @@
+import schema from '../schemas/camera.params.json';
 import { describe, expect, it } from 'bun:test';
 import { getCameraGeometryConstraints, getCameraZones } from '../shared/cameraAngles';
 import { camera, cameraHostParams, createCameraRecipeParams } from '../shared/camera';
@@ -63,6 +64,7 @@ describe('camera recipe', () => {
   });
 
   it('builds one frame from the prompt alone, with the requested orbit, pitch and zoom', async () => {
+    expect(schema.properties.azimuth).toMatchObject({ minimum: -180, maximum: 180, default: 0 });
     const input = {
       recipeId: 'camera', task: null, prompt: 'A ceramic bird', negativePrompt: 'Labels',
       references: [],

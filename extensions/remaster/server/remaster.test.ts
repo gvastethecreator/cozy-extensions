@@ -1,7 +1,13 @@
+import schema from '../schemas/remaster.params.json';
 import { expect, test } from 'bun:test';
 import { remaster } from '../shared/remaster';
 
 test('restoration edits the first source while reinterpretation uses it as a reference', async () => {
+  expect(Object.fromEntries(Object.entries(schema.properties).map(([key, field]) => [key, field.default])))
+    .toEqual({
+      style: 'Archive Restoration', lighting: 'Preserve Lighting', camera: 'Preserve Detail',
+      anatomy: 'Preserve Geometry and Identity', text: 'Keep Original', color: 'Preserve Colors', fidelity: 100,
+    });
   const input = {
     recipeId: 'remaster', task: null, prompt: 'Restore this photograph', negativePrompt: null,
     references: [{ id: 'example.source' }, { id: 'example.detail' }],

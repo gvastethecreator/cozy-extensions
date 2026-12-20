@@ -27,7 +27,8 @@ const lines: Record<string, string> = {
 export default defineUi((host) => {
   host.registerMessages('en', en);
   host.registerMessages('es', es);
-  const { Layout, Group, ChoiceTiles, OptionList, AdvancedGroup } = createComponents(host).dock!;
+  const { SourceImage, dock } = createComponents(host);
+  const { Layout, Group, ChoiceTiles, OptionList, AdvancedGroup } = dock!;
   const icon = <svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18" /></svg>;
   const { Button, ControlDropdown, Input } = uiComponents(host);
   const { t } = host;
@@ -141,6 +142,7 @@ export default defineUi((host) => {
               </Button>
               <Button type="button" variant="secondary" disabled={!references}
                 onClick={() => setParams({ ...params, view: 'Match Source', style: 'Preserve Style' })}>
+                {references > 0 && <SourceImage alt="" className="spritesheet-reference" />}
                 {t('useSource')}
               </Button>
             </div>

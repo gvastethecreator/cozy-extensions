@@ -1,3 +1,4 @@
+import manifest from '../extension.json';
 import { expect, test } from 'bun:test';
 import { getCinematicGrid, SAMPLE, splitShots } from '../ui/storyboard';
 import { cinematic, createCinematicFrameDirectives, createCinematicLayoutInstruction } from '../shared/cinematic';
@@ -6,6 +7,9 @@ test('a storyboard uses only visible shots and scales the panel shape to the she
   expect(createCinematicLayoutInstruction(6, 2, 3)).toBe('Create a 6-frame storyboard grid (2 rows by 3 columns).');
   expect(createCinematicFrameDirectives({ 6: 'Wide', 0: 'Wide', 1: 'Auto', 2: 'Close-Up' }, 3))
     .toEqual(['Frame 1: Wide Shot', 'Frame 3: Close-Up Shot']);
+  const { trackedAction } = manifest.code.contributes.workflows[0].composer;
+  expect(trackedAction.en).toMatchObject({ single: 'Generate board', many: 'Generate boards', edit: 'Write' });
+  expect(trackedAction.es.single).toBe('Generar guion');
   const picks = Object.fromEntries(SAMPLE.map((shot, index) => [index, shot]));
   const { visible, hidden } = splitShots({ ...picks, 8: 'Close-Up' }, 3);
   expect(visible).toEqual({ 0: 'Extreme Wide', 1: 'Full', 2: 'Medium' });

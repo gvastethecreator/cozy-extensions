@@ -95,6 +95,12 @@
   padding: var(--space-2);
   white-space: normal;
 }
+.spritesheet-source .spritesheet-reference {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  object-fit: contain;
+}
 .spritesheet-source label, .spritesheet-hex {
   display: flex;
   align-items: center;
