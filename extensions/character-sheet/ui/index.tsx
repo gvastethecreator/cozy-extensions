@@ -38,15 +38,17 @@ export default defineUi((host) => {
   host.registerMessages('en', en);
   host.registerMessages('es', es);
   const { t } = host;
-  const { SourceImage, dock } = createComponents(host);
-  const { Layout, Group, ChoiceTiles, StageUpload, AdvancedGroup, AdvancedRow, OptionList } = dock!;
+  const { dock } = createComponents(host);
+  const SourceStage = dock!.SourceStage!;
+  const { Layout, Group, ChoiceTiles, AdvancedGroup, AdvancedRow, OptionList } = dock!;
   const icon = <svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true"><path d="M4 21v-4a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v4M12 3a4 4 0 1 0 .01 0" /></svg>;
 
-  function View({ params, setParams, references, outputBackground, focusPrompt }: ExtensionWorkflowViewProps) {
+  function View({ params, setParams, references, outputBackground }: ExtensionWorkflowViewProps) {
     const layout = String(params.layout);
     const shot = compatibleShot(layout, String(params.shot));
     const shots = layoutShots[layout] ?? controls.shot.enum;
     const hasReference = references > 0;
+    const source = <SourceStage title={t('empty')} alt={t('picture')} allowPrompt />;
     const background = outputBackground === 'transparent' ? 'transparent' : hasReference ? 'source' : 'studio';
 
     // Restored jobs can have a different crop or a reference that is no longer attached.
@@ -78,19 +80,12 @@ export default defineUi((host) => {
       <Layout title={t('title')} icon={icon}
         stage={<>
           <style>{css}</style>
-          {hasReference ? (
-            <div className="workflow-picture">
-              <SourceImage className="sheet-reference" alt={t('picture')} />
-            </div>
-          ) : (
-            <div className="workflow-empty">
+          {hasReference ? source : (
+            <div className="workflow-empty character-empty">
               <div className="workflow-empty-art">
                 <img src={host.api.url('assets/character.webp')} alt="" />
               </div>
-              <StageUpload title={t('empty')} />
-              {focusPrompt && (
-                <button className="workflow-empty-action" type="button" onClick={focusPrompt}>{t('empty.prompt')}</button>
-              )}
+              {source}
             </div>
           )}
         </>}

@@ -1,8 +1,6 @@
-.workflow-picture img.sheet-reference {
-  width: auto;
-  max-width: 100cqw;
-  max-height: 100cqh;
-  object-fit: contain;
+/* Keep the illustration and Studio's upload actions in one scrollable stage. */
+.character-empty > .workflow-empty {
+  display: contents;
 }
 .character-value {
   color: var(--wb-ink);

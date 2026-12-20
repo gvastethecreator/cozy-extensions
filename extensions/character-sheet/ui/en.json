@@ -62,7 +62,6 @@
   "background.studio": "Plain light grey",
   "background.source": "As in your picture",
   "background.transparent": "Transparent",
-  "empty.prompt": "Create from prompt",
   "auto": "Auto",
   "auto.on": "Studio chooses this value. Change it to choose your own.",
   "auto.back": "Back to the automatic value"
