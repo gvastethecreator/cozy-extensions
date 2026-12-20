@@ -4,10 +4,10 @@ import {
   createAnimationSequenceFramePlan,
   type AnimationSequenceRunView,
 } from '../shared/contract';
-import { selectFrame } from '../shared/workflow';
+import { buildSpec, RECIPE_ID, selectFrame } from '../shared/workflow';
 import { prepareHandoff } from './handoff';
 
-test('restores a valid selection and sends only earlier references with a fresh dispatch per handoff', () => {
+test('restores a valid selection and sends only earlier references with a fresh dispatch per handoff', async () => {
   const contract = createAnimationSequenceContract({
     frameCount: 5,
     variantsPerFrame: 3,
@@ -73,6 +73,13 @@ test('restores a valid selection and sends only earlier references with a fresh 
     background: 'transparent',
   });
   expect(initial.params.dispatchId).not.toBe(edit.params.dispatchId);
+  const correction = await buildSpec({
+    recipeId: RECIPE_ID, task: null, prompt: edit.prompt, negativePrompt: null, params: edit.params,
+    references: edit.referenceImageIds.map((id) => ({ id })),
+  });
+  expect(correction.task).toBe('image_edit');
+  expect(correction.prompt).toBe('Motion');
+  expect(correction.directives.sections[0].directives[0].value).toContain('Correct frame 3 of 5');
   run.frames[2].catalogImageId = null;
   expect(prepareHandoff(run, middle, 'Motion', true)).toBeNull();
   run.frames[0].catalogImageId = null;

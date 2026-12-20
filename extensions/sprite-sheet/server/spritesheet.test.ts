@@ -20,14 +20,17 @@ test('the visible sprite grid determines cell order, separation and output fill'
 
   const defaults = Object.fromEntries(Object.entries(schema.properties).map(([key, field]) => [key, field.default]));
   const input = {
-    recipeId: 'spritesheet', task: null, prompt: 'Courier', negativePrompt: null,
+    recipeId: 'spritesheet', task: null,
+    prompt: 'small fantasy hero idle and run poses, readable game sprite silhouettes',
+    negativePrompt: 'text, watermark, cropped limbs, inconsistent character',
     params: { ...defaults, view: 'Side Scroll', style: 'Pixel Art (32-bit)', grid: '4x2',
-      background: 'Chroma Green', dividers: 'Blue Lines', cellPrompts: { 0: 'idle stance', 1: 'first run step' } },
+      background: 'Chroma Green', dividers: 'Blue Lines',
+      cellPrompts: { 0: 'idle frame 1', 1: 'idle frame 2', 2: 'run contact', 3: 'run passing' } },
     references: [],
   };
   expect(() => spritesheet.buildSpec({ ...input, params: defaults })).toThrow('source image');
   const sheet = await spritesheet.buildSpec(input);
-  expect(sheet.task).toBe('sprite_sheet');
+  expect(sheet).toMatchObject({ task: 'sprite_sheet', prompt: input.prompt, negativePrompt: input.negativePrompt });
   expect(sheet.directives).toMatchObject({
     protocol: 'recipe-provider-directives/v1', recipeId: 'spritesheet', title: 'Sprite Sheet',
   });
@@ -35,7 +38,9 @@ test('the visible sprite grid determines cell order, separation and output fill'
   expect(objective.directives[0].value).toContain('4 columns by 2 rows, 8 equal cells');
   expect(grid.directives[0].value).toBe('Thin blue divider lines between cells.');
   expect(style.directives[2].value).toContain('SOLID_GREEN_#00FF00');
-  expect(cells.directives[0].value).toBe('Cell 1: idle stance; Cell 2: first run step');
+  expect(style.directives[0].value).toBe('Side Scroll');
+  expect(cells.directives[0].value)
+    .toBe('Cell 1: idle frame 1; Cell 2: idle frame 2; Cell 3: run contact; Cell 4: run passing');
   const transparent = await spritesheet.buildSpec({
     ...input, outputBackground: 'transparent', references: [{ id: 'example.character' }],
   });
