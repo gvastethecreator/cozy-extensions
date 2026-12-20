@@ -1,8 +1,13 @@
 // Storyboard panels read best as landscape film frames.
 const CINEMATIC_PANEL_ASPECT = 16 / 9;
 
-/** Pick the rows x columns split whose panels come closest to a 16:9 film frame. */
-export function getCinematicGrid(frames: number, sheetAspect: number) {
+/** Keep an existing sheet's layout. For a new size, aim for 16:9 panels. */
+export function getCinematicGrid(frames: number, sheetAspect: number, saved?: Record<string, unknown>) {
+  const rows = Number(saved?.rows);
+  const cols = Number(saved?.cols);
+  if (Number.isInteger(rows) && rows > 0 && Number.isInteger(cols) && cols > 0 && rows * cols === frames) {
+    return { rows, cols };
+  }
   let best = { rows: 1, cols: frames };
   let bestScore = Infinity;
   for (let rows = 1; rows <= frames; rows += 1) {

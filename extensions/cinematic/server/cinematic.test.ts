@@ -11,12 +11,16 @@ test('a storyboard uses only visible shots and scales the panel shape to the she
   expect(visible).toEqual({ 0: 'Extreme Wide', 1: 'Full', 2: 'Medium' });
   expect(splitShots({ ...hidden, ...visible }, 9).visible).toEqual({ ...picks, 8: 'Close-Up' });
   expect(getCinematicGrid(9, 16 / 9)).toEqual({ rows: 3, cols: 3 });
+  // Both six-scene arrangements are valid at 16:9. Reopening the job must keep its panel order.
+  const saved = { rows: 2, cols: 3 };
+  expect(getCinematicGrid(6, 16 / 9, saved)).toEqual(saved);
+  expect(getCinematicGrid(9, 16 / 9, saved)).toEqual({ rows: 3, cols: 3 });
   expect(getCinematicGrid(3, 9 / 16)).toEqual({ rows: 3, cols: 1 });
   const spec = await cinematic.buildSpec({
     recipeId: 'cinematic', task: null, prompt: 'Courier', negativePrompt: null,
     references: [{ id: 'example.reference' }],
     params: {
-      frames: 6, rows: 2, cols: 3, aspectRatio: '16:9',
+      frames: 6, ...saved, aspectRatio: '16:9',
       frameShots: { 0: 'Wide', 1: 'Close-Up', 7: 'Over the Shoulder' },
       genre: 'Noir', tone: 'High Contrast', lighting: 'Practical', movement: 'Static Tripod',
       lens: '50mm Portrait', time: 'Auto-Detect', weather: 'Auto-Detect',

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.cinematic",
   "kind": "code",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "studio": ">=0.3.0",
   "title": "Cinematic Storyboard",
   "description": "Build storyboard grids with shot, lens, tone, and continuity controls.",
@@ -13,7 +13,7 @@
     }
   },
   "code": {
-    "studioApi": "^1.24.0",
+    "studioApi": "^1.33.0",
     "server": "server/index.js",
     "ui": {
       "entry": "ui/index.js",
@@ -37,7 +37,23 @@
             }
           },
           "paramsVersion": 1,
-          "composer": { "dock": "studio" },
+          "composer": {
+            "dock": "studio",
+            "trackedAction": {
+              "en": {
+                "title": "Storyboard",
+                "single": "Generate board",
+                "many": "Generate boards",
+                "edit": "Write"
+              },
+              "es": {
+                "title": "Guion gráfico",
+                "single": "Generar guion",
+                "many": "Generar guiones",
+                "edit": "Escribir"
+              }
+            }
+          },
           "variation": "details",
           "category": "story",
           "icon": "movie",
@@ -59,7 +75,11 @@
             "max": 16
           },
           "output": {
-            "fidelity": "standard"
+            "fidelity": "standard",
+            "names": {
+              "en": { "one": "storyboard", "many": "storyboards" },
+              "es": { "one": "guion gráfico", "many": "guiones gráficos" }
+            }
           },
           "mcp": "generate"
         }

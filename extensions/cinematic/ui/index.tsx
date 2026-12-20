@@ -46,7 +46,7 @@ export default defineUi((host) => {
     const frames = Number(params.frames);
     const [w, h] = aspectRatio.split(':').map(Number);
     const ratio = w / h;
-    const { rows, cols } = getCinematicGrid(frames, ratio);
+    const { rows, cols } = getCinematicGrid(frames, ratio, params.aspectRatio === aspectRatio ? params : undefined);
     const frameShots = params.frameShots as Record<string, string>;
     const activeFrame = Math.min(selectedFrame, frames - 1);
     const activeShot = frameShots[activeFrame] ?? 'Auto';
@@ -88,7 +88,7 @@ export default defineUi((host) => {
       const label = t(key);
       const control = <OptionList label={label} value={String(params[key])}
         icon={key in paths ? <Icon name={key as keyof typeof paths} /> : undefined}
-        options={fields[key].enum.map((id) => ({ id, label: t(id) }))}
+        options={fields[key].enum.map((id) => ({ id, label: t(id === 'POV' ? 'option.POV' : id) }))}
         onChange={(value) => setParams({ ...params, [key]: value })} />;
       return key in paths ? control : (
         <AdvancedRow label={label} hint={t('allHint')} stack>{control}</AdvancedRow>
@@ -211,7 +211,7 @@ export default defineUi((host) => {
             <span className="workflow-dock-group-name">{sceneLabel} · <strong>{t(activeShot)}</strong></span>
             <ChoiceTiles label={sceneLabel} value={activeShot}
               choices={fields.frameShots.additionalProperties.enum.map((id) => ({
-                id, label: t(id), hint: id === 'Auto' ? t('autoHint') : t(id), image: shotSample(id),
+                id, label: t(id), hint: id === 'Auto' ? t('autoHint') : t('option.' + id), image: shotSample(id),
               }))}
               onChange={(value) => {
                 setStarted(true);
