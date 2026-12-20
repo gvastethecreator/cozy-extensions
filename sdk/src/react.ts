@@ -22,7 +22,7 @@ type DockKit = NonNullable<ExtensionUiHost['create']['dock']>;
 /** API 1.3.1: Create's places a workflow view draws in. */
 export interface ExtensionCreateComponents {
   /** API 1.24.0. Available to workflows that declare composer.dock. */
-  dock?: { [K in keyof DockKit]: FC<Parameters<DockKit[K]>[0]> };
+  dock?: { [K in keyof DockKit]: FC<Parameters<NonNullable<DockKit[K]>>[0]> };
   /** `children` go in the canvas, `controls` in Create's parameter dock. */
   Layout: FC<{ controls?: ReactNode; children?: ReactNode; editorLabel?: string }>;
   /** API 1.8.0. Studio draws the first reference and owns removal. */
