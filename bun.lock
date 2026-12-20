@@ -67,6 +67,13 @@
         "tailwindcss": "4.3.5",
       },
     },
+    "extensions/relight": {
+      "name": "@cozy-extensions/relight",
+      "version": "1.0.0",
+      "dependencies": {
+        "@cozy-extensions/sdk": "workspace:*",
+      },
+    },
     "sdk": {
       "name": "@cozy-extensions/sdk",
       "version": "0.1.0",
@@ -84,6 +91,8 @@
     "@cozy-extensions/organizer": ["@cozy-extensions/organizer@workspace:extensions/organizer"],
 
     "@cozy-extensions/prompt-wizard": ["@cozy-extensions/prompt-wizard@workspace:extensions/prompt-wizard"],
+
+    "@cozy-extensions/relight": ["@cozy-extensions/relight@workspace:extensions/relight"],
 
     "@cozy-extensions/sdk": ["@cozy-extensions/sdk@workspace:sdk"],
 
