@@ -1,7 +1,7 @@
 // Packs built extensions (dist/<id>/) into release archives in packs/: one zip per extension with
 // a forward-slash sha256 list inside, and an index.json in Studio's release index format.
 //
-//   bun run pack            build and pack every extension
+//   bun run pack            build and pack the approved release set
 //   bun run pack hello      one extension, by folder name
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -9,26 +9,26 @@ import path from 'node:path';
 import JSZip from 'jszip';
 import type { CodeExtensionManifest } from '#studio-extension-api';
 import type { ExtensionReleaseEntry, ExtensionReleaseSignature } from '#studio-extensions';
-import { buildExtension, listExtensionFolders } from './build';
+import { buildExtension } from './build';
 import { REPO_ROOT, resolveStudioDir } from './studio';
 
 /** Studio's name for the sha256 list inside a code extension archive. */
 const CHECKSUMS_FILE = 'sha256sums.json';
 const PACKS_DIR = path.join(REPO_ROOT, 'packs');
 // Release policy lives here, outside the extension's own manifest (ADR 0019).
-const WORKFLOW_OFFERS = new Map([
-  ['cozy.character-sheet', 'default'],
-  ['cozy.sprite-sheet', 'on-demand'],
-  ['cozy.remaster', 'on-demand'],
-  ['cozy.cinematic', 'on-demand'],
-  ['cozy.camera', 'on-demand'],
-  ['cozy.timeline', 'on-demand'],
-  ['cozy.visual-perception', 'on-demand'],
-  ['cozy.asset-pack', 'on-demand'],
-  ['cozy.parallax-backgrounds', 'on-demand'],
-  ['cozy.animation-sequence', 'on-demand'],
-  ['cozy.sprite-atlas', 'on-demand'],
-  ['cozy.character-lab', 'on-demand'],
+const RELEASE_SET = new Map([
+  ['remaster', 'default'],
+  ['character-sheet', 'default'],
+  ['camera', 'default'],
+  ['sprite-sheet', 'default'],
+  ['timeline', 'default'],
+  ['visual-perception', 'default'],
+  ['relight', 'default'],
+  ['sprite-atlas', 'on-demand'],
+  ['animation-sequence', 'on-demand'],
+  ['character-lab', 'on-demand'],
+  ['cinematic', 'on-demand'],
+  ['prompt-wizard', 'standalone'],
 ]);
 /** A fixed timestamp keeps the archive bytes the same for the same files. */
 const FIXED_DATE = new Date('2026-01-01T00:00:00Z');
@@ -89,8 +89,10 @@ async function packExtension(name: string, sign: boolean): Promise<ExtensionRele
     bytes: archive.byteLength,
     kind: 'code',
   };
-  const offer = WORKFLOW_OFFERS.get(built.id);
-  if (offer) {
+  const offer = RELEASE_SET.get(name);
+  if (offer && built.id !== `cozy.${name}`)
+    throw new Error(`${name}: unexpected release id ${built.id}`);
+  if (offer && offer !== 'standalone') {
     const workflows = manifest.code.contributes?.workflows;
     if (!workflows?.length) throw new Error(`${built.id} has no workflows to offer`);
     if (offer === 'default') entry.default = true;
@@ -114,9 +116,12 @@ if (import.meta.main) {
   await rm(PACKS_DIR, { recursive: true, force: true });
   await mkdir(PACKS_DIR, { recursive: true });
   const entries: ExtensionReleaseEntry[] = [];
-  for (const name of names.length > 0 ? names : await listExtensionFolders()) {
+  for (const name of names.length > 0 ? names : RELEASE_SET.keys()) {
     entries.push(await packExtension(name, sign));
   }
+  const starters = entries.filter((entry) => entry.default);
+  if (starters.length > 32 || starters.reduce((bytes, entry) => bytes + entry.bytes, 0) > 32 * 1024 * 1024)
+    throw new Error('Starter workflows exceed Studio’s first-run limit of 32 archives or 32 MiB.');
   const index = { schemaVersion: 1 as const, extensions: entries };
   const shared = (await import(
     path.join(resolveStudioDir().dir, 'packages', 'shared', 'src', 'extensions.ts')
