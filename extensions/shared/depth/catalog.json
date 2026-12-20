@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "models": [
+    {
+      "id": "distill-any-depth-small",
+      "label": "Distill-Any-Depth Small",
+      "license": "Apache-2.0",
+      "recommended": true,
+      "summary": {
+        "en": "Estimates depth locally in this browser.",
+        "es": "Calcula la profundidad en este navegador."
+      },
+      "files": [
+        {
+          "url": "https://huggingface.co/FuryTMP/Distill-Any-Depth-Small-onnx/resolve/14b4bdbb7f448a0498e437c32fa6038ca9b2b450/Distill%20Any%20Depth%20Small/model.onnx",
+          "fileName": "distill-any-depth-small.onnx",
+          "size": 99018579,
+          "sha256": "0584f4af7f7177c4954417b7f5c2990b6f6bd8ee429fea74cd8a4db44333c5e4"
+        }
+      ]
+    }
+  ]
+}

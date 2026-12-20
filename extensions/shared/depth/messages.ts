@@ -1,0 +1,68 @@
+import type { ExtensionUiHost } from '@cozy-extensions/sdk';
+
+export const depthEn = {
+  'depth.model.title': 'Depth model',
+  'depth.model.loading': 'Checking…',
+  'depth.model.checking': 'Verifying file…',
+  'depth.model.failed': 'Download failed',
+  'depth.model.retry': 'Check again',
+  'depth.model.retryDownload': 'Retry · {size} · {license}',
+  'depth.model.ready': 'Ready',
+  'depth.model.missing': 'Not downloaded',
+  'depth.model.downloading': 'Downloading · {percent}%',
+  'depth.model.about': 'Optional. Runs locally without image calls.',
+  'depth.model.download': 'Download · {size} · {license}',
+  'depth.model.downloadHint': 'Studio downloads the file from Hugging Face and verifies it.',
+  'depth.model.cancel': 'Cancel download',
+  'depth.model.settings': 'Manage in Settings',
+  'depth.model.statusError': 'Status unavailable',
+  'depth.model.network': 'Check your connection, then resume the download.',
+  'depth.model.disk': 'Free up space or choose another folder in Settings.',
+  'depth.model.mismatch': 'File verification failed. Download the model again.',
+  'depth.model.offline': 'Offline',
+  'depth.model.reconnect': 'Connect to download. You can keep editing.',
+  'depth.run.local': 'Estimate depth',
+  'depth.run.localHint': 'Runs on this computer. Spends no image calls.',
+  'depth.running': 'Estimating depth…',
+  'depth.done': 'Depth ready · {backend} · {ms} ms',
+  'depth.error.canvas': 'Canvas 2D is unavailable.',
+  'depth.error.png': 'PNG encoding failed.',
+  'depth.error.model': 'Check the depth model in Settings.',
+  'depth.error.engine': 'Depth estimation failed. Retry or continue editing without depth.',
+};
+
+export const depthEs: Record<keyof typeof depthEn, string> = {
+  'depth.model.title': 'Modelo de profundidad',
+  'depth.model.loading': 'Comprobando…',
+  'depth.model.checking': 'Verificando archivo…',
+  'depth.model.failed': 'Descarga fallida',
+  'depth.model.retry': 'Volver a comprobar',
+  'depth.model.retryDownload': 'Reintentar · {size} · {license}',
+  'depth.model.ready': 'Listo',
+  'depth.model.missing': 'Sin descargar',
+  'depth.model.downloading': 'Descargando · {percent} %',
+  'depth.model.about': 'Opcional. Funciona en este equipo sin gastar llamadas de imagen.',
+  'depth.model.download': 'Descargar · {size} · {license}',
+  'depth.model.downloadHint': 'Studio descarga el archivo de Hugging Face y lo verifica.',
+  'depth.model.cancel': 'Cancelar descarga',
+  'depth.model.settings': 'Gestionar en Ajustes',
+  'depth.model.statusError': 'Estado no disponible',
+  'depth.model.network': 'Revisa tu conexión y reanuda la descarga.',
+  'depth.model.disk': 'Libera espacio o elige otra carpeta en Ajustes.',
+  'depth.model.mismatch': 'Falló la verificación. Vuelve a descargar el modelo.',
+  'depth.model.offline': 'Sin conexión',
+  'depth.model.reconnect': 'Conéctate para descargar. Puedes seguir editando.',
+  'depth.run.local': 'Calcular profundidad',
+  'depth.run.localHint': 'Se ejecuta en este equipo. No gasta llamadas de imagen.',
+  'depth.running': 'Calculando profundidad…',
+  'depth.done': 'Profundidad lista · {backend} · {ms} ms',
+  'depth.error.canvas': 'Canvas 2D no está disponible.',
+  'depth.error.png': 'Falló la codificación PNG.',
+  'depth.error.model': 'Revisa el modelo de profundidad en Ajustes.',
+  'depth.error.engine': 'No se pudo calcular la profundidad. Reintenta o sigue editando sin ella.',
+};
+
+export function registerDepthMessages(host: ExtensionUiHost) {
+  host.registerMessages('en', depthEn);
+  host.registerMessages('es', depthEs);
+}

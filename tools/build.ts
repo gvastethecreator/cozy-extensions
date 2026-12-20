@@ -6,6 +6,7 @@
 //   bun run build hello      one extension, by folder name
 import { cp, mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import path from 'node:path';
 import { REPO_ROOT, loadStudioContract, resolveStudioDir } from './studio';
 
@@ -121,7 +122,27 @@ export async function buildExtension(name: string) {
     const from = path.join(folder, copied);
     if (existsSync(from)) await cp(from, path.join(out, copied), { recursive: true });
   }
-  if (manifest.id === 'cozy.cutout') {
+  // A workflow opts into the shared browser depth engine with its pinned files catalog.
+  const runtime = manifest.code.runtime;
+  const depth = runtime?.kind === 'files' && runtime.catalog === 'runtime/depth.json';
+  if (depth) {
+    const source = path.join(EXTENSIONS_DIR, 'shared', 'depth');
+    const read = async (file: string) => JSON.parse(await readFile(file, 'utf8'));
+    const catalog = await read(path.join(folder, runtime.catalog));
+    if (
+      !manifest.code.server || path.dirname(manifest.code.server) !== 'server' ||
+      !isDeepStrictEqual(catalog, await read(path.join(source, 'catalog.json')))
+    )
+      throw new Error(`${name}: depth requires a server entry under server/ and the shared depth catalog`);
+    await mkdir(path.join(out, 'assets'), { recursive: true });
+    await bundle({
+      entrypoints: [path.join(source, 'depthWorker.ts')],
+      outdir: path.join(out, 'assets'),
+      target: 'browser',
+      format: 'esm',
+    }, `${name} depth worker`);
+  }
+  if (depth || manifest.id === 'cozy.cutout') {
     const { copyCutoutEngine } = await import('../extensions/cutout/build');
     await copyCutoutEngine(resolveStudioDir().dir, out);
   }
