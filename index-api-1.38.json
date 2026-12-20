@@ -1,0 +1,315 @@
+{
+  "schemaVersion": 1,
+  "extensions": [
+    {
+      "id": "cozy.organizer",
+      "version": "0.1.0",
+      "title": "Cozy Organizer",
+      "tag": "cozy.organizer-v0.1.0",
+      "archive": "cozy.organizer-0.1.0.zip",
+      "sha256": "760e48497ccd5f20aaf8132753c7d5a6e603ff137b6eb77178594b7ed8eb0506",
+      "bytes": 21806,
+      "kind": "code"
+    },
+    {
+      "id": "cozy.remaster",
+      "version": "1.1.0",
+      "title": "Remaster",
+      "labels": {
+        "es": {
+          "title": "Remasterizar",
+          "description": "Restaura o reinterpreta una imagen de referencia con fidelidad controlada."
+        }
+      },
+      "tag": "cozy.remaster-v1.1.0",
+      "archive": "cozy.remaster-1.1.0.zip",
+      "sha256": "9f1cea8fb28c11244d99fb3ead99b4f863b391874dc3956ca0dc32b8dbf9e4d7",
+      "bytes": 403995,
+      "kind": "code",
+      "default": true,
+      "workflowOffer": {
+        "recipeIds": [
+          "remaster"
+        ],
+        "permissions": [
+          "workflows.contribute"
+        ]
+      }
+    },
+    {
+      "id": "cozy.character-sheet",
+      "version": "1.0.3",
+      "title": "Character Sheet",
+      "labels": {
+        "es": {
+          "title": "Hoja de personaje",
+          "description": "Genera hojas de referencia de un personaje con controles de diseño, plano y estilo."
+        }
+      },
+      "tag": "cozy.character-sheet-v1.0.3",
+      "archive": "cozy.character-sheet-1.0.3.zip",
+      "sha256": "5be521ddb021400654dc5e6240470de1c1fc7a2f77ff93b0bf951d82fb83379e",
+      "bytes": 336008,
+      "kind": "code",
+      "default": true,
+      "workflowOffer": {
+        "recipeIds": [
+          "character"
+        ],
+        "permissions": [
+          "workflows.contribute"
+        ]
+      }
+    },
+    {
+      "id": "cozy.camera",
+      "version": "1.0.2",
+      "title": "Camera View",
+      "labels": {
+        "es": {
+          "title": "Vista de cámara",
+          "description": "Compón un sujeto desde un ángulo de cámara descrito, con órbita, elevación y zoom."
+        }
+      },
+      "tag": "cozy.camera-v1.0.2",
+      "archive": "cozy.camera-1.0.2.zip",
+      "sha256": "0fac5b55ff58fe92314bfbd66ea998b4bbcfbb3174a9076d173beea059b4b71f",
+      "bytes": 527267,
+      "kind": "code",
+      "default": true,
+      "workflowOffer": {
+        "recipeIds": [
+          "camera"
+        ],
+        "permissions": [
+          "workflows.contribute"
+        ]
+      }
+    },
+    {
+      "id": "cozy.sprite-sheet",
+      "version": "1.0.2",
+      "title": "Sprite Sheet",
+      "labels": {
+        "es": {
+          "title": "Hoja de sprites",
+          "description": "Genera una imagen con una hoja de sprites a partir de texto y referencias."
+        }
+      },
+      "tag": "cozy.sprite-sheet-v1.0.2",
+      "archive": "cozy.sprite-sheet-1.0.2.zip",
+      "sha256": "cf239c2ac1cbb455fd05edf0b2f9ef7ced7dba3fe3f4ea71df0386ece9d19932",
+      "bytes": 214662,
+      "kind": "code",
+      "default": true,
+      "workflowOffer": {
+        "recipeIds": [
+          "spritesheet"
+        ],
+        "permissions": [
+          "workflows.contribute"
+        ]
+      }
+    },
+    {
+      "id": "cozy.timeline",
+      "version": "1.0.2",
+      "title": "Timeline Frame",
+      "labels": {
+        "es": {
+          "title": "Fotograma de línea de tiempo",
+          "description": "Crea el fotograma anterior o posterior a un plano."
+        }
+      },
+      "tag": "cozy.timeline-v1.0.2",
+      "archive": "cozy.timeline-1.0.2.zip",
+      "sha256": "d5407ce3eac5cbbc23003df08f294ca6bb41fa7219d5e14f6706821153ef9935",
+      "bytes": 312954,
+      "kind": "code",
+      "default": true,
+      "workflowOffer": {
+        "recipeIds": [
+          "timeline"
+        ],
+        "permissions": [
+          "workflows.contribute",
+          "catalog.read"
+        ]
+      }
+    },
+    {
+      "id": "cozy.visual-perception",
+      "version": "1.0.2",
+      "title": "Visual Perception",
+      "labels": {
+        "es": {
+          "title": "Percepción visual",
+          "description": "Extrae mapas de normales, profundidad, máscaras y G-buffer alineados con la imagen."
+        }
+      },
+      "tag": "cozy.visual-perception-v1.0.2",
+      "archive": "cozy.visual-perception-1.0.2.zip",
+      "sha256": "ccffa5a76fb055df536a5c548f23e4433a7448d4a7581eb6076c0ea98bae1f0c",
+      "bytes": 278577,
+      "kind": "code",
+      "default": true,
+      "workflowOffer": {
+        "recipeIds": [
+          "visual-perception"
+        ],
+        "permissions": [
+          "workflows.contribute"
+        ]
+      }
+    },
+    {
+      "id": "cozy.relight",
+      "version": "1.0.0",
+      "title": "Relight",
+      "labels": {
+        "es": {
+          "title": "Reiluminar",
+          "description": "Coloca una luz principal y cambia la iluminación de una imagen conservando el sujeto y el encuadre."
+        }
+      },
+      "tag": "cozy.relight-v1.0.0",
+      "archive": "cozy.relight-1.0.0.zip",
+      "sha256": "75727107f253481cf4800c2941ac88560e6f21fcf2e2aa646259f93a49127998",
+      "bytes": 7383176,
+      "kind": "code",
+      "default": true,
+      "workflowOffer": {
+        "recipeIds": [
+          "relight"
+        ],
+        "permissions": [
+          "workflows.contribute",
+          "workflows.pixels",
+          "runtime"
+        ]
+      }
+    },
+    {
+      "id": "cozy.sprite-atlas",
+      "version": "1.5.0",
+      "title": "Sprite Atlas",
+      "labels": {
+        "es": {
+          "title": "Atlas de sprites",
+          "description": "Prepara y genera las filas, revisa las celdas y exporta el atlas PNG y el manifiesto JSON."
+        }
+      },
+      "tag": "cozy.sprite-atlas-v1.5.0",
+      "archive": "cozy.sprite-atlas-1.5.0.zip",
+      "sha256": "bc3fd2319a4cd580a04a66926c0b4fe12ce0389f43eb3ca0eb5805d088f33c7d",
+      "bytes": 203903,
+      "kind": "code",
+      "workflowOffer": {
+        "recipeIds": [
+          "sprite-atlas"
+        ],
+        "permissions": [
+          "workflows.contribute",
+          "workflows.runs",
+          "storage",
+          "catalog.read",
+          "images.process",
+          "outputs.capture"
+        ]
+      }
+    },
+    {
+      "id": "cozy.animation-sequence",
+      "version": "1.4.1",
+      "title": "Animation Sequence",
+      "labels": {
+        "es": {
+          "title": "Secuencia de animación",
+          "description": "Planifica los fotogramas, genera y corrige cada pose y exporta en GIF o WebM."
+        }
+      },
+      "tag": "cozy.animation-sequence-v1.4.1",
+      "archive": "cozy.animation-sequence-1.4.1.zip",
+      "sha256": "1b56c258518381ce4255c5475fd7ef7c4e7045f5115476dbecbbed09d431d721",
+      "bytes": 672455,
+      "kind": "code",
+      "workflowOffer": {
+        "recipeIds": [
+          "animation-sequence"
+        ],
+        "permissions": [
+          "workflows.contribute",
+          "workflows.runs",
+          "storage",
+          "catalog.read",
+          "images.process",
+          "outputs.capture"
+        ]
+      }
+    },
+    {
+      "id": "cozy.character-lab",
+      "version": "1.3.0",
+      "title": "Character Lab",
+      "labels": {
+        "es": {
+          "title": "Laboratorio de personajes",
+          "description": "Crea poses, hojas de sprites, escenas, variantes y transformaciones de personajes."
+        }
+      },
+      "tag": "cozy.character-lab-v1.3.0",
+      "archive": "cozy.character-lab-1.3.0.zip",
+      "sha256": "071474be0ce098c294dc3bbf66bafede22186d66cb0b20c51ae822c2a0b9fbfe",
+      "bytes": 8734055,
+      "kind": "code",
+      "workflowOffer": {
+        "recipeIds": [
+          "character-lab"
+        ],
+        "permissions": [
+          "workflows.contribute"
+        ]
+      }
+    },
+    {
+      "id": "cozy.cinematic",
+      "version": "1.1.0",
+      "title": "Cinematic Storyboard",
+      "labels": {
+        "es": {
+          "title": "Guion gráfico cinematográfico",
+          "description": "Crea guiones gráficos en cuadrícula con controles de plano, lente, tono y continuidad."
+        }
+      },
+      "tag": "cozy.cinematic-v1.1.0",
+      "archive": "cozy.cinematic-1.1.0.zip",
+      "sha256": "324d54ecd340604754a1f1d174ef0812dafb4196e30ce940e3732ecda7cd643c",
+      "bytes": 346446,
+      "kind": "code",
+      "workflowOffer": {
+        "recipeIds": [
+          "cinematic"
+        ],
+        "permissions": [
+          "workflows.contribute"
+        ]
+      }
+    },
+    {
+      "id": "cozy.prompt-wizard",
+      "version": "0.1.0",
+      "title": "Prompt Wizard",
+      "labels": {
+        "es": {
+          "title": "Prompt Wizard",
+          "description": "Analiza imágenes y organiza informes, conversaciones y prompts en una biblioteca propia."
+        }
+      },
+      "tag": "cozy.prompt-wizard-v0.1.0",
+      "archive": "cozy.prompt-wizard-0.1.0.zip",
+      "sha256": "3e3b0ead2d04ef8df7682d6dcdfc503eea1b1d28a97f1862a953cb7834df2251",
+      "bytes": 361013,
+      "kind": "code"
+    }
+  ]
+}
