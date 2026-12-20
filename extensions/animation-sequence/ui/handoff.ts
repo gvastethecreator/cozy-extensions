@@ -41,6 +41,8 @@ export function prepareHandoff(run: Run, frame: Frame, prompt: string, correctio
   return {
     runId: run.id,
     prompt,
+    // A reopened run keeps its own background even if the current draft is different.
+    outputBackground: contract.background === 'transparent' ? 'transparent' : 'workflow',
     referenceImageIds: refs.images,
     variants: contract.variantsPerFrame,
     params: {
@@ -78,5 +80,5 @@ export function prepareHandoff(run: Run, frame: Frame, prompt: string, correctio
       task: correctionMode ? 'image_edit' : 'image_generate',
       outputCount: contract.variantsPerFrame,
     },
-  };
+  } as const;
 }

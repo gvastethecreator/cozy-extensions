@@ -49,7 +49,20 @@ test('restores a valid selection and sends only earlier references with a fresh 
   const initial = prepareHandoff(run, middle, 'Motion', false)!;
   expect(initial.referenceImageIds).toEqual(['image-0', 'image-4']);
   expect(initial.variants).toBe(3);
-  const edit = prepareHandoff(run, middle, 'Motion', true)!;
+  expect(initial.outputBackground).toBe('workflow');
+  expect(initial.params.background).toBe('preserve');
+  const solid = { ...contract, background: 'solid' as const, matteColor: '#d0c0a0' };
+  expect(prepareHandoff({ ...run, contract: solid }, middle, 'Motion', false)).toMatchObject({
+    outputBackground: 'workflow',
+    params: { background: 'solid', matteColor: solid.matteColor },
+  });
+  const edit = prepareHandoff(
+    { ...run, contract: { ...contract, background: 'transparent' } },
+    middle,
+    'Motion',
+    true,
+  )!;
+  expect(edit.outputBackground).toBe('transparent');
   expect(edit.referenceImageIds).toEqual(['image-2', 'image-0', 'image-4']);
   expect(edit.params).toMatchObject({
     runId: run.id,
@@ -57,6 +70,7 @@ test('restores a valid selection and sends only earlier references with a fresh 
     frameId: frame.id,
     task: 'image_edit',
     correctionMode: true,
+    background: 'transparent',
   });
   expect(initial.params.dispatchId).not.toBe(edit.params.dispatchId);
   run.frames[2].catalogImageId = null;

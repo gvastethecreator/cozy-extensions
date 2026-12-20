@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.animation-sequence",
   "kind": "code",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "studio": ">=0.3.0",
   "title": "Animation Sequence",
   "description": "Plan frames, generate and correct individual poses, and export GIF or WebM.",
@@ -13,7 +13,7 @@
     }
   },
   "code": {
-    "studioApi": "^1.27.0",
+    "studioApi": "^1.35.0",
     "server": "server/index.js",
     "ui": {
       "entry": "ui/index.js",
@@ -77,7 +77,18 @@
             "max": 4
           },
           "output": {
-            "fidelity": "source"
+            "fidelity": "source",
+            "backgroundRules": [
+              {
+                "when": { "background": "solid" },
+                "background": "opaque"
+              },
+              {
+                "when": { "background": "transparent" },
+                "background": "transparent",
+                "ifUnset": true
+              }
+            ]
           },
           "mcp": "ui-only",
           "composer": {

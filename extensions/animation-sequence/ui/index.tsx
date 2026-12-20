@@ -577,7 +577,8 @@ export default defineUi((host) => {
           : () => encode(active);
     return (
       <Preview
-        key={id + ':' + contract.fps + ':' + contract.cyclic}
+        key={active?.id ?? 'draft'}
+        contract={contract}
         host={host}
         motion={motion}
         lang={lang}

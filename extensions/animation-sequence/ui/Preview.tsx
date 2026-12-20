@@ -30,6 +30,7 @@ export function Preview({
   lang,
   api,
   run,
+  contract,
   plan,
   selected,
   choose,
@@ -42,6 +43,7 @@ export function Preview({
   motion?: MotionProps['motion'];
   api: Api;
   run: Run | null;
+  contract: Pick<Run['contract'], 'fps' | 'cyclic'>;
   plan: Plan;
   selected: number;
   choose: (i: number) => void;
@@ -53,8 +55,10 @@ export function Preview({
   const { Button } = uiComponents(host);
   const [playing, play] = useState(false);
   const [position, seek] = useState(selected);
-  const [fps, rate] = useState(run?.contract.fps ?? 12);
-  const [loop, repeat] = useState(run?.contract.cyclic ?? true);
+  const [previewFps, rate] = useState<number | null>(null);
+  const [previewLoop, repeat] = useState<boolean | null>(null);
+  const fps = previewFps ?? contract.fps;
+  const loop = previewLoop ?? contract.cyclic;
   const container = useRef<HTMLDivElement>(null);
   const count = plan.frames.length;
   const index = Math.min(position, count - 1);
