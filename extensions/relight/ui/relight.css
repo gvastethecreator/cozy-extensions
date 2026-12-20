@@ -1,0 +1,296 @@
+.rl-stage,
+.rl-rail,
+.rl-dock {
+  color: var(--wb-ink);
+  font-size: var(--type-xs);
+  min-width: 0;
+}
+.rl-stage {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.rl-body {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+.rl-message {
+  height: 100%;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+}
+.rl-tools,
+.rl-between,
+.rl-row,
+.rl-position,
+.rl-stage strong,
+.rl-rail strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.rl-tools {
+  padding: 8px 12px 0;
+}
+.rl-tools strong {
+  margin-inline-end: auto;
+  font-size: var(--type-sm);
+}
+.rl-dock {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.rl-presets {
+  display: flex;
+  align-items: start;
+  justify-content: center;
+}
+.rl-presets .workflow-dock-group:first-child {
+  min-width: 0;
+  flex-shrink: 1;
+}
+.rl-presets .dock-tiles {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.rl-presets .dock-tile {
+  min-width: 0;
+}
+.rl-presets .dock-tile-picture {
+  width: clamp(54px, 8cqi, 78px);
+}
+.rl-row .dock-text-choice button {
+  flex: 0 0 auto;
+}
+.rl-row .workflow-dock-group {
+  gap: 10px;
+}
+.rl-row .workflow-dock-group + .workflow-dock-group {
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
+}
+@container workflow-dock (max-width: 780px) {
+  .rl-presets .workflow-dock-group:first-child {
+    max-width: 352px;
+  }
+  .rl-presets .workflow-dock-group:last-child .dock-tiles {
+    flex-direction: column;
+  }
+  .rl-presets .dock-tile {
+    font-size: 12px;
+  }
+  .rl-presets .dock-tile-picture {
+    width: 62px;
+  }
+  .rl-presets .workflow-dock-group + .workflow-dock-group {
+    margin-inline-start: 8px;
+    padding-inline-start: 8px;
+  }
+}
+.rl-row {
+  justify-content: center;
+  gap: 8px 16px;
+}
+.rl-row input[type='color'],
+.rl-color {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 1px solid var(--wb-line);
+}
+.rl-color[aria-pressed='true'] {
+  outline: 2px solid var(--wb-ink);
+  outline-offset: 2px;
+}
+.rl-row input[type='color'] {
+  overflow: hidden;
+  padding: 3px;
+  background: conic-gradient(#f88, #ed8, #8bb, #b9e, #f88);
+}
+.rl-row input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.rl-row input::-webkit-color-swatch {
+  border: none;
+  border-radius: 50%;
+}
+.rl-rail {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  line-height: 1.45;
+  width: 100%;
+}
+.rl-rail section button {
+  font-size: var(--type-xs);
+}
+.rl-rail label,
+.rl-between,
+.rl-rail strong {
+  font-weight: 500;
+}
+.rl-rail textarea {
+  display: block;
+  margin-top: 6px;
+  width: 100%;
+  resize: vertical;
+  min-height: 58px;
+  background: var(--wb-well);
+  color: var(--wb-ink);
+  border: 1px solid var(--wb-line);
+  border-radius: 9px;
+  padding: 9px;
+  font-weight: 400;
+}
+.rl-muted {
+  color: var(--wb-muted);
+}
+.rl-between {
+  justify-content: space-between;
+}
+.rl-position,
+.rl-rail section {
+  border-radius: 12px;
+  padding: 10px;
+  background: var(--wb-well);
+  border: 1px solid var(--wb-line);
+}
+.rl-position {
+  justify-content: space-evenly;
+  gap: 10px;
+  padding: 12px 8px;
+}
+.rl-position > div:last-child {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  max-width: 105px;
+  text-align: center;
+}
+.rl-pad {
+  position: relative;
+  height: 92px;
+  width: 92px;
+  border-radius: 50%;
+  touch-action: none;
+  border: 1px solid var(--wb-line);
+  background: radial-gradient(circle, var(--wb-panel), transparent 76%);
+  cursor: crosshair;
+}
+.rl-point,
+.rl-center {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid;
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+.rl-center {
+  left: 50%;
+  top: 50%;
+  height: 4px;
+  width: 4px;
+  color: var(--wb-muted);
+}
+.rl-rail input[role='switch'] {
+  appearance: none;
+  cursor: pointer;
+  width: 32px;
+  height: 18px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--wb-line);
+}
+.rl-rail input[role='switch']::after {
+  display: block;
+  content: '';
+  border-radius: 50%;
+  height: 12px;
+  width: 12px;
+  background: var(--wb-ink);
+}
+.rl-rail input[role='switch']:checked {
+  background: var(--wb-ink);
+}
+.rl-rail input[role='switch']:checked::after {
+  background: var(--wb-panel);
+  translate: 14px;
+}
+.rl-rail :focus-visible,
+.rl-dock :focus-visible,
+.rl-stage :focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) .rl-rail input[role='switch']::after {
+    transition: translate 120ms ease;
+  }
+  :root:not([data-motion='reduced']) .rl-marker {
+    transition: scale 140ms ease;
+  }
+  :root:not([data-motion='reduced']) .rl-marker:hover {
+    scale: 1.06;
+  }
+}
+.rl-canvas {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  /* The observed box is the content box, so the picture keeps this margin. */
+  padding: 24px;
+}
+.rl-picture {
+  position: relative;
+  flex: none;
+  border-radius: 12px;
+  box-shadow: var(--shadow-raised);
+  touch-action: none;
+}
+.rl-picture[data-movable] {
+  cursor: crosshair;
+}
+.rl-picture canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+}
+.rl-marker {
+  position: absolute;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 12%, var(--light) 62%);
+  box-shadow:
+    0 0 0 3px rgb(0 0 0 / 0.5),
+    0 0 26px 6px color-mix(in srgb, var(--light) 60%, transparent);
+  color: rgb(0 0 0 / 0.72);
+  cursor: grab;
+  translate: -50% -50%;
+}
+.rl-marker:active {
+  cursor: grabbing;
+}
+/* A light behind the subject is an open ring. */
+.rl-marker[data-behind] {
+  background: rgb(0 0 0 / 0.35);
+  color: var(--light);
+  box-shadow:
+    inset 0 0 0 4px var(--light),
+    0 0 0 3px rgb(0 0 0 / 0.5),
+    0 0 26px 6px color-mix(in srgb, var(--light) 60%, transparent);
+}

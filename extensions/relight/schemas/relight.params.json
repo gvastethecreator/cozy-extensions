@@ -1,0 +1,76 @@
+{
+  "type": "object",
+  "properties": {
+    "preset": {
+      "type": "string",
+      "enum": [
+        "golden-hour",
+        "studio-soft",
+        "overcast",
+        "neon",
+        "candle",
+        "moonlight",
+        "rim",
+        "custom"
+      ]
+    },
+    "lightX": {
+      "type": "number",
+      "minimum": -1,
+      "maximum": 1
+    },
+    "lightY": {
+      "type": "number",
+      "minimum": -1,
+      "maximum": 1
+    },
+    "behind": {
+      "type": "boolean"
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "softness": {
+      "type": "string",
+      "enum": [
+        "hard",
+        "soft"
+      ]
+    },
+    "intensity": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "guide": {
+      "type": "boolean"
+    },
+    "mood": {
+      "type": "string",
+      "enum": [
+        "golden-hour",
+        "studio-soft",
+        "overcast",
+        "neon",
+        "candle",
+        "moonlight",
+        "rim"
+      ]
+    },
+    "relief": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "variants": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    }
+  },
+  "additionalProperties": false
+}

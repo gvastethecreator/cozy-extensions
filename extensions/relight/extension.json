@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.relight",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "Relight",
+  "description": "Place a key light and change the lighting in a picture while preserving the subject and framing.",
+  "labels": {
+    "es": {
+      "title": "Reiluminar",
+      "description": "Coloca una luz principal y cambia la iluminación de una imagen conservando el sujeto y el encuadre."
+    }
+  },
+  "code": {
+    "studioApi": "^1.37.0",
+    "server": "server/index.js",
+    "ui": {
+      "entry": "ui/index.js",
+      "mode": "module"
+    },
+    "permissions": [
+      "workflows.contribute",
+      "workflows.pixels",
+      "runtime"
+    ],
+    "runtime": {
+      "kind": "files",
+      "catalog": "runtime/depth.json",
+      "downloadsOnInstall": false
+    },
+    "contributes": {
+      "workflows": [
+        {
+          "recipeId": "relight",
+          "labels": {
+            "en": {
+              "title": "Relight",
+              "description": "Place a key light and change the lighting in a picture while preserving the subject and framing."
+            },
+            "es": {
+              "title": "Reiluminar",
+              "description": "Coloca una luz principal y cambia la iluminación de una imagen conservando el sujeto y el encuadre."
+            }
+          },
+          "paramsVersion": 1,
+          "variation": "none",
+          "referencePromptFallback": "Relight this exact image. Change only the lighting. Keep the subject, identity, face, pose, expression, framing, composition, materials, textures and every object exactly as they are. New key light: soft amber light (#ffb15c) from the left, at eye level. Mood: late-afternoon golden hour sun, long warm shadows, a faint cool fill in the shade. A clear change of lighting with natural contrast. Recast shadows, highlights, specular reflections and color cast so they agree with this light, including shadows cast on the ground and nearby surfaces. Do not add or remove objects, people, visible lamps, text or effects. Keep the canvas size and alignment.",
+          "category": "create",
+          "icon": "bulb",
+          "card": "assets/relight.webp",
+          "tasks": {
+            "default": "image_edit",
+            "supported": [
+              "image_edit",
+              "image_generate"
+            ]
+          },
+          "requires": {
+            "features": [
+              "precise_edit"
+            ]
+          },
+          "parameters": "schemas/relight.params.json",
+          "references": {
+            "max": 2
+          },
+          "composer": {
+            "dock": "workflow",
+            "sourceFirst": true,
+            "aspectFromSource": true
+          },
+          "sourcePixels": "input-and-guide",
+          "reviewedEdit": {
+            "guide": true
+          },
+          "mcp": "generate"
+        }
+      ]
+    }
+  }
+}
