@@ -172,14 +172,15 @@ export function frameFiles(ctx: Context, store: Store) {
     const fps = input.fps ?? run.contract.fps;
     const loop = input.loop ?? run.contract.cyclic;
     check(Number.isInteger(fps) && fps >= 1 && fps <= 30 && typeof loop === 'boolean');
+    const ready = run.frames.filter((f) => f.status === 'generated' && f.framePath);
     check(
-      run.frames.every((f) => f.status === 'generated' && f.framePath),
+      ready.length > 0 && (ready.length === run.frames.length || input.force === true),
       'Finish every frame first.',
     );
     const cleanup: (() => Promise<void>)[] = [];
     const frames = [];
     try {
-      for (const [index, frame] of run.frames.entries()) {
+      for (const [index, frame] of ready.entries()) {
         let file = frame.framePath!;
         if (dimensions.reduced) {
           const resized = await process({

@@ -19,7 +19,7 @@ function status(run: Run): Run['status'] {
   const has = (state: Run['frames'][number]['status']) => run.frames.some((f) => f.status === state);
   if (has('blocked')) return 'blocked';
   if (run.qa?.ok) return 'qa_passed';
-  if (run.exports.length) return 'exported';
+  if (run.exports.some((item) => item.frameCount === run.frames.length)) return 'exported';
   if (run.frames.every((f) => f.status === 'generated')) return 'ready_for_review';
   if (has('generating')) return 'generating';
   if (has('correcting')) return 'correcting';

@@ -241,6 +241,8 @@ export interface AnimationSequenceFramePromptResponse {
 export interface ExportAnimationSequenceGifRequest {
   fps?: number;
   loop?: boolean;
+  /** Explicitly export just the finished frames of a work in progress. */
+  force?: boolean;
   allowReduced?: boolean;
 }
 
