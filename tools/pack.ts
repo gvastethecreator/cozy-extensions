@@ -1,5 +1,5 @@
 // Packs built extensions (dist/<id>/) into release archives in packs/: one zip per extension with
-// a forward-slash sha256 list inside, and an index.json in Studio's release index format.
+// a forward-slash sha256 list inside, and both release indexes.
 //
 //   bun run pack            build and pack the approved release set
 //   bun run pack hello      one extension, by folder name
@@ -36,7 +36,7 @@ const FIXED_DATE = new Date('2026-01-01T00:00:00Z');
 /**
  * Signs a release entry. Ed25519 signing is reserved (ADR 0016 → Trust and signing): the key store
  * is not decided yet, so `--sign` refuses until a signer is set up here. Until then the archive
- * sha256 in index.json and the user's trust are the gate.
+ * sha256 in the release index and the user's trust are the gate.
  */
 type ReleaseSigner = (entry: ExtensionReleaseEntry) => Promise<ExtensionReleaseSignature>;
 const signer: ReleaseSigner | null = null;
@@ -119,16 +119,27 @@ if (import.meta.main) {
   for (const name of names.length > 0 ? names : RELEASE_SET.keys()) {
     entries.push(await packExtension(name, sign));
   }
-  const starters = entries.filter((entry) => entry.default);
-  if (starters.length > 32 || starters.reduce((bytes, entry) => bytes + entry.bytes, 0) > 32 * 1024 * 1024)
-    throw new Error('Starter workflows exceed Studio’s first-run limit of 32 archives or 32 MiB.');
-  const index = { schemaVersion: 1 as const, extensions: entries };
   const shared = (await import(
     path.join(resolveStudioDir().dir, 'packages', 'shared', 'src', 'extensions.ts')
   )) as typeof import('#studio-extensions');
-  const parsed = shared.parseExtensionReleaseIndex(index);
-  if (!parsed.ok) throw new Error(`index.json: ${parsed.issues.join('; ')}`);
-  await writeFile(path.join(PACKS_DIR, 'index.json'), `${JSON.stringify(index, null, 2)}\n`);
+  const catalog = shared.OFFICIAL_CODE_INDEX;
+  const legacy = await readFile(path.join(REPO_ROOT, 'index.json'));
+  // Seed the first versioned catalog with existing releases. Later partial builds
+  // replace only the entries they pack, leaving unrelated releases in place.
+  const published = Bun.file(path.join(REPO_ROOT, catalog));
+  const base = await published.exists() ? await published.json() : JSON.parse(legacy.toString('utf8'));
+  const parsed = shared.parseExtensionReleaseIndex(base);
+  if (!parsed.ok) throw new Error(`Published index: ${parsed.issues.join('; ')}`);
+  const releases = new Map(parsed.index.extensions.map((entry) => [entry.id, entry]));
+  for (const entry of entries) releases.set(entry.id, entry);
+  const index = { schemaVersion: 1 as const, extensions: [...releases.values()] };
+  const candidate = shared.parseExtensionReleaseIndex(index);
+  if (!candidate.ok) throw new Error(`${catalog}: ${candidate.issues.join('; ')}`);
+  const starters = index.extensions.filter((entry) => entry.default);
+  if (starters.length > 32 || starters.reduce((bytes, entry) => bytes + entry.bytes, 0) > 32 * 1024 * 1024)
+    throw new Error('Starter workflows exceed Studio’s first-run limit of 32 archives or 32 MiB.');
+  await writeFile(path.join(PACKS_DIR, 'index.json'), legacy);
+  await writeFile(path.join(PACKS_DIR, catalog), `${JSON.stringify(index, null, 2)}\n`);
   for (const entry of entries)
     console.log(`packed ${entry.archive} ${entry.bytes} bytes sha256 ${entry.sha256}`);
 }

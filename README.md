@@ -18,7 +18,7 @@ extensions/<name>/    one folder per extension
 templates/workflow/   a starting point for a Create workflow extension (copy it to extensions/)
 tools/                build, pack and check
 dist/<id>/            build output, the folder layout Studio loads (not committed)
-packs/                release archives and index.json (not committed)
+packs/                release archives and both indexes (not committed)
 ```
 
 `extensions/hello` is a small sample: one route, one agent tool and one view.
@@ -155,7 +155,7 @@ bun install
 bun run check          # TypeScript, every extension.json, and a scan for local paths, emails and keys
 bun run build          # all extensions into dist/<id>/
 bun run build hello    # one extension, by folder name
-bun run pack           # build, then write packs/<id>-<version>.zip and packs/index.json
+bun run pack           # write ZIPs and both release indexes to packs/
 ```
 
 ## Try an extension in Studio
@@ -179,7 +179,10 @@ bun run pack           # build, then write packs/<id>-<version>.zip and packs/in
 
 ## Releases
 
-`bun run pack` writes one zip per extension with a forward-slash `sha256sums.json` inside, and an `index.json` in Studio's release index format. A release publishes each zip as a GitHub release asset under the entry's `tag`, and the matching `index.json` at the repository root. Studio checks the archive's sha256 against the index, then every file against the list inside.
+`bun run pack` builds the approved set. Each ZIP contains a forward-slash `sha256sums.json` file. Publish each ZIP as a GitHub release asset under the entry's `tag` before publishing the catalog. Studio checks the ZIP against its index entry and each file against the list inside.
+
+- `packs/index.json` is a byte-for-byte copy of the root index for older clients. Keep it unchanged. The beta with Extension API 1.23 rejects the entire catalog if an offer declares an unknown permission.
+- `packs/index-api-1.38.json` is the candidate for the official catalog at the repository root. The first build carries over existing releases from `index.json`. Later builds update only the packed entries in the published versioned catalog. Studio reads this file directly. Its name comes from the Studio checkout and stays fixed across compatible API updates. Both indexes use schema version 1.
 
 The release list in `tools/pack.ts` selects the workflows to offer on first run. For each one, the index includes `default: true` and a `workflowOffer` with the recipe IDs and permissions from the built manifest. Studio checks those fields before installation. New installations start with these workflows off. Only the user can enable them.
 
