@@ -12,6 +12,32 @@ export const settingsEs: ModuleDictionary<typeof settingsEn> = {
     'Solo usa modelos de visión instalados en tu equipo, sin descargas ni modelos remotos.',
   'promptWizard.settings.client.local-model':
     'Inicia llama.cpp con el modelo descargado al analizar por primera vez. Las imágenes se quedan en tu equipo.',
+  'promptWizard.settings.neon.noRefs': 'Quita las referencias para usar GPT Image 2 en Neon.',
+  'promptWizard.settings.neon.oneRef': 'Deja una sola referencia para este modelo de Neon.',
+  'promptWizard.settings.neon.cost': 'USD {cost} por imagen más tokens.',
+  'promptWizard.settings.neon.variable': 'Precio variable más los tokens de GPT-6 Luna.',
+  'promptWizard.settings.neon.expiredError':
+    'Token de Neon inválido o vencido. Reemplázalo en Ajustes.',
+  'promptWizard.settings.neon.scopeError':
+    'Crea un token de Neon con el permiso ai_gateway:invoke.',
+  'promptWizard.settings.neon.branchError':
+    'Usa un token de esta rama de Neon o de una rama superior.',
+  'promptWizard.settings.neon.creditsError':
+    'Pide a un administrador que agregue créditos en Neon Billing. Saldo mínimo de 2 USD.',
+  'promptWizard.settings.neon.dailyError':
+    'Límite diario de gasto de Neon alcanzado. Espera al reinicio o solicita un aumento.',
+  'promptWizard.settings.neon.rateError':
+    'Neon alcanzó el límite de solicitudes. Espera un minuto y vuelve a intentar.',
+  'promptWizard.settings.neon.largeError':
+    'Imagen demasiado grande. Reduce el tamaño de entrada o salida.',
+  'promptWizard.settings.neon.failedError':
+    'Neon no devolvió una respuesta válida. Revisa la dirección de la rama y el estado del servicio.',
+  'promptWizard.settings.neon.modelError': 'Elige un modelo habilitado en esta rama de Neon.',
+  'promptWizard.settings.client.neon':
+    'Cada turno o análisis envía tu contenido a Neon y usa créditos prepagos.',
+  'promptWizard.settings.neon.setup':
+    'Agrega el token y la dirección de Neon en Ajustes de Studio.',
+  'promptWizard.settings.neon.model': 'Modelo de Neon',
   'promptWizard.settings.client.chatgpt':
     'Solo chat. Usa tu sesión de Studio y comprueba el uso en cada turno. Los créditos de pago requieren confirmación según tus ajustes.',
   'promptWizard.analysis.manual.option': 'Intercambio manual',

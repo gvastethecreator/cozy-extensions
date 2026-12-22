@@ -35,6 +35,7 @@ import { RatioPicker } from '../controls';
 import { IMAGE_GEN_RATIO_OPTIONS, formatImageSizeTierLabel, ratioOptions } from '../generation';
 import { Badge } from './ui/Badge';
 import { SmartImage } from './ui/SmartImage';
+import { AnalysisAgentMark } from './AnalysisAgentMark';
 import { CozyStudioPanel } from './CozyStudioPanel';
 import { isVideoGenerationPrompt } from '../domain/analysis/promptPresentation';
 
@@ -122,17 +123,25 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
   const [isDeletingAsset, setIsDeletingAsset] = useState(false);
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>(originalMedia?.aspectRatio || '1:1');
   const [imageSize, setImageSize] = useState<ImageSize>('1K');
-  const sizes = googleModel
-    ? getGoogleImageModelOption(googleModel).sizes
-    : (['1K', '2K', '4K'] as const);
+  const [chosenNeon, setChosenNeon] = useState<string>();
+  const gateway = provider?.neonModels?.find(
+    (item) => item.id === (chosenNeon ?? provider.neonModel),
+  );
+  const sizes = gateway
+    ? gateway.sizes
+    : googleModel
+      ? getGoogleImageModelOption(googleModel).sizes
+      : (['1K', '2K', '4K'] as const);
   const ratios = useMemo(
     () =>
-      ratioOptions(
-        googleModel && supportsGoogleExtendedImageRatios(googleModel)
-          ? [...STANDARD_ASPECT_RATIOS, ...GOOGLE_EXTENDED_IMAGE_RATIOS]
-          : STANDARD_ASPECT_RATIOS,
-      ),
-    [googleModel],
+      gateway
+        ? ratioOptions(gateway.ratios)
+        : ratioOptions(
+            googleModel && supportsGoogleExtendedImageRatios(googleModel)
+              ? [...STANDARD_ASPECT_RATIOS, ...GOOGLE_EXTENDED_IMAGE_RATIOS]
+              : STANDARD_ASPECT_RATIOS,
+          ),
+    [googleModel, gateway],
   );
   const outputSize = sizes.some((size) => size === imageSize) ? imageSize : '1K';
   const outputRatio = ratios.some((option) => option.ratio === aspectRatio) ? aspectRatio : '1:1';
@@ -482,6 +491,23 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
               {t('promptWizard.video.imageOnly')}
             </p>
           )}
+          {gateway && provider?.neonModels && (
+            <>
+              <Select
+                icon={<AnalysisAgentMark id="neon" size="sm" />}
+                label={t('promptWizard.settings.neon.model')}
+                aria-label={t('promptWizard.settings.neon.model')}
+                value={gateway.id}
+                onValueChange={setChosenNeon}
+                options={provider.neonModels.map((m) => ({ label: m.label, value: m.id }))}
+              />
+              <p className="text-xs text-app-muted">
+                {gateway.usd[outputSize] === undefined
+                  ? t('promptWizard.settings.neon.variable')
+                  : t('promptWizard.settings.neon.cost', { cost: String(gateway.usd[outputSize]) })}
+              </p>
+            </>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label label={t('promptWizard.card.ratio')} />
@@ -510,6 +536,7 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
             prompt={currentEditableContent}
             analysisId={currentSessionId}
             aspectRatio={outputRatio}
+            neonModel={gateway?.id}
             imageSize={outputSize}
             link={prompt.cozyGenerations?.at(-1)}
             disabled={isEditing}

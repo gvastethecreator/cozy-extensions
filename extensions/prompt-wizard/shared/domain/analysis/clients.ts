@@ -5,6 +5,7 @@ export const ANALYSIS_PROVIDER_IDS = [
   'ollama',
   'local-model',
   'manual',
+  'neon',
   'chatgpt',
 ] as const;
 
@@ -163,6 +164,14 @@ export const HOST_CLIENTS: readonly AnalysisProviderDefinition[] = [
     manualTransfer: false,
     detail:
       'Uses a vision model installed on this computer. Studio blocks remote models and never pulls a model.',
+  },
+  {
+    id: 'neon',
+    label: 'Neon AI Gateway',
+    transport: 'studio-http',
+    automaticAnalysis: true,
+    manualTransfer: false,
+    detail: 'Studio sends the prompt and images to Neon. Each call uses prepaid credits.',
   },
   {
     // Chat turns through Studio's ChatGPT sign-in, with a usage check before each turn.

@@ -64,6 +64,7 @@ const LOCAL_PROVIDERS = new Set([
   'opencode',
   'ollama',
   'local-model',
+  'neon',
   'chatgpt',
 ]);
 const SESSION_ID = /^[A-Za-z0-9._:-]{1,128}$/;
@@ -159,7 +160,7 @@ export function validateVisualRequest(value: unknown): VisualAnalysisCall {
   // ChatGPT runs chat turns only; its model comes from Studio's ChatGPT settings, not the request.
   if (isChatOnlyProvider(providerId) && !isChatScope(scope)) return invalid('scope');
   if (
-    providerId === 'ollama'
+    providerId === 'neon' || providerId === 'ollama'
       ? typeof value.model !== 'string' || !OLLAMA_MODEL_NAME.test(value.model)
       : providerId === 'claude-code'
         ? value.model !== undefined && !isClaudeCodeModel(value.model)

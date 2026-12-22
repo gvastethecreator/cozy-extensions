@@ -396,6 +396,7 @@ function buildRequests(
     return {
       workspaceId,
       providerId: provider.providerId,
+      ...(provider.neonModel ? { neonModel: item.neonModel ?? provider.neonModel } : {}),
       ...(provider.googleImageModel ? { googleImageModel: provider.googleImageModel } : {}),
       task: referenceIds.length ? 'image_edit' : 'image_generate',
       prompt: item.prompt,

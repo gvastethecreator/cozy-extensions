@@ -7,7 +7,7 @@ import {
 import {
   claudeAnalysisModel,
   getProviderCapabilities,
-  ollamaModelFor,
+  visionModelFor,
   providerReadyForAnalysis,
   selectedAnalysisProviderId,
 } from '../../../shared/domain/analysis/providers';
@@ -56,15 +56,15 @@ export async function runScopedAnalysis(run: ScopedAnalysisRun): Promise<ScopedA
   if (!providerReadyForAnalysis(providerId, capabilities))
     throw new Error(t('promptWizard.analysis.toast.agentNotReady'));
   const model =
-    providerId === 'ollama'
-      ? ollamaModelFor(
-          settings.ollamaModel,
-          capabilities.find((item) => item.id === 'ollama'),
+    providerId === 'neon' || providerId === 'ollama'
+      ? visionModelFor(
+          providerId === 'neon' ? settings.neonModel : settings.ollamaModel,
+          capabilities.find((item) => item.id === providerId),
         )
       : providerId === 'claude-code'
         ? claudeAnalysisModel(settings)
         : undefined;
-  if (providerId === 'ollama' && !model)
+  if ((providerId === 'neon' || providerId === 'ollama') && !model)
     throw new Error(t('promptWizard.analysis.toast.modelMissing'));
   const execution: AnalysisExecutionOptions = {
     providerId,

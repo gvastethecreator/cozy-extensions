@@ -40,6 +40,7 @@ export interface CozyStudioPanelProps {
   /** The Prompt Wizard session that holds this prompt and its receipts. */
   analysisId?: string | null;
   aspectRatio?: string;
+  neonModel?: string;
   imageSize?: string;
   referenceImage?: UploadedMedia | null;
   /** The latest receipt of this prompt, as saved in the session. */
@@ -139,6 +140,7 @@ export function CozyStudioPanel({
   prompt,
   analysisId,
   aspectRatio = '1:1',
+  neonModel,
   imageSize = '1K',
   referenceImage,
   link,
@@ -186,6 +188,15 @@ export function CozyStudioPanel({
     }
   };
 
+  const maxRefs = provider?.neonModels?.find(
+    (model) => model.id === (neonModel ?? provider.neonModel),
+  )?.maxInputImages;
+  const refCount = new Set(
+    useSource && referenceImage?.catalogImageId
+      ? [...referenceIds, referenceImage.catalogImageId]
+      : referenceIds,
+  ).size;
+  const tooMany = maxRefs !== undefined && refCount > maxRefs;
   const generateCause: BatchBlocker | null = !prompt.trim()
     ? { code: 'no_prompt', names: [] }
     : !analysisId
@@ -196,7 +207,7 @@ export function CozyStudioPanel({
 
   const generate = () =>
     runAction('generate', async () => {
-      if (generateCause || parsed.invalid || !analysisId || !provider) return;
+      if (tooMany || generateCause || parsed.invalid || !analysisId || !provider) return;
       await useCozyStore.getState().generateBatch([
         {
           key: `result:${promptId}`,
@@ -206,6 +217,7 @@ export function CozyStudioPanel({
           count: 1,
           providerId: provider.providerId,
           aspectRatio,
+          neonModel,
           imageSize,
           referenceIds,
         },
@@ -326,6 +338,15 @@ export function CozyStudioPanel({
           {t('promptWizard.generate.useReference')}
         </label>
       )}
+      {tooMany && (
+        <p role="status" className="text-xs text-app-warning">
+          {t(
+            maxRefs === 0
+              ? 'promptWizard.settings.neon.noRefs'
+              : 'promptWizard.settings.neon.oneRef',
+          )}
+        </p>
+      )}
       {activeLink && unsettled && activeLink.request.prompt !== prompt && (
         <p className="text-xs text-app-warning/80">{t('promptWizard.generate.promptChanged')}</p>
       )}
@@ -375,7 +396,7 @@ export function CozyStudioPanel({
           onClick={() => void generate()}
           isLoading={busy === 'generate'}
           icon={<WandSparkles className="h-3.5 w-3.5" />}
-          disabled={blocked || parsed.invalid || Boolean(generateCause)}
+          disabled={blocked || tooMany || parsed.invalid || Boolean(generateCause)}
           data-tooltip={generateTitle}
         >
           {activeLink

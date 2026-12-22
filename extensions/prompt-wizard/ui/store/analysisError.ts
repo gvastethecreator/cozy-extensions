@@ -100,6 +100,21 @@ const KEYS: Record<ErrorGroup, MessageKey> = {
   chatgptStopped: 'promptWizard.flow.error.chatgptStopped',
 };
 
+const neonErrors: Record<string, MessageKey> = {
+  neon_key: 'promptWizard.settings.neon.setup',
+  neon_address: 'promptWizard.settings.neon.setup',
+  neon_options: 'promptWizard.settings.neon.modelError',
+  neon_expired: 'promptWizard.settings.neon.expiredError',
+  neon_scope: 'promptWizard.settings.neon.scopeError',
+  neon_branch: 'promptWizard.settings.neon.branchError',
+  neon_credits: 'promptWizard.settings.neon.creditsError',
+  neon_daily: 'promptWizard.settings.neon.dailyError',
+  neon_rate: 'promptWizard.settings.neon.rateError',
+  neon_large: 'promptWizard.settings.neon.largeError',
+  neon_failed: 'promptWizard.settings.neon.failedError',
+  neon_model: 'promptWizard.settings.neon.modelError',
+};
+
 export interface AnalysisErrorInfo {
   code?: string;
   message: string;
@@ -116,6 +131,8 @@ export function analysisErrorCode(error: unknown): string | undefined {
 /** The text a person reads for a failed analysis: the cause and what to do, in Cozy's language. */
 export function describeAnalysisError(error: unknown, agent: string): AnalysisErrorInfo {
   const code = analysisErrorCode(error);
+  if (code && Object.hasOwn(neonErrors, code))
+    return { code, message: t(neonErrors[code]), timedOut: false };
   const group = code ? GROUPS[code as AnalysisRouteErrorCode] : undefined;
   if (group) {
     return { code, message: t(KEYS[group], { agent }), timedOut: group === 'timeout' };

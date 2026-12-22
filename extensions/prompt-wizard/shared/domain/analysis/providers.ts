@@ -177,13 +177,14 @@ export const selectedAnalysisProviderId = (value: unknown): AnalysisProviderId =
   return parseAnalysisProviderId(value) ?? DEFAULT_ANALYSIS_PROVIDER_ID;
 };
 
-/** Claude Code, Cozy's Codex, OpenCode, Ollama, the local model and a valid custom ACP id have a transport. */
+/** Clients that can run through Studio without a manual exchange. */
 export const visualTransportIsAutomatic = (id: AnalysisProviderId): boolean =>
   id === 'claude-code' ||
   id === 'codex' ||
   id === 'opencode' ||
   id === 'ollama' ||
   id === 'local-model' ||
+  id === 'neon' ||
   id === 'chatgpt' ||
   isCustomAcpId(id);
 
@@ -317,7 +318,7 @@ export const providerReadyForAnalysis = (
       capability.image === 'supported'
     );
   }
-  if (id === 'chatgpt')
+  if (id === 'neon' || id === 'chatgpt')
     return (
       capability.automaticAnalysis &&
       capability.transport === 'studio-http' &&
@@ -339,12 +340,16 @@ const authLabel = (authentication: ProviderAuthentication, t: StatusTranslate): 
         : 'promptWizard.settings.status.auth.unverified',
   );
 
-/** Keep the user's explicit choice when it still identifies an available local vision model. */
-export const ollamaModelFor = (
+/** Keep the user's explicit choice when it still identifies an available vision model. */
+export const visionModelFor = (
   saved: unknown,
   capability: VisualProviderCapability | undefined,
 ): string | undefined =>
-  typeof saved === 'string' && capability?.models?.includes(saved) ? saved : undefined;
+  typeof saved === 'string' && capability?.models?.includes(saved)
+    ? saved
+    : capability?.id === 'neon'
+      ? capability.models?.[0]
+      : undefined;
 
 /** Not installed, not running, no vision model, ready. */
 const ollamaStatusLabel = (capability: VisualProviderCapability, t: StatusTranslate): string => {
@@ -395,6 +400,12 @@ export const providerStatusLabel = (
 ): string => {
   if (capability.id === 'ollama') return ollamaStatusLabel(capability, t);
   if (capability.id === 'local-model') return localModelStatusLabel(capability, t);
+  if (capability.id === 'neon')
+    return t(
+      providerReadyForAnalysis('neon', [capability])
+        ? 'promptWizard.settings.client.neon'
+        : 'promptWizard.settings.neon.setup',
+    );
   if (capability.id === 'chatgpt')
     return t(
       providerReadyForAnalysis('chatgpt', [capability])

@@ -23,6 +23,7 @@ export interface BatchGenerationItem {
   /** Optional per item. Defaults: Cozy's provider choice, 1:1 and 1K. */
   providerId?: string;
   aspectRatio?: string;
+  neonModel?: string;
   imageSize?: string;
 }
 

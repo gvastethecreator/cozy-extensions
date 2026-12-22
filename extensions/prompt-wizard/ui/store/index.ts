@@ -10,7 +10,7 @@ import {
   claudeAnalysisModel,
   getProviderCapabilities,
   noteProviderAuthentication,
-  ollamaModelFor,
+  visionModelFor,
   providerReadyForAnalysis,
   selectedAnalysisProviderId,
 } from '../../shared/domain/analysis/providers';
@@ -130,13 +130,15 @@ export async function performAnalysis(
     return ui.addToast(t('promptWizard.analysis.toast.agentNotReady'), 'info');
   }
   const model =
-    providerId === 'ollama'
-      ? ollamaModelFor(
-          settings.globalSettings.ollamaModel,
-          providerCapabilities.find((item) => item.id === 'ollama'),
+    providerId === 'neon' || providerId === 'ollama'
+      ? visionModelFor(
+          providerId === 'neon'
+            ? settings.globalSettings.neonModel
+            : settings.globalSettings.ollamaModel,
+          providerCapabilities.find((item) => item.id === providerId),
         )
       : undefined;
-  if (providerId === 'ollama' && !model)
+  if ((providerId === 'neon' || providerId === 'ollama') && !model)
     return ui.addToast(t('promptWizard.analysis.toast.modelMissing'), 'info');
 
   // Capture the destination before any await. Switching sessions is allowed.

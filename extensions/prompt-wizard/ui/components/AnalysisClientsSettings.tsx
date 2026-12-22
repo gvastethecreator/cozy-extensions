@@ -19,7 +19,7 @@ import {
   isCustomAcpId,
   loadProviderCapabilities,
   OLLAMA_SUGGESTED_VISION_MODELS,
-  ollamaModelFor,
+  visionModelFor,
   parseAnalysisProviderId,
   providerReadyForAnalysis,
   selectedAnalysisProviderId,
@@ -166,7 +166,7 @@ function OllamaModelPicker({
   const saved = useSettingsStore((state) => state.globalSettings.ollamaModel);
   const updateGlobalSettings = useSettingsStore((state) => state.updateGlobalSettings);
   const ready = capability ? providerReadyForAnalysis('ollama', [capability]) : false;
-  const model = ollamaModelFor(saved, capability);
+  const model = visionModelFor(saved, capability);
   const picker = (
     <Select
       aria-label={t('promptWizard.settings.ollama.modelLabel')}
@@ -216,6 +216,30 @@ function OllamaModelPicker({
         </div>
       )}
     </div>
+  );
+}
+
+export function NeonModelPicker({
+  capability,
+  disabled,
+}: {
+  capability?: VisualProviderCapability;
+  disabled?: boolean;
+}) {
+  const savedNeon = useSettingsStore((state) => state.globalSettings.neonModel);
+  const update = useSettingsStore((state) => state.updateGlobalSettings);
+  if (!capability?.models?.length) return null;
+  return (
+    <Select
+      containerClassName="w-full min-w-0"
+      icon={<AnalysisAgentMark id="neon" size="sm" />}
+      label={t('promptWizard.settings.neon.model')}
+      aria-label={t('promptWizard.settings.neon.model')}
+      disabled={disabled}
+      value={visionModelFor(savedNeon, capability) ?? ''}
+      options={capability.models.map((name) => ({ value: name, label: name }))}
+      onValueChange={(next) => update({ neonModel: next })}
+    />
   );
 }
 
@@ -281,6 +305,7 @@ export function AnalysisClientSelector({
               : t('promptWizard.settings.agent.unchecked')}
         </span>
       </div>
+      {selected === 'neon' && <NeonModelPicker capability={capability} disabled={disabled} />}
       {selected === 'ollama' && <OllamaModelPicker capability={capability} disabled={disabled} />}
     </div>
   );

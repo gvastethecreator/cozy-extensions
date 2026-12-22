@@ -10,6 +10,27 @@ export const settingsEn = {
     'Uses installed local vision models only. No remote models or downloads.',
   'promptWizard.settings.client.local-model':
     'Starts llama.cpp on first analysis using your downloaded model. Images stay on this computer.',
+  'promptWizard.settings.neon.noRefs': 'Remove all references to use GPT Image 2 on Neon.',
+  'promptWizard.settings.neon.oneRef': 'Keep only one reference for this Neon model.',
+  'promptWizard.settings.neon.cost': 'USD {cost} per image plus tokens.',
+  'promptWizard.settings.neon.variable': 'Variable image cost plus GPT-6 Luna tokens.',
+  'promptWizard.settings.neon.expiredError':
+    'Invalid or expired Neon token. Replace it in Settings.',
+  'promptWizard.settings.neon.scopeError': 'Create a Neon token with ai_gateway:invoke.',
+  'promptWizard.settings.neon.branchError': 'Use a token for this Neon branch or its parent.',
+  'promptWizard.settings.neon.creditsError':
+    'Ask an admin to add credits in Neon Billing. Minimum balance is $2.',
+  'promptWizard.settings.neon.dailyError':
+    'Daily Neon spending limit reached. Wait for the reset or request an increase.',
+  'promptWizard.settings.neon.rateError': 'Neon rate limit reached. Wait a minute and retry.',
+  'promptWizard.settings.neon.largeError': 'Image too large. Reduce the input or output size.',
+  'promptWizard.settings.neon.failedError':
+    'Neon did not return a usable response. Check the branch address and service status.',
+  'promptWizard.settings.neon.modelError': 'Choose an enabled Neon model for this branch.',
+  'promptWizard.settings.client.neon':
+    'Each chat or analysis sends your input to Neon and uses prepaid credits.',
+  'promptWizard.settings.neon.setup': 'Add a Neon token and address in Studio Settings.',
+  'promptWizard.settings.neon.model': 'Neon model',
   'promptWizard.settings.client.chatgpt':
     'Chat only. Uses your Studio sign-in and checks usage each turn. Paid credits require confirmation under your credit policy.',
   'promptWizard.analysis.manual.option': 'Manual exchange',

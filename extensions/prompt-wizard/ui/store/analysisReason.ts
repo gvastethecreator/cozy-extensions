@@ -43,6 +43,7 @@ export function analysisBlockReason(
   if (capability.image === 'unsupported') {
     return { key: 'promptWizard.flow.reason.noImage', params: agent };
   }
+  if (providerId === 'neon') return { key: 'promptWizard.settings.neon.setup' };
   if (providerId === 'claude-code') {
     return {
       key:

@@ -14,7 +14,7 @@ import { CHAT_MESSAGE_MAX_CHARS, CHAT_STYLE_NAMES_MAX } from '../../shared/domai
 import {
   claudeTurnOptions,
   getProviderCapabilities,
-  ollamaModelFor,
+  visionModelFor,
   providerReadyForAnalysis,
   selectedAnalysisProviderId,
   type AnalysisProviderId,
@@ -207,10 +207,10 @@ function executionFor(agentId: AnalysisProviderId, hasImage: boolean): AnalysisE
     execute: executeVisualAnalysis,
   };
   if (agentId === 'claude-code') Object.assign(execution, claudeTurnOptions(settings, hasImage));
-  if (agentId === 'ollama') {
-    const model = ollamaModelFor(
-      settings.ollamaModel,
-      capabilities.find((item) => item.id === 'ollama'),
+  if (agentId === 'neon' || agentId === 'ollama') {
+    const model = visionModelFor(
+      agentId === 'neon' ? settings.neonModel : settings.ollamaModel,
+      capabilities.find((item) => item.id === agentId),
     );
     if (!model) throw new Error(t('promptWizard.analysis.toast.modelMissing'));
     execution.model = model;

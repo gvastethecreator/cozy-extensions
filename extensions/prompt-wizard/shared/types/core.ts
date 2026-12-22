@@ -39,6 +39,7 @@ export interface GlobalSettings {
   /** The chat's agent. Absent: the default agent above. May be `chatgpt`, never `manual`. */
   chatProviderId?: AnalysisProviderId;
   /** Installed Ollama vision model for local analysis. */
+  neonModel?: string;
   ollamaModel?: string;
   /** An installed model in the extension runtime. */
   localModelId?: string;

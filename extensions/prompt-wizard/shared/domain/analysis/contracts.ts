@@ -143,7 +143,7 @@ export interface VisualAnalysisRequest {
   outputSchema: AnalysisJsonSchema;
   /**
    * `ollama`: the installed model, required. `claude-code`: optional `--model`, one of
-   * `CLAUDE_CODE_MODELS`; absent means the account default. Rejected for other clients.
+   * `CLAUDE_CODE_MODELS`; absent means the account default. Neon requires a model from the host list.
    */
   model?: string;
   /** `claude-code` only: `--effort`. Absent means the account default. */

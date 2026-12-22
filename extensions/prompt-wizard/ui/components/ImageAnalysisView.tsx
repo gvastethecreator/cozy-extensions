@@ -22,7 +22,7 @@ import { MediaUploader } from './MediaUploader';
 import { AnalysisClientSelector, useProviderCapabilities } from './AnalysisClientsSettings';
 import {
   providerReadyForAnalysis,
-  ollamaModelFor,
+  visionModelFor,
   loadProviderCapabilities,
   visualTransportIsAutomatic,
 } from '../../shared/domain/analysis/providers';
@@ -241,7 +241,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
   const modelMissing =
     providerId === 'ollama' &&
     providerReady &&
-    !ollamaModelFor(
+    !visionModelFor(
       ollamaModel,
       capabilities.find((capability) => capability.id === 'ollama'),
     );

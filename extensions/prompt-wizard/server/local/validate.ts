@@ -277,11 +277,14 @@ export function validatePreferences(value: unknown): Record<string, unknown> {
     fail('The saved chat agent is not valid.');
   }
   if (
-    preferences.ollamaModel !== undefined &&
-    (typeof preferences.ollamaModel !== 'string' ||
-      !OLLAMA_MODEL_NAME.test(preferences.ollamaModel))
+    (preferences.neonModel !== undefined &&
+      (typeof preferences.neonModel !== 'string' ||
+        !OLLAMA_MODEL_NAME.test(preferences.neonModel))) ||
+    (preferences.ollamaModel !== undefined &&
+      (typeof preferences.ollamaModel !== 'string' ||
+        !OLLAMA_MODEL_NAME.test(preferences.ollamaModel)))
   ) {
-    fail('The saved Ollama model is not valid.');
+    fail('The saved vision model is not valid.');
   }
   // `null` is the account default; a patch needs a value to clear an earlier choice.
   if (preferences.claudeModel != null && !isClaudeCodeModel(preferences.claudeModel)) {

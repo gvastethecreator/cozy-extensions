@@ -1,5 +1,7 @@
 # Prompt Wizard tools
 
+Neon AI Gateway is optional and untested. The user sets its branch address and token in Studio Settings, chooses a model in Prompt Wizard and authorizes each analysis or chat. Each call sends the selected content to Neon and spends prepaid credits. Never ask for a token. Image generation uses the Studio provider and image model independently.
+
 The user enables the extension. If the tools are absent, check that Studio supports the extension and tell the user where to enable it. Never install, enable or approve an extension on their behalf.
 
 Call `wizard_status` first. Pass its `libraryId` to every other `wizard_*` call. Read access covers inspection and composing a request. Organize or Full control is required to change data. Follow the input schemas in the [manifest](../extension.json).

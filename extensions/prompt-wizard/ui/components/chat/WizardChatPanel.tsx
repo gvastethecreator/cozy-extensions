@@ -24,6 +24,7 @@ import { adoptLibrarySettings, useSettingsStore } from '../../store/settingsStor
 import type { WizardChatOpenRequest } from '../../../shared/types/chat';
 import { IconHistory, IconPlus, IconTrash, IconX } from '../Icons';
 import { Tooltip } from '../Tooltip';
+import { NeonModelPicker } from '../AnalysisClientsSettings';
 import { Select } from '../ui/Form';
 import { WizardChatComposer } from './WizardChatComposer';
 import { WizardChatThread } from './WizardChatThread';
@@ -211,6 +212,12 @@ export function WizardChatPanel({ request = null, onClose, className = '' }: Wiz
             </p>
           ) : null}
         </div>
+        {agentId === 'neon' && (
+          <NeonModelPicker
+            capability={capabilities.find((item) => item.id === 'neon')}
+            disabled={turnActive}
+          />
+        )}
       </header>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {showHistory ? (
@@ -219,6 +226,11 @@ export function WizardChatPanel({ request = null, onClose, className = '' }: Wiz
           <WizardChatThread mascot={mascot} />
         )}
       </div>
+      {agentId === 'neon' && (
+        <p role="status" className="px-3 py-1 text-xs break-words text-app-muted">
+          {t(agentReady ? 'promptWizard.settings.client.neon' : 'promptWizard.settings.neon.setup')}
+        </p>
+      )}
       {chatgptLabel && (
         <p role="status" className="px-3 py-1 text-xs break-words text-app-muted">
           {chatgptLabel}
