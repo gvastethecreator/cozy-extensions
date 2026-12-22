@@ -23,7 +23,7 @@ packs/                release archives and both indexes (not committed)
 
 `extensions/hello` is a small sample: one route, one agent tool and one view.
 
-[`extensions/cutout`](extensions/cutout/README.md) (v0.3.0, Extension API 1.32.0) removes backgrounds with a local WebGPU model downloaded on demand from Studio, or by flat color. It adds Remove background to Library images, a strip for several images and agent requests, Save to Library with confirmation, and PNG, Studio JSON and Aseprite JSON downloads. Its build needs Studio's installed `onnxruntime-web` 1.31.1. Model weights are excluded.
+[`extensions/cutout`](extensions/cutout/README.md) (v0.3.0, Extension API 1.32.0) removes backgrounds with a local WebGPU model downloaded on demand from Studio, or by flat color. It adds Remove background to Library images, a strip for several images and agent requests, Save to Library with confirmation, and PNG, Studio JSON and Aseprite JSON downloads. This repository pins `onnxruntime-web` 1.31.1 for the Cutout and depth builds. Model weights are excluded.
 
 `extensions/character-sheet` adds Character Sheet to Create and supports `studio_plan_generation` and `studio_generate` with `recipeId: "character"`. It uses Extension API 1.7.0 and needs only `workflows.contribute`. While enabled, it takes the place of the built-in workflow and reads the same saved settings. Turning it off restores the built-in workflow.
 

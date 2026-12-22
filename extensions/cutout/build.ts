@@ -10,11 +10,11 @@ const runtime = {
   'ort-wasm-simd-threaded.asyncify.wasm': 'ca319e9539cd0f1e291cf56074760121eaf39650f5dbf84b6e52c07f4b2944ec',
 };
 
-export async function copyCutoutEngine(studio: string, out: string) {
-  const root = path.join(studio, 'node_modules', 'onnxruntime-web');
+export async function copyCutoutEngine(repoRoot: string, out: string) {
+  const root = path.join(repoRoot, 'node_modules', 'onnxruntime-web');
   const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
   if (pkg.version !== '1.31.1' || pkg.license !== 'MIT')
-    throw new Error('Cutout needs Studio’s onnxruntime-web 1.31.1 (MIT).');
+    throw new Error('Cutout needs onnxruntime-web 1.31.1 (MIT). Run bun install in the extensions repository.');
   for (const [name, sha] of Object.entries(runtime)) {
     const bytes = await readFile(path.join(root, 'dist', name));
     if (createHash('sha256').update(bytes).digest('hex') !== sha)

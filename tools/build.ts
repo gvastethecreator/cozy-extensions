@@ -154,7 +154,7 @@ export async function buildExtension(name: string) {
     );
   if (depth || manifest.id === 'cozy.cutout') {
     const { copyCutoutEngine } = await import('../extensions/cutout/build');
-    await copyCutoutEngine(resolveStudioDir().dir, out);
+    await copyCutoutEngine(REPO_ROOT, out);
   }
   await cp(path.join(folder, 'extension.json'), path.join(out, 'extension.json'));
 
