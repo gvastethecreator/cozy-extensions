@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-// Unmodified external-WASM WebGPU distribution, including its Asyncify glue.
+// External-WASM WebGPU distribution, including its Asyncify glue.
 // Pin the entire set together. A different build needs a new GPU partition audit.
 const runtime = {
   'ort.webgpu.min.mjs': '329cd956772397a1aedd668e911195d39afefb182f6fc14aafa4f08ac8d8f379',
@@ -19,6 +19,17 @@ export async function copyCutoutEngine(studio: string, out: string) {
     const bytes = await readFile(path.join(root, 'dist', name));
     if (createHash('sha256').update(bytes).digest('hex') !== sha)
       throw new Error('Cutout runtime hash mismatch for ' + name);
+    // Keep WASM offsets stable when removing the CI directory from diagnostic strings.
+    if (name.endsWith('.wasm')) {
+      const prefix = bytes.toString('latin1').match(/\x00(\/mnt\/[^/]+\/_work\/\d+\/)/)?.[1];
+      const replacement = 'onnxruntime-web/distribution/';
+      if (prefix?.length !== replacement.length) throw new Error('Unexpected ONNX build directory');
+      for (let i = bytes.indexOf(prefix); i !== -1; i = bytes.indexOf(prefix, i + prefix.length))
+        bytes.write(replacement, i, 'ascii');
+      if (createHash('sha256').update(bytes).digest('hex') !==
+          '9d8928386bc81f6d7fc7ceb1cd62200ef83b707ed6f149b685dd17c580413f7b')
+        throw new Error('Unexpected Cutout runtime output');
+    }
     // Studio serves ESM from assets. The server streams the binary as application/wasm.
     await writeFile(path.join(out, name.endsWith('.wasm') ? 'server' : 'assets', name), bytes);
   }

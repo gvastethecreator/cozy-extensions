@@ -40,7 +40,7 @@ Pass the returned `jobId` to `cutout_status`. States are `queued`, `running`, `p
 
 ## Build
 
-Run `bun run build cutout` with Studio’s dependencies present. Cutout copies three hash-checked files from Studio’s `onnxruntime-web` 1.23.2 package into its build output. Studio serves the WebGPU module and Asyncify loader as local assets. Cutout streams the binary as `application/wasm`. The engine uses one thread with the proxy worker disabled. Run `bun test extensions/cutout` for the focused tests.
+Run `bun run build cutout` with Studio’s dependencies present. Cutout copies three hash-checked files from Studio’s `onnxruntime-web` 1.31.1 package into its build output. The build replaces the upstream build directory in WASM diagnostics with a relative prefix of equal length and checks the resulting hash. Studio serves the WebGPU module and Asyncify loader as local assets. Cutout streams the binary as `application/wasm`. The engine uses one thread with the proxy worker disabled. Run `bun test extensions/cutout` for the focused tests.
 
 The build includes the [ONNX Runtime MIT license](assets/ONNXRUNTIME-LICENSE.txt). Before distributing a build, check upstream third-party notices for the compiled runtime. Model weights stay outside the package. Studio downloads them from the release `cutout-birefnet-lite-1024-mix-1` of this repository, which also holds `LICENSE-BiRefNet.txt` and `NOTICE.md`.
 

@@ -23,7 +23,7 @@ packs/                release archives and both indexes (not committed)
 
 `extensions/hello` is a small sample: one route, one agent tool and one view.
 
-[`extensions/cutout`](extensions/cutout/README.md) (v0.2.0, Extension API 1.20.0) removes backgrounds by flat color or with a local WebGPU model downloaded on demand from Studio. It adds a Library action, a review queue for agent requests, Save to Library with confirmation, and manual PNG, Studio JSON and Aseprite JSON exports. Its build needs Studio's installed `onnxruntime-web` 1.23.2. Model weights are excluded.
+[`extensions/cutout`](extensions/cutout/README.md) (v0.2.1, Extension API 1.20.0) removes backgrounds by flat color or with a local WebGPU model downloaded on demand from Studio. It adds a Library action, a review queue for agent requests, Save to Library with confirmation, and manual PNG, Studio JSON and Aseprite JSON exports. Its build needs Studio's installed `onnxruntime-web` 1.31.1. Model weights are excluded.
 
 `extensions/character-sheet` adds Character Sheet to Create and supports `studio_plan_generation` and `studio_generate` with `recipeId: "character"`. It uses Extension API 1.7.0 and needs only `workflows.contribute`. While enabled, it takes the place of the built-in workflow and reads the same saved settings. Turning it off restores the built-in workflow.
 
@@ -128,7 +128,7 @@ Agents can inspect the controls with `studio_recipes`, then use the recipe id wi
 
 `extensions/organizer` is Cozy Organizer: it plans tags and collections for Library images, shows each plan for review, applies it through `ctx.catalog` and can undo every applied plan. It adds the `organizer_*` agent tools and a Library action.
 
-Organizer 0.4.0 needs Extension API 1.5.0. Updating from 0.1.0 requires approval for `runtime` and `wildcards.read`. Each plan state has its own screen, and existing plans survive updates. With a local image tagger set up, switch on **Use wildcard lists for tags** in Organizer and select lists in priority order. This option starts off. Turning it off keeps your selections. Workspace tags come first. Literal list phrases fill any remaining slots up to 200 tags, with spaces converted to hyphens. Templates and nested references are excluded. List tags new to the workspace count toward **New tags per image**. At zero, the tagger reads no entries.
+Organizer 0.4.1 needs Extension API 1.5.0. Updating from 0.1.0 requires approval for `runtime` and `wildcards.read`. Each plan state has its own screen, and existing plans survive updates. With a local image tagger set up, switch on **Use wildcard lists for tags** in Organizer and select lists in priority order. This option starts off. Turning it off keeps your selections. Workspace tags come first. Literal list phrases fill any remaining slots up to 200 tags, with spaces converted to hyphens. Templates and nested references are excluded. List tags new to the workspace count toward **New tags per image**. At zero, the tagger reads no entries.
 
 Agents can read `organizer_get_settings`. Only when the user asks, set `useWildcardLists` through `organizer_update_settings`, search with `organizer_get_settings({ "wildcardQuery": "" })` and submit the selected `wildcardListIds` in order. If a selected list disappears, deselect its id before suggesting again. Text-only suggestions and manual plans do not use lists.
 
@@ -138,7 +138,7 @@ Z-Image Turbo and FLUX.2 klein 4B each have two experimental text-to-image varia
 
 Each variant generated one 1024 × 1024 image in a local test. The minimum VRAM requirement remains unknown (`minVramGb: 0`). File sizes describe disk use. A matching file name on an existing server does not verify that file’s hash or license.
 
-Version 1.2.0 needs Extension API 1.6.0. Updating from 1.0.0 asks for the new `comfy.launch` permission. In Settings → Extensions, choose a detected install, set the idle time for new servers and click Start. Approve that install in Studio when prompted, then start it again. Comfy Desktop needs a click on Launch in its own window. Revoking the grant cancels a pending start and prevents future starts. A running server stays available until stopped, idle or the extension is disabled. Studio stops only the servers it started.
+Version 1.2.1 needs Extension API 1.6.0. Updating from 1.0.0 asks for the new `comfy.launch` permission. In Settings → Extensions, choose a detected install, set the idle time for new servers and click Start. Approve that install in Studio when prompted, then start it again. Comfy Desktop needs a click on Launch in its own window. Revoking the grant cancels a pending start and prevents future starts. A running server stays available until stopped, idle or the extension is disabled. Studio stops only the servers it started.
 
 The revision 2 presets expose a checkpoint or diffusion model selector in Create. Studio lists that loader’s options from the saved ComfyUI server. Choosing a model overrides the pinned default for one run. Existing providers keep their saved controls.
 

@@ -31,7 +31,7 @@
     },
     "extensions/comfyui": {
       "name": "@cozy-extensions/comfyui",
-      "version": "1.1.0",
+      "version": "1.2.1",
       "dependencies": {
         "@cozy-extensions/sdk": "workspace:*",
       },
@@ -45,7 +45,7 @@
     },
     "extensions/organizer": {
       "name": "@cozy-extensions/organizer",
-      "version": "0.3.0",
+      "version": "0.4.1",
       "dependencies": {
         "@cozy-extensions/sdk": "workspace:*",
       },
