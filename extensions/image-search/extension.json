@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "cozy.image-search",
+  "kind": "code",
+  "version": "0.1.0",
+  "studio": ">=1.0.0-beta.2",
+  "title": "Image Search",
+  "description": "Find Library images by description or example on this computer.",
+  "labels": {
+    "es": {
+      "title": "Búsqueda de imágenes",
+      "description": "Busca imágenes en la Biblioteca por descripción o ejemplo en este equipo."
+    }
+  },
+  "code": {
+    "studioApi": "^1.39.0",
+    "server": "server/index.js",
+    "permissions": [
+      "catalog.read",
+      "runtime",
+      "storage"
+    ],
+    "runtime": {
+      "kind": "files",
+      "catalog": "runtime/catalog.json",
+      "downloadsOnInstall": false
+    },
+    "contributes": {
+      "librarySearch": true
+    }
+  }
+}

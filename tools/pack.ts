@@ -31,6 +31,7 @@ const RELEASE_SET = new Map([
   ['prompt-wizard', 'standalone'],
   ['organizer', 'standalone'],
   ['cutout', 'standalone'],
+  ['image-search', 'standalone'],
   ['comfyui', 'standalone'],
 ]);
 /** A fixed timestamp keeps the archive bytes the same for the same files. */
@@ -81,6 +82,7 @@ async function packExtension(name: string, sign: boolean): Promise<ExtensionRele
   );
   const { contributes } = manifest.code;
   const icon =
+    (contributes?.librarySearch ? 'photo-search' : undefined) ??
     contributes?.rail?.icon ??
     contributes?.workflows?.[0]?.icon ??
     (contributes?.comfyLauncher ? 'comfy' : undefined);

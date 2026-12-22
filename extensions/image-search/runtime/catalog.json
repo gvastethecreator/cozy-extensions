@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "models": [
+    {
+      "id": "siglip2",
+      "label": "SigLIP 2 Base INT8 + ONNX Runtime CPU",
+      "license": "Apache-2.0, MIT",
+      "recommended": true,
+      "files": [
+        {
+          "fileName": "config.json",
+          "url": "https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/dedd1e35000301332db9d8d769b3c0f9d5af72ad/config.json",
+          "size": 435,
+          "sha256": "e43a9f7692d3819886a82cb2097048258d444f123c67d37ec825f9345b019cf2"
+        },
+        {
+          "fileName": "text_model_int8.onnx",
+          "url": "https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/dedd1e35000301332db9d8d769b3c0f9d5af72ad/onnx/text_model_int8.onnx",
+          "size": 283438275,
+          "sha256": "3a0603d3a00c05a80a6ded4743c16aaac7b1e62cdcc7e362e7ce418659b96400"
+        },
+        {
+          "fileName": "vision_model_int8.onnx",
+          "url": "https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/dedd1e35000301332db9d8d769b3c0f9d5af72ad/onnx/vision_model_int8.onnx",
+          "size": 94553333,
+          "sha256": "0dd31785a2713f1113ef2272472165c69d580473dae38d7b47568ac587795e70"
+        },
+        {
+          "fileName": "preprocessor_config.json",
+          "url": "https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/dedd1e35000301332db9d8d769b3c0f9d5af72ad/preprocessor_config.json",
+          "size": 394,
+          "sha256": "9b36b57ebaf20f09bf4c22100ccc21877ea6bfe5aead0c00c59f8af8ccefacfc"
+        },
+        {
+          "fileName": "tokenizer.json",
+          "url": "https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/dedd1e35000301332db9d8d769b3c0f9d5af72ad/tokenizer.json",
+          "size": 34363039,
+          "sha256": "cb9140fae3ac5122c972d37adf83e1248471a38147ad76f8215c8872c6fd8322"
+        },
+        {
+          "fileName": "tokenizer_config.json",
+          "url": "https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/dedd1e35000301332db9d8d769b3c0f9d5af72ad/tokenizer_config.json",
+          "size": 47240,
+          "sha256": "7c3a247599e741bceba1a3fe0285aea88d1044dc1fad2caa1e48cdd9fd25f630"
+        },
+        {
+          "fileName": "onnxruntime-node-1.31.1.tgz",
+          "url": "https://registry.npmjs.org/onnxruntime-node/-/onnxruntime-node-1.31.1.tgz",
+          "size": 115391311,
+          "sha256": "d7a3de2b1bba92614abc74af909cc0ba4f4dd5347735418794edeb58cfef2d22"
+        },
+        {
+          "fileName": "onnxruntime-common-1.31.1.tgz",
+          "url": "https://registry.npmjs.org/onnxruntime-common/-/onnxruntime-common-1.31.1.tgz",
+          "size": 72322,
+          "sha256": "967acac0c2a22122461e526aeda07305da7289d94f276920d8a6919483f07bfc"
+        },
+        {
+          "fileName": "tokenizers-0.2.0.tgz",
+          "url": "https://registry.npmjs.org/@huggingface/tokenizers/-/tokenizers-0.2.0.tgz",
+          "size": 87011,
+          "sha256": "2800014c83b8186b2e4210c20672f1fb65a12cef85d7e95e0f2003e022611b4a"
+        }
+      ]
+    }
+  ]
+}
