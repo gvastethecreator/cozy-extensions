@@ -85,7 +85,7 @@ export default defineServer((ctx) => {
       if (method === 'GET') return Response.json(await settingsWithLists(url.searchParams.get('wildcardQuery') ?? undefined));
       if (method === 'PUT') return Response.json(await updateSettings(await bodyOf(request)));
     }
-    if (parts[0] === 'runtime' && parts.length === 1 && method === 'GET') {
+    if (parts[0] === 'vision-status' && parts.length === 1 && method === 'GET') {
       // The local model's state for the view: which models are downloaded, never paths.
       try {
         return Response.json(await ctx.runtime.status());

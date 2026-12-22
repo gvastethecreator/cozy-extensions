@@ -190,7 +190,7 @@ export default defineUi((host) => {
     const [failed, setFailed] = useState(false);
     useEffect(() => {
       if (!active) return;
-      const load = () => call<RuntimeSummary>('runtime').then(setRuntime, () => setRuntime(null));
+      const load = () => call<RuntimeSummary>('vision-status').then(setRuntime, () => setRuntime(null));
       void load();
       let live = true;
       call<OrganizerSettings>('settings').then(
