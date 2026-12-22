@@ -1,12 +1,34 @@
 export type Options =
   | { mode: 'color'; color: string; tolerance: number }
   | { mode: 'model' };
+export type Mode = Options['mode'];
 export type Job = { jobId: string; imageId: string; options: Options };
 export const IMAGE_TYPES = ['image/png', 'image/webp', 'image/jpeg'];
 export const MAX_BYTES = 32 * 1024 * 1024;
 export const MAX_PIXELS = 16 * 1024 * 1024;
 export const MODEL_BYTES = 114836806;
 export const MODEL_SHA = 'e160611566665fc2b6c60026d1a284aea5435afab938a4459eca117f7c1eed5f';
+
+/** Automatic is the start for every image. Only a computer that cannot run it starts in Flat color. */
+export const startMode = (gpu: boolean | null): Mode => (gpu === false ? 'color' : 'model');
+
+/** The part of an image that decides whether the model cuts it next. */
+export interface Waiting {
+  key: string;
+  mode: Mode;
+  agent: boolean;
+  done: boolean;
+}
+/**
+ * The open image goes first, then the others the user picked, in order. An agent's request waits
+ * until the user opens it.
+ */
+export function nextCut<Item extends Waiting>(items: readonly Item[], open: string | null) {
+  const waits = (item: Item) => item.mode === 'model' && !item.done;
+  return (
+    items.find((item) => item.key === open && waits(item)) ?? items.find((item) => !item.agent && waits(item))
+  );
+}
 
 // Max channel difference in sRGB, with a narrow matte ramp outside the selected range.
 // Unmix the selected background from translucent pixels to reduce colored fringes.

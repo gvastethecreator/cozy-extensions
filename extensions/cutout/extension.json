@@ -2,18 +2,18 @@
   "schemaVersion": 1,
   "id": "cozy.cutout",
   "kind": "code",
-  "version": "0.2.1",
-  "studio": ">=0.3.0",
+  "version": "0.3.0",
+  "studio": ">=1.0.0-beta.2",
   "title": "Cutout",
-  "description": "Remove a background by color or with a local WebGPU model. Preview and export a transparent PNG with Studio or Aseprite JSON.",
+  "description": "Removes the background of your images on this computer.",
   "labels": {
     "es": {
       "title": "Recorte",
-      "description": "Quita un fondo por color o con un modelo WebGPU local. Revisa y exporta un PNG transparente con JSON de Studio o Aseprite."
+      "description": "Quita el fondo de tus imágenes en este equipo."
     }
   },
   "code": {
-    "studioApi": "^1.20.0",
+    "studioApi": "^1.32.0",
     "server": "server/index.js",
     "ui": { "entry": "ui/index.js", "mode": "module" },
     "permissions": ["catalog.read", "runtime", "library.save"],
@@ -23,13 +23,13 @@
       {
         "name": "cutout_status",
         "access": "read",
-        "description": "Check the active Cutout view and local model availability. Pass a jobId to check a recent request. A preview still needs manual export.",
+        "description": "Check for an open Cutout view and whether its background model is ready. Pass a jobId to read a recent request: queued, running, preview (cut, the user has not saved it), saved, failed, dismissed or closed.",
         "input": "schemas/status.json"
       },
       {
         "name": "cutout_enqueue",
         "access": "organize",
-        "description": "Queue a Library image in the open Cutout view. For color, supply color (#RRGGBB) and tolerance (0–255). Model mode requires the downloaded model loaded in the view and WebGPU. The user reviews and runs the request. Never writes to the Library.",
+        "description": "Queue a Library image in the open Cutout view. Mode model cuts out the subject and needs the downloaded model and a GPU. Mode color needs color (#RRGGBB) and tolerance (0–255). The view cuts it as a preview when the user opens it. Only the user saves it. Never writes to the Library.",
         "input": "schemas/enqueue.json"
       }
     ],
@@ -38,7 +38,15 @@
         "icon": "scissors",
         "labels": { "en": "Cutout", "es": "Recorte" }
       },
-      "libraryActions": ["cutout"]
+      "viewActions": [
+        {
+          "id": "cutout",
+          "labels": { "en": "Remove background", "es": "Quitar fondo" },
+          "placements": ["image", "selection"],
+          "target": "main"
+        }
+      ],
+      "keepMounted": true
     }
   }
 }

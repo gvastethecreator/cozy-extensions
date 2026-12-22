@@ -1,9 +1,19 @@
-import { defineServer, defineTool, ToolError } from '@cozy-extensions/sdk';
+import { defineServer, defineTool, ToolError, type ExtensionCatalogImage } from '@cozy-extensions/sdk';
 import { IMAGE_TYPES, MAX_BYTES, type Job, type Options } from '../cutout';
+import { en, es } from '../ui/messages';
 
-type State = 'queued' | 'running' | 'preview' | 'failed' | 'dismissed' | 'closed';
+type State = 'queued' | 'running' | 'preview' | 'saved' | 'failed' | 'dismissed' | 'closed';
 const idPattern = /^[\w.:-]{1,256}$/;
 const token = /^[a-f0-9-]{36}$/;
+/** How many recent images the empty view offers. */
+const RECENT = 16;
+
+// The title this extension gives a saved cutout, in either language: nobody needs to cut it again.
+const TITLES = [en, es].map(({ cutoutOf }) => cutoutOf.split('{name}') as [string, string]);
+const isCutout = (name: string) => TITLES.some(([before, after]) => name.startsWith(before) && name.endsWith(after));
+const row = ({ id, workspaceId, name, width, height, thumbnailUrl }: ExtensionCatalogImage) => ({
+  id, workspaceId, name, width, height, thumbnailUrl,
+});
 
 function requestOptions(input: Record<string, unknown>): Options {
   if (input.mode === 'model' && Object.keys(input).length === 2) return { mode: 'model' };
@@ -57,7 +67,7 @@ export default defineServer((ctx) => {
         const options = requestOptions(input);
         if (!available().length) throw new ToolError('view_closed', 'Open Cutout in Studio.', 409);
         const view = available().find(([, v]) => options.mode === 'color' || v.model)?.[0];
-        if (!view) throw new ToolError('model_unavailable', 'Select the verified model in a WebGPU view.', 409);
+        if (!view) throw new ToolError('model_unavailable', 'The model is not downloaded, or the open view has no GPU for it. Ask the user to download it in Cutout, or use color.', 409);
         if (pending.size >= 4) throw new ToolError('queue_full', 'Review pending requests first.', 409);
         const job = { jobId: crypto.randomUUID(), imageId, options };
         pending.set(job.jobId, { job, view, state: 'queued' });
@@ -84,13 +94,25 @@ export default defineServer((ctx) => {
             headers: { 'Content-Type': file.mimeType, 'Cache-Control': 'no-store' },
           });
         }
-        // The workspace a result goes to by default: the source image's, else the first one.
+        // Library images by id, or the newest ones of a workspace. Read only.
+        if (request.method === 'GET' && url.pathname === '/images') {
+          const ids = url.searchParams.getAll('id');
+          if (ids.length > 50 || !ids.every((id) => idPattern.test(id))) return new Response(null, { status: 400 });
+          if (ids.length) {
+            const found = await Promise.all(ids.map((id) => ctx.catalog.image(id)));
+            return Response.json(found.filter((image) => image !== null).map(row));
+          }
+          const workspaceId = url.searchParams.get('workspace') || (await ctx.catalog.workspaces())[0]?.id;
+          if (!workspaceId) return Response.json([]);
+          const { images } = await ctx.catalog.page({ workspaceId, limit: 6 * RECENT });
+          return Response.json(
+            images.filter(({ mimeType, name }) => IMAGE_TYPES.includes(mimeType) && !isCutout(name)).slice(0, RECENT).map(row),
+          );
+        }
+        // Where a local file's result goes when Studio's address names no workspace.
         if (request.method === 'GET' && url.pathname === '/workspace') {
-          const id = url.searchParams.get('id');
-          if (id && !idPattern.test(id)) return new Response(null, { status: 400 });
-          const image = id ? await ctx.catalog.image(id) : null;
-          const workspaceId = image?.workspaceId ?? (await ctx.catalog.workspaces())[0]?.id;
-          return workspaceId ? Response.json({ workspaceId, name: image?.name ?? null }) : new Response(null, { status: 404 });
+          const workspaceId = (await ctx.catalog.workspaces())[0]?.id;
+          return workspaceId ? Response.json({ workspaceId }) : new Response(null, { status: 404 });
         }
         if (request.method === 'POST' && url.pathname === '/view') {
           expire();
@@ -104,6 +126,9 @@ export default defineServer((ctx) => {
           if (action === 'sync' && typeof body.model === 'boolean') {
             if (!views.has(view) && views.size >= 8) return new Response(null, { status: 409 });
             views.set(view, { model: body.model, seen: Date.now(), visible: body.visible === true, focused: body.focused === true });
+          } else if ((action === 'saved' || action === 'dismissed') && recent.get(jobId) === 'preview') {
+            // What the user did with a finished preview.
+            recent.set(jobId, action);
           } else {
             const item = pending.get(jobId);
             if (!item || item.view !== view) return new Response(null, { status: 409 });

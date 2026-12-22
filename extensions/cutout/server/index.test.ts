@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { ExtensionServerContext } from '@cozy-extensions/sdk';
-import { describe, removeColor } from '../cutout';
+import { describe, nextCut, removeColor, startMode } from '../cutout';
 import define from './index';
 
 test('flat color softens the matte without restoring transparency and both exports describe the same uncropped image', () => {
@@ -17,6 +17,15 @@ test('flat color softens the matte without restoring transparency and both expor
 });
 
 test('a live capable tab must accept its own request exactly once before reporting a preview', async () => {
+  // Automatic is the start, also while the browser still answers; only a missing GPU changes it.
+  expect([startMode(null), startMode(true), startMode(false)]).toEqual(['model', 'model', 'color']);
+  const mode = startMode(true);
+  const asked = { key: 'asked', mode, agent: true, done: false };
+  const picked = { key: 'picked', mode, agent: false, done: false };
+  // The view cuts what the user picked by itself; a request waits until the user opens it.
+  expect(nextCut([asked, picked], null)).toBe(picked);
+  expect(nextCut([asked, { ...picked, done: true }], 'picked')).toBeUndefined();
+  expect(nextCut([picked, asked], 'asked')).toBe(asked);
   const parts = await define({ events: { emit() {} } } as unknown as ExtensionServerContext);
   const { cutout_enqueue: enqueue, cutout_status: status } = parts.tools!;
   const sync = (view: string, action: string, model: boolean, jobId?: string, visible = true) =>
@@ -27,10 +36,10 @@ test('a live capable tab must accept its own request exactly once before reporti
   const args = { imageId: 'example.image', mode: 'model' };
   expect(() => enqueue(args)).toThrow('Open Cutout');
   await sync(first, 'sync', false);
-  expect(() => enqueue(args)).toThrow('WebGPU');
+  expect(() => enqueue(args)).toThrow('no GPU');
   expect(() => enqueue({ ...args, mode: 'color', color: '#123456', tolerance: -1 })).toThrow('tolerance');
   await sync(second, 'sync', true, undefined, false);
-  expect(() => enqueue(args)).toThrow('WebGPU');
+  expect(() => enqueue(args)).toThrow('no GPU');
   await sync(first, 'sync', true);
   await sync(second, 'sync', true);
   const { jobId } = enqueue(args) as { jobId: string };
@@ -40,6 +49,8 @@ test('a live capable tab must accept its own request exactly once before reporti
   expect((await sync(second, 'running', true, jobId)).status).toBe(409);
   await sync(second, 'preview', true, jobId);
   expect(status({ jobId })).toMatchObject({ state: 'preview', pending: 0 });
+  await sync(second, 'saved', true, jobId);
+  expect(status({ jobId })).toMatchObject({ state: 'saved' });
   const next = enqueue(args) as { jobId: string };
   await sync(first, 'sync', false);
   await sync(second, 'close', false);
@@ -47,15 +58,18 @@ test('a live capable tab must accept its own request exactly once before reporti
 });
 
 test('a saved result defaults to its source image\'s workspace, else the first one', async () => {
+  const image = (id: string, mimeType = 'image/png') =>
+    ({ id, workspaceId: 'second', name: 'still-life', mimeType, width: 3, height: 2, thumbnailUrl: null });
   const catalog = {
-    image: async (id: string) => (id === 'example.image' ? { workspaceId: 'second', name: 'still-life' } : null),
+    image: async (id: string) => (id === 'example.image' ? image(id) : null),
     workspaces: async () => [{ id: 'first', name: 'First' }],
+    page: async () => ({ images: [image('example.model', 'model/gltf-binary'), image('example.image')], nextCursor: null }),
   };
   const parts = await define({ events: { emit() {} }, catalog } as unknown as ExtensionServerContext);
-  const ask = async (query: string) =>
-    parts.routes!.fetch(new Request('http://example.test/workspace' + query));
-  expect(await (await ask('?id=example.image')).json()).toEqual({ workspaceId: 'second', name: 'still-life' });
-  expect(await (await ask('')).json()).toEqual({ workspaceId: 'first', name: null });
-  expect(await (await ask('?id=gone')).json()).toEqual({ workspaceId: 'first', name: null });
-  expect((await ask('?id=../x')).status).toBe(400);
+  const ask = async (query: string) => parts.routes!.fetch(new Request('http://example.test/' + query));
+  const row = { id: 'example.image', workspaceId: 'second', name: 'still-life', width: 3, height: 2, thumbnailUrl: null };
+  expect(await (await ask('images?id=example.image&id=gone')).json()).toEqual([row]);
+  expect(await (await ask('images?workspace=second')).json()).toEqual([row]);
+  expect(await (await ask('workspace')).json()).toEqual({ workspaceId: 'first' });
+  expect((await ask('images?id=../x')).status).toBe(400);
 });

@@ -4,7 +4,6 @@ import type { Job } from '../cutout';
 
 export function useQueue(host: ExtensionUiHost, active: boolean, model: boolean) {
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [offline, setOffline] = useState(false);
   const current = useRef<ReturnType<typeof connect> | null>(null);
   const ready = useRef(model);
   function connect() {
@@ -20,11 +19,10 @@ export function useQueue(host: ExtensionUiHost, active: boolean, model: boolean)
         });
         if (sequence === revision && current.current === send) {
           setJobs(result);
-          setOffline(false);
         }
         return true;
       } catch {
-        if (sequence === revision && current.current === send) setOffline(true);
+        // The next sync tries again; an agent reads that no view is open meanwhile.
         return false;
       }
     }
@@ -32,7 +30,7 @@ export function useQueue(host: ExtensionUiHost, active: boolean, model: boolean)
   }
   useEffect(() => {
     if (!active) return;
-    if (!crypto.randomUUID) { setOffline(true); return; }
+    if (!crypto.randomUUID) return;
     const send = connect();
     current.current = send;
     const sync = () => void send('sync');
@@ -56,5 +54,5 @@ export function useQueue(host: ExtensionUiHost, active: boolean, model: boolean)
     ready.current = model;
     void current.current?.('sync');
   }, [active, host, model]);
-  return { jobs, offline, current };
+  return { jobs, send: (action: string, jobId: string) => void current.current?.(action, jobId) };
 }

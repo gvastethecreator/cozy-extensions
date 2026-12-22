@@ -1,10 +1,19 @@
 import type { ExtensionUiHost } from '@cozy-extensions/sdk';
-import { describe, IMAGE_TYPES, MAX_BYTES, MAX_PIXELS, removeColor, type Options } from '../cutout';
-import { removeBackground } from './engine';
+import { IMAGE_TYPES, MAX_BYTES, MAX_PIXELS } from '../cutout';
 
-type API = ExtensionUiHost['api'];
+export interface Source {
+  file: Blob;
+  url: string;
+  width: number;
+  height: number;
+  /** The top left pixel: most often the background. */
+  corner: string;
+}
 
-export async function openImage(api: API, input: string | File) {
+const hex = (rgba: Uint8ClampedArray) =>
+  '#' + Array.from(rgba.slice(0, 3), (c) => c.toString(16).padStart(2, '0')).join('');
+
+export async function openImage(api: ExtensionUiHost['api'], input: string | Blob): Promise<Source> {
   let file: Blob;
   if (typeof input === 'string') {
     const response = await api.fetch('image?id=' + encodeURIComponent(input));
@@ -14,43 +23,36 @@ export async function openImage(api: API, input: string | File) {
   if (file.size > MAX_BYTES || !IMAGE_TYPES.includes(file.type)) throw new Error('image');
   const image = await createImageBitmap(file);
   try {
-    if (image.width * image.height > MAX_PIXELS || Math.max(image.width, image.height) > 8192)
-      throw new Error('image');
-    const canvas = document.createElement('canvas');
-    canvas.width = image.width;
-    canvas.height = image.height;
-    canvas.getContext('2d')!.drawImage(image, 0, 0);
-    return canvas;
+    const { width, height } = image;
+    if (width * height > MAX_PIXELS || Math.max(width, height) > 8192) throw new Error('image');
+    const pixel = document.createElement('canvas');
+    pixel.width = pixel.height = 1;
+    const context = pixel.getContext('2d')!;
+    context.drawImage(image, 0, 0, 1, 1, 0, 0, 1, 1);
+    const corner = hex(context.getImageData(0, 0, 1, 1).data);
+    return { file, url: URL.createObjectURL(file), width, height, corner };
   } finally {
     image.close();
   }
 }
 
-export function sample(canvas: HTMLCanvasElement, x: number, y: number) {
-  const color = canvas.getContext('2d')!.getImageData(x, y, 1, 1).data;
-  return '#' + Array.from(color.slice(0, 3), (c) => c.toString(16).padStart(2, '0')).join('');
+/** Reads colors of a loaded picture; x and y go from 0 to 1. */
+export function colorReader(image: HTMLImageElement) {
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext('2d', { willReadFrequently: true })!;
+  context.drawImage(image, 0, 0);
+  const at = (value: number, size: number) => Math.min(size - 1, Math.max(0, Math.floor(value * size)));
+  return (x: number, y: number) =>
+    hex(context.getImageData(at(x, canvas.width), at(y, canvas.height), 1, 1).data);
 }
 
-export async function processImage(api: API, source: HTMLCanvasElement, options: Options, model: Uint8Array | null) {
-  const { width, height } = source;
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext('2d')!;
-  context.drawImage(source, 0, 0);
-  if (options.mode === 'model') {
-    if (!model) throw new Error('gpu');
-    await removeBackground(api, model, source, context);
-  }
-  const pixels = context.getImageData(0, 0, width, height);
-  if (options.mode === 'color') {
-    removeColor(pixels.data, options.color, options.tolerance);
-    context.putImageData(pixels, 0, 0);
-  }
-  const { studio, aseprite } = describe(pixels.data, width, height, options);
-  if (!studio.bounds) throw new Error('empty');
-  const png = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('image')), 'image/png'));
-  const json = (data: unknown) => new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  return { canvas, files: [png, json(studio), json(aseprite)] };
+export function saveFile(file: Blob, name: string) {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

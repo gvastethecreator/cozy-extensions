@@ -1,97 +1,318 @@
 /* Cutout's own layout; the shared parts come from ../../shared/view.css. */
 .cutout {
+  --cutout-check: color-mix(in srgb, var(--wb-ink) 11%, transparent);
+  --cutout-radius: calc(var(--wb-radius) + 4px);
   container-type: inline-size;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: var(--space-4, 16px);
-  min-height: 100%;
-  padding: var(--space-4, 16px);
-  --cutout-check: color-mix(in srgb, var(--wb-ink) 8%, transparent);
-}
-.cutout h3 { display: flex; gap: 4px; align-items: center; min-height: 22px; }
-.cutout .cutout-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: var(--space-3, 12px);
-}
-.cutout aside { display: grid; gap: var(--space-3, 12px); align-content: start; min-width: 0; overflow-wrap: anywhere; }
-.cutout .cutout-stage { display: flex; flex-direction: column; min-height: 420px; }
-.cutout .cutout-stage .cv-empty { flex: 1; }
-.cutout .cutout-bar { display: flex; gap: 12px; align-items: center; justify-content: space-between; min-height: 34px; }
-.cutout .cutout-bar .cv-segments { margin-inline-start: auto; }
-.cutout .cutout-pager { display: flex; gap: 4px; align-items: center; font-variant-numeric: tabular-nums; }
-
-/* Transparency checker; the picture always fits whole. */
-.cutout .cutout-preview {
   position: relative;
-  flex: 1;
-  min-height: 320px;
-  border-radius: var(--wb-radius);
-  background: repeating-conic-gradient(var(--cutout-check) 0 25%, transparent 0 50%) 0 0 / 20px 20px, var(--wb-well);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 12px;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 14px 16px 16px;
 }
-.cutout .cutout-preview canvas {
-  position: absolute;
-  inset: 12px;
-  display: block;
-  width: auto;
-  height: auto;
-  max-width: calc(100% - 24px);
-  max-height: calc(100% - 24px);
-  margin: auto;
-  transition: opacity var(--cv-time) var(--cv-ease);
-}
-.cutout .cutout-preview[data-sample='true'] canvas { cursor: crosshair; }
-.cutout .cutout-preview[data-busy='true'] canvas { opacity: 0.5; }
-.cutout .cutout-hint { display: flex; gap: 6px; align-items: center; justify-content: center; }
-.cutout .cutout-spin { display: grid; animation: cutout-spin 1s linear infinite; }
-@keyframes cutout-spin { to { transform: rotate(1turn); } }
+.cutout:has(> .cutout-bar) { grid-template-rows: auto minmax(0, 1fr); }
+.cutout-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
+/* One row of tools: how to cut on the left, the result on the right. */
+.cutout-bar { display: flex; gap: 10px; align-items: center; justify-content: space-between; min-height: 38px; }
+.cutout :is(.cutout-tools, .cutout-result, .cutout-color) { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.cutout .cutout-bar .cv-segments button { min-height: 30px; padding: 2px 14px; white-space: nowrap; }
+.cutout-result { animation: cutout-in var(--cv-time) var(--cv-ease); }
+.cutout-color { gap: 6px; animation: cutout-in var(--cv-time) var(--cv-ease); }
+.cutout .cutout-color input[type='range'] { width: 130px; margin-inline: 6px 2px; }
+.cutout-color output { min-width: 3ch; font-variant-numeric: tabular-nums; }
 .cutout input[type='color'] {
-  width: 40px;
-  height: 28px;
+  width: 34px;
+  height: 24px;
   padding: 0;
   overflow: hidden;
   border: 0;
-  border-radius: 8px;
+  border-radius: 7px;
   background: none;
-  box-shadow: 0 0 0 1px var(--wb-line);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--wb-ink) 26%, transparent);
   cursor: pointer;
 }
 .cutout input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
 .cutout input[type='color']::-webkit-color-swatch { border: 0; }
-.cutout .cutout-state { display: inline-flex; gap: 6px; align-items: center; }
-.cutout .cutout-download { display: grid; gap: 4px; }
-
-/* The finished cutout: save it, or take its files. */
-.cutout .cutout-saved { display: flex; gap: 6px; align-items: center; min-height: 36px; }
-.cutout .cutout-saved svg { color: var(--wb-success); }
-.cutout .cutout-saved a { margin-inline-start: auto; color: var(--wb-ink); text-decoration: underline; text-underline-offset: 3px; }
-.cutout :is(.cutout-files, .cutout-jobs) { display: grid; gap: 2px; margin: 0 -6px; padding: 0; list-style: none; }
-.cutout .cutout-files a {
+.cutout-line { width: 1px; height: 20px; background: var(--wb-line); }
+.cutout .cutout-dots .cv-segments { padding: 0; background: none; box-shadow: none; }
+.cutout .cutout-dots .cv-segments button { display: grid; flex: none; place-items: center; width: 32px; min-height: 32px; padding: 0; }
+.cutout-dot { width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 1px color-mix(in srgb, var(--wb-ink) 26%, transparent); }
+.cutout-dot[data-backdrop='dark'] { background: #111; }
+.cutout-dot[data-backdrop='light'] { background: #fff; }
+.cutout-dot[data-backdrop='checker'] { background: repeating-conic-gradient(#999 0 25%, #ddd 0 50%) 0 0 / 9px 9px; }
+.cutout .cv-pop-panel:has(.cutout-file) { gap: 2px; width: 210px; padding: 6px; }
+.cutout-file {
   display: flex;
   gap: 10px;
   align-items: center;
   min-height: 34px;
-  padding: 4px 6px;
+  padding: 4px 10px;
+  border: 0;
   border-radius: var(--wb-radius);
+  background: none;
   color: var(--wb-ink);
-  text-decoration: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
   transition: background-color var(--cv-fast) ease;
 }
-.cutout .cutout-files a:hover { background: color-mix(in srgb, var(--wb-ink) 6%, transparent); }
-.cutout .cutout-files svg { flex: none; color: var(--wb-muted); }
-.cutout .cutout-files a > span { flex: 1; }
+.cutout-file:hover { background: color-mix(in srgb, var(--wb-ink) 7%, transparent); }
+.cutout-file svg { flex: none; color: var(--wb-muted); }
 
-/* What an agent asked for: nothing runs before the user's click. */
-.cutout .cutout-jobs { gap: 6px; margin: 0; }
-.cutout .cutout-jobs li { display: grid; gap: 4px; padding: 10px 12px; border-radius: var(--wb-radius); background: var(--wb-well); }
-.cutout .cutout-jobs strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.cutout .cutout-jobs .cv-hint { display: flex; gap: 6px; align-items: center; }
-.cutout .cutout-chip { width: 12px; height: 12px; border-radius: 4px; box-shadow: 0 0 0 1px var(--wb-line); }
-.cutout .cutout-job-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+.cutout-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; min-height: 0; }
 
-@container (max-width: 720px) {
-  .cutout .cutout-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: start; }
-  .cutout .cutout-stage { min-height: 0; }
-  .cutout .cutout-preview { flex: none; min-height: 0; height: clamp(220px, 46vh, 420px); }
+/* The stage never changes size: not with a result, not with more images. */
+.cutout-stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--cutout-radius);
+  background: var(--wb-well);
+  box-shadow: var(--well-shadow, none), 0 0 0 1px var(--wb-line);
+  transition: background-color var(--cv-time) ease;
 }
+.cutout-stage[data-backdrop='checker'] {
+  background: repeating-conic-gradient(var(--cutout-check) 0 25%, transparent 0 50%) 0 0 / 22px 22px, var(--wb-well);
+}
+.cutout-stage[data-backdrop='dark'] { background: #111; }
+.cutout-stage[data-backdrop='light'] { background: #fff; }
+.cutout-fit { position: absolute; inset: 28px; display: grid; place-items: center; container-type: size; }
+.cutout-frame {
+  position: relative;
+  width: min(100cqw, 100cqh * var(--w) / var(--h), var(--w) * 1px);
+  aspect-ratio: var(--w) / var(--h);
+  animation: cutout-in var(--cv-time) var(--cv-ease);
+}
+.cutout-frame > img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  opacity: 0;
+  transition: opacity var(--cv-time) ease, filter var(--cv-time) ease;
+}
+.cutout-frame > img[data-show='true'] { opacity: 1; }
+.cutout-frame[data-dim='true'] > img[data-show='true'] { opacity: 0.6; }
+.cutout-name {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  max-width: calc(100% - 28px);
+  box-sizing: border-box;
+  padding: 4px 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--wb-panel) 86%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--wb-muted);
+  font-size: var(--type-xs, 12px);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A file that did not open. */
+.cutout-none { color: color-mix(in srgb, var(--wb-ink) 26%, transparent); }
+.cutout-strip li > button > .cutout-none { display: grid; place-items: center; height: 100%; }
+
+/* Taking a color: a ring filled with what is under it. */
+.cutout .cutout-pick { position: absolute; inset: 0; padding: 0; border: 0; background: none; cursor: crosshair; touch-action: none; }
+.cutout-pick i {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 7px var(--pick), 0 0 0 1px rgb(0 0 0 / 0.45), 0 4px 12px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
+.cutout-card {
+  position: absolute;
+  right: 12px;
+  bottom: 26px;
+  left: 12px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: min(300px, 100% - 24px);
+  max-width: min(560px, 100% - 24px);
+  margin-inline: auto;
+  padding: 12px 12px 12px 14px;
+  border-radius: 14px;
+  background: var(--wb-panel);
+  box-shadow: var(--shadow-overlay, 0 8px 30px rgb(0 0 0 / 0.3));
+  animation: cutout-rise var(--cv-time) var(--cv-ease);
+}
+.cutout-card[data-tone='error'] .cv-well {
+  background: color-mix(in srgb, var(--wb-danger) 14%, transparent);
+  color: var(--wb-danger);
+}
+.cutout-card-text { display: grid; flex: 1; gap: 1px; min-width: 0; }
+.cutout-card-text strong { display: flex; gap: 2px; align-items: center; font-size: var(--type-ui, 15px); font-weight: 600; }
+.cutout-card-text .cv-hint { font-variant-numeric: tabular-nums; }
+.cutout-card-text .cv-progress { min-width: 220px; margin-top: 6px; }
+.cutout-spin { display: grid; animation: cutout-spin 1s linear infinite; }
+
+/* Every open image, and what an agent asked for. */
+.cutout-strip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  align-self: start;
+  box-sizing: border-box;
+  width: 92px;
+  max-height: 100%;
+  padding: 8px;
+  border-radius: var(--cutout-radius);
+  background: var(--wb-panel);
+  box-shadow: var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 4px 12px rgb(0 0 0 / 0.06));
+}
+.cutout-strip small { display: flex; gap: 5px; align-items: center; color: var(--wb-muted); font-size: var(--type-xs, 12px); cursor: help; }
+.cutout-strip ul { display: grid; gap: 8px; min-height: 0; margin: 0; padding: 0; overflow: auto; list-style: none; scrollbar-width: none; }
+.cutout-strip li { animation: cutout-in var(--cv-time) var(--cv-ease); }
+.cutout-strip li > button {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 76px;
+  height: 76px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--wb-radius);
+  background: none;
+  cursor: pointer;
+  transition: background-color var(--cv-fast) ease;
+}
+.cutout-strip li > button:hover { background: color-mix(in srgb, var(--wb-ink) 6%, transparent); }
+.cutout-strip li > button[aria-current='true'] { background: var(--accent-tint, var(--wb-well)); }
+.cutout .cutout-strip li > button:focus-visible { outline-offset: -2px; }
+.cutout-strip img { display: block; width: 100%; height: 100%; border-radius: 7px; object-fit: cover; }
+.cutout-strip img[data-cut='true'] { object-fit: contain; }
+.cutout-strip b {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--wb-panel);
+  box-shadow: 0 0 0 1px var(--wb-line), 0 1px 3px rgb(0 0 0 / 0.35);
+  color: var(--wb-ink);
+  animation: cutout-pop var(--cv-time) var(--cv-ease);
+}
+.cutout-strip b[data-state='saved'] { color: var(--wb-success); }
+.cutout-strip b[data-state='failed'] { color: var(--wb-danger); }
+.cutout-strip b[data-state='asked'] { color: var(--wb-accent-ink, var(--wb-accent)); }
+.cutout .cutout-strip .cv-pop { position: static; }
+.cutout .cutout-strip .cv-pop-button {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 76px;
+  height: 44px;
+  padding: 0;
+  border: 1px dashed color-mix(in srgb, var(--wb-ink) 22%, transparent);
+  border-radius: var(--wb-radius);
+  background: none;
+  color: var(--wb-muted);
+}
+.cutout .cutout-strip .cv-pop-button:hover { background: color-mix(in srgb, var(--wb-ink) 6%, transparent); color: var(--wb-ink); }
+.cutout .cutout-strip .cv-pop-panel { top: 0; right: calc(100% + 8px); width: 360px; transform-origin: top right; }
+
+/* Where images come from: a file or the Library. */
+.cutout-empty { display: grid; align-content: safe center; justify-items: center; padding: 20px; overflow: auto; }
+.cutout-source { display: grid; gap: 18px; justify-items: stretch; width: min(760px, 100%); animation: cutout-in var(--cv-time) var(--cv-ease); }
+.cutout-source[data-compact='true'] { gap: 12px; width: 100%; }
+.cutout-source[data-compact='true'] > button { justify-self: stretch; }
+.cutout-drop {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: 34px 20px;
+  border: 1.5px dashed color-mix(in srgb, var(--wb-ink) 20%, transparent);
+  border-radius: 16px;
+}
+.cutout-drop .cv-well { width: 44px; height: 44px; }
+.cutout-drop strong { font-size: 18px; font-weight: 600; }
+.cutout-recent { display: grid; gap: 10px; }
+.cutout .cutout-recent h3 { display: flex; justify-content: space-between; color: var(--wb-muted); font-weight: 500; }
+.cutout-recent a { color: var(--wb-muted); font-weight: 500; text-decoration: none; }
+.cutout-recent a:hover { color: var(--wb-ink); text-decoration: underline; text-underline-offset: 3px; }
+.cutout-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
+.cutout-source[data-compact='true'] .cutout-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.cutout-grid > * { aspect-ratio: 1; border-radius: 10px; }
+.cutout-grid button {
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--wb-well);
+  box-shadow: 0 0 0 1px var(--wb-line), 0 4px 10px rgb(0 0 0 / 0.18);
+  cursor: pointer;
+  transition: transform var(--cv-fast) var(--cv-ease), box-shadow var(--cv-fast) ease;
+}
+.cutout-grid button:hover { box-shadow: 0 0 0 1px var(--wb-line), 0 8px 18px rgb(0 0 0 / 0.28); transform: translateY(-2px); }
+.cutout-grid img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.cutout-dropping {
+  position: absolute;
+  z-index: 30;
+  inset: 8px;
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed var(--wb-accent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--wb-panel) 80%, transparent);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--cv-fast) ease;
+}
+.cutout-dropping[data-on='true'] { opacity: 1; }
+.cutout-dropping strong { font-size: 18px; font-weight: 600; }
+
+@container (max-width: 1080px) {
+  .cutout .cutout-bar .cv-segments button { padding-inline: 10px; }
+  .cutout .cutout-color input[type='range'] { width: 90px; }
+}
+@container (max-width: 940px) {
+  .cutout-bar { flex-wrap: wrap; }
+}
+@container (max-width: 640px) {
+  .cutout-bar, .cutout-tools { gap: 8px; }
+  .cutout-tools { flex-wrap: wrap; width: 100%; }
+  .cutout-result { position: relative; flex-wrap: wrap; justify-content: space-between; width: 100%; }
+  .cutout .cutout-bar .cutout-dots .cv-segments button { padding: 0; }
+  .cutout-line { display: none; }
+  .cutout-result .cutout-save { order: 9; width: 100%; }
+  .cutout-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .cutout-fit { inset: 12px 12px 44px; }
+  .cutout-strip { flex-direction: row; width: auto; max-width: 100%; align-self: end; }
+  .cutout-strip ul { display: flex; min-width: 0; }
+  .cutout-strip li { flex: none; }
+  .cutout .cutout-strip .cv-pop { flex: none; }
+  .cutout .cutout-strip .cv-pop-panel { top: auto; right: 0; bottom: 100%; left: 0; width: auto; margin: 0 0 8px; transform-origin: bottom right; }
+  .cutout-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .cutout-card { bottom: 12px; }
+  .cutout-stage:has(.cutout-card) .cutout-name { display: none; }
+  .cutout-color { flex: 1 1 100%; }
+  .cutout .cutout-color input[type='range'] { flex: 1; width: auto; }
+  .cutout .cv-pop-panel:has(.cutout-file) { right: 0; left: auto; margin-top: 40px; }
+}
+
+@keyframes cutout-in { from { opacity: 0; } }
+@keyframes cutout-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes cutout-pop { from { opacity: 0; transform: scale(0.6); } }
+@keyframes cutout-spin { to { transform: rotate(1turn); } }

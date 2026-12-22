@@ -1,40 +1,35 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { ExtensionRuntimeUiStatus, ExtensionUiHost } from '@cozy-extensions/sdk';
-import { loadModel } from './engine';
 
-type Status = ExtensionRuntimeUiStatus;
 const post = (body?: object): RequestInit => ({
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body ?? {}),
 });
 
-// The model comes from Studio's own download: it asks, fetches, resumes and checks the file.
-// The view reads the status, starts or cancels the download with the user's click, and loads the
-// verified file into memory only while Local model is selected.
+// The model comes from Studio's own download: it asks, fetches, resumes and checks the file. The view
+// reads the status and starts or cancels the download with the user's click.
 export function useHostModel(host: ExtensionUiHost, enabled: boolean) {
-  const { api } = host;
-  const [status, setStatus] = useState<Status | null>(null);
-  const [bytes, setBytes] = useState<Uint8Array | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const failed = useRef(false);
-  // Unload keeps the model out of memory until the user loads it again.
-  const [wanted, setWanted] = useState(true);
+  const { api, events } = host;
+  const [status, setStatus] = useState<ExtensionRuntimeUiStatus | null>(null);
+  const [error, setError] = useState<'statusError' | 'downloadError' | null>(null);
   const model = status?.models[0];
 
   const refresh = useCallback(async () => {
     try {
-      setStatus(await api.json<Status>('runtime'));
-      setError((current) => (current === 'statusError' ? '' : current));
+      setStatus(await api.json<ExtensionRuntimeUiStatus>('runtime'));
+      setError((current) => (current === 'statusError' ? null : current));
     } catch {
       setError('statusError');
     }
   }, [api]);
 
   useEffect(() => {
-    if (enabled) void refresh();
-  }, [enabled, refresh]);
+    if (!enabled) return;
+    void refresh();
+    // A download, a removal or a new folder from Settings reaches the view too.
+    return events.subscribe('extensions.runtime', () => void refresh());
+  }, [enabled, events, refresh]);
   const running = status?.job?.state === 'running';
   useEffect(() => {
     if (!enabled || !running) return;
@@ -42,61 +37,23 @@ export function useHostModel(host: ExtensionUiHost, enabled: boolean) {
     return () => clearInterval(timer);
   }, [enabled, running, refresh]);
 
-  // The answer is accepted only while its inputs still hold: Unload or a mode switch during the
-  // fetch drops the bytes instead of pinning 110 MiB and advertising a model nobody wants.
-  const modelFile = model?.installed ? model.files[0] : undefined;
-  useEffect(() => {
-    if (!enabled || !wanted || !modelFile || bytes || failed.current) {
-      setLoading(false);
-      return;
-    }
-    let stale = false;
-    setLoading(true);
-    loadModel(api, modelFile)
-      .then(
-        (next) => {
-          if (!stale) setBytes(next);
-        },
-        () => {
-          if (stale) return;
-          failed.current = true;
-          setError('badModel');
-        },
-      )
-      .finally(() => {
-        if (!stale) setLoading(false);
-      });
-    return () => {
-      stale = true;
-    };
-  }, [enabled, wanted, modelFile, bytes, api]);
-
   async function act(path: string, body?: object) {
-    setError('');
-    failed.current = false;
+    setError(null);
     try {
-      setStatus(await api.json<Status>(path, post(body)));
+      setStatus(await api.json<ExtensionRuntimeUiStatus>(path, post(body)));
     } catch {
       setError('downloadError');
     }
   }
   return {
-    status,
     model,
-    bytes,
-    loading,
+    job: status?.job && status.job.modelId === model?.id ? status.job : null,
+    /** The file to cut with, once Studio has it. */
+    file: model?.installed ? (model.files[0] ?? null) : null,
     error,
     refresh,
     download: () => model && act('runtime/download', { modelId: model.id }),
     cancel: () => act('runtime/cancel'),
-    unload() {
-      setBytes(null);
-      setWanted(false);
-    },
-    load() {
-      failed.current = false;
-      setError('');
-      setWanted(true);
-    },
   };
 }
+export type HostModel = ReturnType<typeof useHostModel>;

@@ -142,6 +142,16 @@ export async function buildExtension(name: string) {
       format: 'esm',
     }, `${name} depth worker`);
   }
+  if (manifest.id === 'cozy.cutout')
+    await bundle(
+      {
+        entrypoints: [path.join(folder, 'ui', 'cutWorker.ts')],
+        outdir: path.join(out, 'assets'),
+        target: 'browser',
+        format: 'esm',
+      },
+      `${name} worker`,
+    );
   if (depth || manifest.id === 'cozy.cutout') {
     const { copyCutoutEngine } = await import('../extensions/cutout/build');
     await copyCutoutEngine(resolveStudioDir().dir, out);
