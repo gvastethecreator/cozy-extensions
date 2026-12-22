@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "id": "cozy.comfyui",
   "kind": "code",
-  "version": "1.2.1",
-  "studio": ">=0.3.0",
+  "version": "1.3.0",
+  "studio": ">=1.0.0-beta.1",
   "title": "ComfyUI Starters",
-  "description": "Starter workflows with pinned model files, licenses and low-VRAM variants. Start and stop local ComfyUI from Studio.",
+  "description": "Ready-to-use models for ComfyUI, which you can start and stop from Studio.",
   "labels": {
     "es": {
       "title": "Flujos iniciales de ComfyUI",
-      "description": "Flujos iniciales con archivos de modelo fijados, licencias y variantes para poca VRAM. Inicia y detén tu ComfyUI local desde Studio."
+      "description": "Modelos listos para ComfyUI, que inicias y detienes desde Studio."
     }
   },
   "code": {
@@ -28,13 +28,13 @@
       {
         "name": "comfyui_status",
         "access": "read",
-        "description": "List detected installs, grants, running servers, owned handles and idle minutes. No paths.",
+        "description": "List detected installs, grants, running servers, owned handles, the saved memory profile, idle minutes, a start in progress and why the last start failed. No paths.",
         "input": "schemas/status.json"
       },
       {
         "name": "comfyui_start",
         "access": "write",
-        "description": "Start a detected ComfyUI install or reuse its running server. On user_action_required ask the user for approval or to click Launch in Desktop. Do not retry without their action.",
+        "description": "Start a detected ComfyUI install or reuse its running server. Without a profile it uses the one the user saved. On user_action_required ask the user for approval or to click Launch in Desktop, then check comfyui_status: allowing it can continue the start. Do not retry without their action. A failed start answers with its reason.",
         "input": "schemas/start.json"
       },
       {
@@ -52,11 +52,11 @@
           "labels": {
             "en": {
               "title": "SD 1.5 Quick",
-              "description": "The smallest real model: 512-pixel images in seconds, also on 4 GB cards."
+              "description": "Tests in seconds"
             },
             "es": {
               "title": "SD 1.5 rápido",
-              "description": "El modelo real más pequeño: imágenes de 512 píxeles en segundos, también con 4 GB."
+              "description": "Pruebas en segundos"
             }
           }
         },
@@ -66,11 +66,11 @@
           "labels": {
             "en": {
               "title": "SD 1.5 Image to image",
-              "description": "Redraws your image at about 512 pixels. Describe the result, not a change."
+              "description": "Redraws your image"
             },
             "es": {
               "title": "SD 1.5 imagen a imagen",
-              "description": "Redibuja tu imagen a unos 512 píxeles. Describe el resultado, no un cambio."
+              "description": "Redibuja tu imagen"
             }
           }
         },
@@ -80,11 +80,11 @@
           "labels": {
             "en": {
               "title": "SDXL-Lightning",
-              "description": "SDXL quality in 4 steps at 1024 pixels; works with SDXL LoRAs."
+              "description": "Good quality in 4 steps"
             },
             "es": {
               "title": "SDXL-Lightning",
-              "description": "Calidad SDXL en 4 pasos a 1024 píxeles; sirve con LoRAs de SDXL."
+              "description": "Buena calidad en 4 pasos"
             }
           }
         },
@@ -94,11 +94,11 @@
           "labels": {
             "en": {
               "title": "Z-Image Turbo",
-              "description": "The best image and lettering of the set, in 8 steps at 1024 pixels."
+              "description": "The best image of the group"
             },
             "es": {
               "title": "Z-Image Turbo",
-              "description": "La mejor imagen y el mejor texto del grupo, en 8 pasos a 1024 píxeles."
+              "description": "La mejor imagen del grupo"
             }
           }
         },
@@ -108,11 +108,11 @@
           "labels": {
             "en": {
               "title": "FLUX.2 klein 4B",
-              "description": "Fast 4-step images at 1024 pixels with clean text. Shares its encoder with Z-Image."
+              "description": "Fast, with clear text"
             },
             "es": {
               "title": "FLUX.2 klein 4B",
-              "description": "Imágenes rápidas en 4 pasos a 1024 píxeles con texto limpio. Comparte el codificador con Z-Image."
+              "description": "Rápido y con texto claro"
             }
           }
         },
@@ -122,11 +122,11 @@
           "labels": {
             "en": {
               "title": "FLUX.2 klein 4B Edit",
-              "description": "Edits one reference image from an instruction and keeps what you do not mention."
+              "description": "Changes only what you ask"
             },
             "es": {
               "title": "FLUX.2 klein 4B edición",
-              "description": "Edita una imagen de referencia con una instrucción y conserva lo que no mencionas."
+              "description": "Cambia solo lo que pides"
             }
           }
         },
@@ -136,11 +136,11 @@
           "labels": {
             "en": {
               "title": "Z-Image Turbo NVFP4",
-              "description": "Uses core ComfyUI nodes. GPUs without native NVFP4 support may run more slowly."
+              "description": "For recent RTX cards"
             },
             "es": {
               "title": "Z-Image Turbo NVFP4",
-              "description": "Usa nodos de ComfyUI. Las GPU sin soporte nativo para NVFP4 pueden tardar más."
+              "description": "Para tarjetas RTX recientes"
             }
           }
         },
@@ -150,11 +150,11 @@
           "labels": {
             "en": {
               "title": "FLUX.2 klein 4B NVFP4",
-              "description": "Uses core ComfyUI nodes. GPUs without native NVFP4 support may run more slowly."
+              "description": "For recent RTX cards"
             },
             "es": {
               "title": "FLUX.2 klein 4B NVFP4",
-              "description": "Usa nodos de ComfyUI. Las GPU sin soporte nativo para NVFP4 pueden tardar más."
+              "description": "Para tarjetas RTX recientes"
             }
           }
         },
@@ -164,11 +164,11 @@
           "labels": {
             "en": {
               "title": "Z-Image Turbo GGUF Q4_K_M",
-              "description": "Requires ComfyUI-GGUF for the diffusion model. Uses the standard Qwen text encoder loader."
+              "description": "Needs the ComfyUI-GGUF node pack"
             },
             "es": {
               "title": "Z-Image Turbo GGUF Q4_K_M",
-              "description": "Requiere ComfyUI-GGUF para el modelo de difusión. Usa el cargador estándar para el codificador Qwen."
+              "description": "Necesita los nodos ComfyUI-GGUF"
             }
           }
         },
@@ -178,11 +178,11 @@
           "labels": {
             "en": {
               "title": "FLUX.2 klein 4B GGUF Q4_K_M",
-              "description": "Requires ComfyUI-GGUF for the diffusion model. Uses the standard Qwen text encoder loader."
+              "description": "Needs the ComfyUI-GGUF node pack"
             },
             "es": {
               "title": "FLUX.2 klein 4B GGUF Q4_K_M",
-              "description": "Requiere ComfyUI-GGUF para el modelo de difusión. Usa el cargador estándar para el codificador Qwen."
+              "description": "Necesita los nodos ComfyUI-GGUF"
             }
           }
         }

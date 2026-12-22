@@ -140,11 +140,15 @@ Z-Image Turbo and FLUX.2 klein 4B each have two experimental text-to-image varia
 
 Each variant generated one 1024 × 1024 image in a local test. The minimum VRAM requirement remains unknown (`minVramGb: 0`). File sizes describe disk use. A matching file name on an existing server does not verify that file’s hash or license.
 
-Version 1.2.1 needs Extension API 1.6.0. Updating from 1.0.0 asks for the new `comfy.launch` permission. In Settings → Extensions, choose a detected install, set the idle time for new servers and click Start. Approve that install in Studio when prompted, then start it again. Comfy Desktop needs a click on Launch in its own window. Revoking the grant cancels a pending start and prevents future starts. A running server stays available until stopped, idle or the extension is disabled. Studio stops only the servers it started.
+Create → provider menu → **ComfyUI models** lists these presets. One button there adds the provider, downloads its files after the user's click and selects it when it is ready.
+
+Version 1.3.0 needs Extension API 1.6.0. In Settings → Extensions it shows each detected install with its state and one button: Start, Open for Comfy Desktop, or Stop for a server Studio started. The first start of an install asks for permission. Studio continues that start after Allow; Studio 1.0.0-beta.1 needs a second click on Start. Memory (`default`, `lowvram` or `cpu`) and the idle time are saved as soon as they change, and starts from Create and the ComfyUI status use them too. Revoking the grant cancels a pending start and prevents future starts. A running server stays available until stopped, idle or the extension is disabled. Studio stops only the servers it started.
+
+A failed start says why: `exited`, `no_answer`, `program` (its program could not run), `other_running`, `python_not_found`, `path_refused`, `desktop_not_found` or `start_failed`. The reason has a fixed text, so no local path or log line reaches the view or an agent.
 
 The revision 2 presets expose a checkpoint or diffusion model selector in Create. Studio lists that loader’s options from the saved ComfyUI server. Choosing a model overrides the pinned default for one run. Existing providers keep their saved controls.
 
-Agents can read `comfyui_status {}`. Full control adds `comfyui_start { installId?, profile? }` (default, lowvram or cpu) and `comfyui_stop { handle }`. Wait for the user's action on `user_action_required`. Only stop a server you started. An attached server has no handle. The extension uses `ctx.comfy` for process control. The build checks emitted bundles for direct process launch APIs.
+Agents can read `comfyui_status {}`, which includes the saved `profile`, a pending start in `starting` and the reason of the last failed one in `failure`. Full control adds `comfyui_start { installId?, profile? }` (default, lowvram or cpu; without one it uses the saved profile) and `comfyui_stop { handle }`. Wait for the user's action on `user_action_required`. Only stop a server you started. An attached server has no handle. The extension uses `ctx.comfy` for process control. The build checks emitted bundles for direct process launch APIs.
 
 ## Studio checkout
 

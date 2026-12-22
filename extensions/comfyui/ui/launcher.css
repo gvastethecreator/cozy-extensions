@@ -1,33 +1,57 @@
-.comfyui-launcher {
+.cui {
   display: grid;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--wb-line);
-  border-radius: var(--wb-radius);
-  color: var(--wb-ink);
-  font-size: 0.8125rem;
-  overflow-wrap: anywhere;
-}
-.comfyui-launcher :is(header, .comfyui-install, .comfyui-controls, form) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-.comfyui-launcher :is(header, .comfyui-install) { justify-content: space-between; }
-.comfyui-launcher .comfyui-install {
-  border-top: 1px solid var(--wb-line);
-  padding-top: var(--space-2);
-}
-.comfyui-launcher p { margin: 0; color: var(--wb-muted); }
-.comfyui-launcher [role="alert"] { color: var(--wb-danger); }
-.comfyui-launcher :is(form, .comfyui-controls) { align-items: end; }
-.comfyui-launcher label { display: grid; gap: var(--space-1); font-size: 0.75rem; }
-.comfyui-launcher :is(input, select) {
-  height: 2rem;
-  border: 1px solid var(--wb-line);
-  border-radius: var(--wb-radius);
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 12px;
   background: var(--wb-panel);
+  box-shadow: var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 4px 12px rgb(0 0 0 / 0.06));
+}
+.cui strong { font-size: var(--type-ui, 15px); font-weight: 600; line-height: 20px; overflow-wrap: anywhere; }
+/* A reason is read in full, on two lines when it needs them. */
+.cui .cv-header p > span { overflow: visible; white-space: normal; text-wrap: pretty; }
+.cui .cv-header p .cv-info { margin: -3px 0; }
+.cui .cv-header p .cv-dot { overflow: hidden; }
+.cui [data-outside] .cv-dot { background: none; box-shadow: inset 0 0 0 2px var(--wb-success); }
+.cui-install + .cui-install { padding-top: 10px; border-top: 1px solid var(--wb-line); }
+.cui-install .cv-header, .cui-starting { animation: cv-enter var(--cv-time) var(--cv-ease); }
+
+/* A start has no end to measure against: a light that travels. */
+.cui-starting { position: relative; height: 3px; margin-top: 12px; overflow: hidden; border-radius: 2px; background: color-mix(in srgb, var(--wb-ink) 10%, transparent); }
+.cui-starting::after { position: absolute; inset: 0 auto 0 0; width: 35%; border-radius: inherit; background: var(--wb-accent); content: ''; animation: cui-travel 1.6s ease-in-out infinite; }
+@keyframes cui-travel { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+
+.cui .cv-row + .cv-row { margin-top: 6px; }
+.cui .cv-segments button { min-width: 56px; }
+.cui-link {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border: var(--wb-border-width, 1px) solid var(--wb-line);
+  border-radius: var(--wb-radius);
   color: var(--wb-ink);
-  padding-inline: var(--space-2);
+  font-size: var(--type-sm, 13px);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--cv-fast) ease;
+}
+.cui-link:hover { background: var(--wb-well); }
+
+/* As light as the buttons beside it. */
+.cui .cv-bare button { border-color: var(--wb-line); }
+
+/* Settings on a phone: each control takes the full width under its name. */
+@container (max-width: 320px) {
+  .cui .cv-header { flex-wrap: wrap; align-items: flex-start; }
+  .cui .cv-header-text { flex-basis: calc(100% - 46px); }
+  .cui .cv-header-actions { flex: 1 1 100%; }
+  .cui .cv-header-actions > :is(button:not(.cv-action), a) { flex: 1; justify-content: center; }
+  .cui .cv-row { flex-direction: column; gap: 4px; align-items: stretch; }
+  .cui .cv-row + .cv-row { margin-top: 10px; }
+  .cui .cv-segments { flex: 1; }
+  .cui .cv-segments button { min-width: 0; padding-inline: 4px; }
+  .cui .cv-bare button { width: 100%; }
 }
