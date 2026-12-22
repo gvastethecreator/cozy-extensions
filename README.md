@@ -190,7 +190,7 @@ bun run pack           # write ZIPs and both release indexes to packs/
 - `packs/index.json` is a byte-for-byte copy of the root index for older clients. Keep it unchanged. The beta with Extension API 1.23 rejects the entire catalog if an offer declares an unknown permission.
 - `packs/index-api-1.38.json` is the candidate for the official catalog at the repository root. The first build carries over existing releases from `index.json`. Later builds update only the packed entries in the published versioned catalog. Studio reads this file directly. Its name comes from the Studio checkout and stays fixed across compatible API updates. Both indexes use schema version 1.
 
-The release list in `tools/pack.ts` selects the workflows to offer on first run. For each one, the index includes `default: true` and a `workflowOffer` with the recipe IDs and permissions from the built manifest. Studio checks those fields before installation. New installations start with these workflows off. Only the user can enable them.
+The release list in `tools/pack.ts` selects the workflows to offer on first run. Every entry carries the manifest's title, description and icon, which Studio shows before installation. For each workflow, the index also includes `default: true` and a `workflowOffer` with the recipe IDs and permissions from the built manifest. Studio checks those fields before installation. New installations start with these workflows off. Only the user can enable them.
 
 Release signing (Ed25519) is reserved: the index has a `signature` field and `pack` has a `--sign` hook, which refuses until signing is set up. Never commit signing keys.
 

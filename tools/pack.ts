@@ -79,13 +79,21 @@ async function packExtension(name: string, sign: boolean): Promise<ExtensionRele
   const manifest: CodeExtensionManifest = JSON.parse(
     await readFile(path.join(built.out, 'extension.json'), 'utf8'),
   );
+  const { contributes } = manifest.code;
+  const icon =
+    contributes?.rail?.icon ??
+    contributes?.workflows?.[0]?.icon ??
+    (contributes?.comfyLauncher ? 'comfy' : undefined);
   const archiveName = `${built.id}-${built.version}.zip`;
   await writeFile(path.join(PACKS_DIR, archiveName), archive);
   const entry: ExtensionReleaseEntry = {
     id: built.id,
     version: built.version,
     title: manifest.title,
+    // What Studio shows before install.
+    ...(manifest.description && { description: manifest.description }),
     ...(manifest.labels && { labels: manifest.labels }),
+    ...(icon && { icon }),
     tag: `${built.id}-v${built.version}`,
     archive: archiveName,
     sha256: sha256(archive),
