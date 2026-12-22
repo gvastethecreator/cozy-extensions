@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.visual-perception",
   "kind": "code",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "studio": ">=0.3.0",
   "title": "Visual Perception",
   "description": "Extract pixel-aligned normals, depth, masks and G-buffer maps.",
@@ -13,14 +13,15 @@
     }
   },
   "code": {
-    "studioApi": "^1.24.0",
+    "studioApi": "^1.38.0",
     "server": "server/index.js",
     "ui": {
       "entry": "ui/index.js",
       "mode": "module"
     },
     "permissions": [
-      "workflows.contribute"
+      "workflows.contribute",
+      "workflows.pixels"
     ],
     "contributes": {
       "workflows": [
@@ -62,6 +63,96 @@
           "output": {
             "fidelity": "registered"
           },
+          "mcp": "generate"
+        },
+        {
+          "recipeId": "object-mask",
+          "labels": {
+            "en": {
+              "title": "Object mask",
+              "description": "Pick a point and review a draft mask over the source."
+            },
+            "es": {
+              "title": "Máscara de objeto",
+              "description": "Elige un punto y revisa el borrador sobre la imagen."
+            }
+          },
+          "paramsVersion": 1,
+          "variation": "none",
+          "category": "create",
+          "icon": "sphere",
+          "card": "assets/segmentation-card.webp",
+          "tasks": {
+            "default": "image_edit",
+            "supported": [
+              "image_edit"
+            ]
+          },
+          "requires": {
+            "features": [
+              "precise_edit"
+            ],
+            "minInputImages": 1
+          },
+          "parameters": "schemas/object-mask.params.json",
+          "references": {
+            "max": 1
+          },
+          "composer": {
+            "dock": "workflow",
+            "sourceFirst": true,
+            "aspectFromSource": true
+          },
+          "referencePromptFallback": "Draft a black and white object mask.",
+          "mcp": "generate",
+          "sourcePixels": "input",
+          "reviewedEdit": {
+            "steps": true
+          }
+        },
+        {
+          "recipeId": "relative-depth",
+          "labels": {
+            "en": {
+              "title": "Relative depth",
+              "description": "Compare distances by color, without physical units."
+            },
+            "es": {
+              "title": "Profundidad relativa",
+              "description": "Compara distancias por color, sin medidas físicas."
+            }
+          },
+          "paramsVersion": 1,
+          "variation": "none",
+          "category": "create",
+          "icon": "sphere",
+          "card": "assets/depth-card.webp",
+          "tasks": {
+            "default": "image_edit",
+            "supported": [
+              "image_edit"
+            ]
+          },
+          "requires": {
+            "features": [
+              "precise_edit"
+            ],
+            "minInputImages": 1
+          },
+          "parameters": "schemas/relative-depth.params.json",
+          "references": {
+            "max": 1
+          },
+          "composer": {
+            "dock": "studio",
+            "sourceFirst": true,
+            "aspectFromSource": true,
+            "sourceRequired": {
+              "en": "Choose an image for relative depth.",
+              "es": "Elige una imagen para calcular la profundidad relativa."
+            }
+          },
+          "referencePromptFallback": "Show relative distance using warm colors near and cool colors far.",
           "mcp": "generate"
         }
       ]

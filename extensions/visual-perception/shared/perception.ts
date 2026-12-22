@@ -77,3 +77,34 @@ export const perception = defineWorkflow({
     };
   },
 });
+
+export const maskPrompt = 'Trace the source silhouette directly, preserving even its small asymmetries. Do not recenter or regularize the contour.';
+const depthPrompt = 'Create a smooth relative depth guide. Use Turbo colors from warm red near the camera through yellow and cyan to deep blue in the distance. Keep the original framing and silhouettes. Ignore surface color, texture and lighting. No numbers, scale or legend.';
+
+function guide(mask: boolean) {
+  return defineWorkflow({
+    buildSpec({ references, params, prompt, negativePrompt }) {
+      if (references.length !== 1) throw new Error('Select one source image.');
+      const instruction = mask ? buildVisualPerceptionPrompt({
+        mode: 'segmentation', segmentationVariant: 'geometric',
+        annotations: [{ point: [Number(params.y), Number(params.x)], mask_hex_color: '#FFFFFF' }],
+      }) : depthPrompt;
+      return {
+        task: 'image_edit',
+        prompt: prompt || (mask ? maskPrompt : depthPrompt),
+        negativePrompt,
+        directives: {
+          protocol: 'recipe-provider-directives/v1',
+          recipeId: mask ? 'object-mask' : 'relative-depth',
+          title: mask ? 'Object mask' : 'Relative depth',
+          sections: [{ title: 'Guide', directives: [directive('Specification', instruction)] }],
+        },
+        quality: { constraints: prompt && mask && prompt !== maskPrompt ? [maskPrompt] : [] },
+        references: [{ role: 'input', instruction: 'Preserve the boundaries and position of the source objects.' }],
+      };
+    },
+  });
+}
+
+export const objectMask = guide(true);
+export const relativeDepth = guide(false);

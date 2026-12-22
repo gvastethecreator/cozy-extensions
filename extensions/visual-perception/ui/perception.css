@@ -110,3 +110,12 @@
   outline: 2px solid var(--wb-accent-ink);
   outline-offset: 3px;
 }
+.vp-point, .vp-guide { display: grid; place-items: center; align-content: center; gap: 12px; height: 100%; width: 100%; min-width: 0; grid-template-columns: minmax(0,1fr); }
+.vp-guide { grid-template-rows: minmax(0, 1fr) auto; justify-items: stretch; padding-bottom: 12px; }
+.vp-scale { justify-self: center; display: flex; align-items: center; gap: 10px; width: min(90%, 420px); color: var(--wb-ink); }
+.vp-scale i { flex: 1; height: 8px; border-radius: 5px; background: linear-gradient(90deg,#bc2415,#ffe24e,#61ff84,#2ebcff,#351474); }
+.vp-point > button { position: relative; border: 0; padding: 0; background: var(--wb-well); cursor: crosshair; max-width: 100%; }
+.vp-point canvas { display: block; max-width: 100%; max-height: 56vh; }
+.vp-point label { display: flex; gap: 8px; align-items: center; padding: 8px; color: var(--wb-ink); }
+.vp-point i { position: absolute; width: 17px; height: 17px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 0 2px #111, inset 0 0 0 1px #111; transform: translate(-50%,-50%); pointer-events: none; }
+.vp-mask-status { gap: 4px; }

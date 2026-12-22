@@ -12,7 +12,8 @@ import {
   type VisualPerceptionMode,
 } from '../shared/contract';
 import schema from '../schemas/perception.params.json';
-import { perception } from '../shared/perception';
+import { createMaskView } from './MaskView';
+import { perception, objectMask, relativeDepth } from '../shared/perception';
 import { createAnnotator } from './Annotator';
 import en from './en.json';
 import es from './es.json';
@@ -188,5 +189,18 @@ export default defineUi((host) => {
       />
     );
   }
-  return { workflows: { 'visual-perception': { View, buildSpec: perception.buildSpec } } };
+  function Depth() {
+    const SourceStage = dock!.SourceStage!;
+    return <Layout title={t('relative.title')} icon={icon}
+      stage={<div className="vp-guide"><style>{css}</style>
+        <SourceStage title={t('add')} alt={t('result.yours')} />
+        <div className="vp-scale"><span>{t('relative.near')}</span><i /><span>{t('relative.far')}</span></div>
+      </div>}
+      controls={<Group name={t('relative.title')}>{t('relative.hint')}</Group>} />;
+  }
+  return { workflows: {
+    'visual-perception': { View, buildSpec: perception.buildSpec },
+    'object-mask': { View: createMaskView(host), buildSpec: objectMask.buildSpec },
+    'relative-depth': { View: Depth, buildSpec: relativeDepth.buildSpec },
+  } };
 });
