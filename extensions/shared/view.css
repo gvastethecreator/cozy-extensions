@@ -133,9 +133,9 @@
   cursor: pointer;
   transition: background-color var(--cv-fast) ease, color var(--cv-fast) ease;
 }
-.cv-segments button:not(:disabled):hover { color: var(--wb-ink); }
+.cv-segments button:not(:disabled, [aria-disabled]):hover { color: var(--wb-ink); }
 .cv-segments button[aria-checked='true'] { background: var(--accent-tint, var(--wb-panel)); color: var(--wb-ink); font-weight: 600; }
-.cv-segments button:disabled { cursor: default; opacity: 0.6; }
+.cv-segments button:is(:disabled, [aria-disabled]) { cursor: default; opacity: 0.6; }
 
 /* A reason and its fix, side by side with the icon. */
 .cv-notice {
@@ -185,7 +185,7 @@
 }
 
 /* Sliders: a thin track and a round thumb, like Studio's. */
-.cv input[type='range'] { width: 100%; height: 20px; margin: 0; appearance: none; background: transparent; cursor: pointer; }
+.cv input[type='range'] { width: 100%; height: 20px; margin: 0; border-radius: 6px; appearance: none; background: transparent; cursor: pointer; }
 .cv input[type='range']::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
@@ -283,6 +283,74 @@
 .cv .as-bar button:last-child { margin-left: auto; }
 .cv .as-bar button:last-child:enabled { border-color: transparent; background: var(--wb-ink); color: var(--wb-panel); }
 .cv .as-bar button:disabled { cursor: default; opacity: 0.5; }
+
+/* A switch: the knob slides, the track fills with the accent. */
+.cv .cv-switch {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  appearance: none;
+  background: color-mix(in srgb, var(--wb-ink) 20%, transparent);
+  cursor: pointer;
+  transition: background-color var(--cv-time) var(--cv-ease);
+}
+.cv .cv-switch::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  content: '';
+  transition: transform var(--cv-time) var(--cv-ease);
+}
+.cv .cv-switch:checked { background: var(--wb-accent); }
+.cv .cv-switch:checked::after { transform: translateX(14px); }
+.cv .cv-switch:disabled { cursor: default; opacity: 0.5; }
+
+/* A panel that hangs from its button. */
+.cv-pop { position: relative; display: grid; flex: none; }
+.cv-pop > .cv-action[aria-expanded='true'] { background: var(--accent-tint, var(--wb-well)); color: var(--wb-ink); }
+.cv-pop-panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  gap: 4px;
+  width: min(348px, calc(100vw - 32px));
+  max-height: min(70vh, 560px);
+  padding: 14px;
+  overflow: auto;
+  border-radius: 14px;
+  background: var(--wb-panel);
+  box-shadow: var(--shadow-overlay, 0 8px 32px rgb(0 0 0 / 0.24));
+  transition:
+    opacity var(--cv-fast) ease,
+    transform var(--cv-time) var(--cv-ease),
+    visibility 0s;
+}
+.cv-pop-panel:focus-visible { outline: none; }
+.cv-pop-panel[data-open='false'] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition-delay: 0s, 0s, var(--cv-fast);
+}
+/* On a phone the panel takes the width of the positioned block that holds the button. */
+@media (max-width: 640px) {
+  .cv-pop { position: static; }
+  .cv-pop-panel { top: auto; right: 12px; left: 12px; width: auto; margin-top: 35px; }
+}
+
+/* What a view shows while it prepares something. */
+.cv-skeleton { border-radius: 9px; background: color-mix(in srgb, var(--wb-ink) 7%, transparent); animation: cv-pulse 1.6s ease-in-out infinite; }
 
 @keyframes cv-pulse { 50% { opacity: 0.35; } }
 @keyframes cv-enter { from { opacity: 0; transform: translateY(4px); } }

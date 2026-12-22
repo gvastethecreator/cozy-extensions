@@ -1,6 +1,6 @@
 // The parts every Cozy view shares: a header that says what the view is and how it is doing, rows,
 // notices with their fix and empty states. A view adds `viewCss` to its own <style>.
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import viewCss from './view.css' with { type: 'text' };
 
 export { viewCss };
@@ -19,6 +19,45 @@ const LINES = {
   braces: [
     'M7 4a2 2 0 0 0 -2 2v3a2 3 0 0 1 -2 3a2 3 0 0 1 2 3v3a2 2 0 0 0 2 2',
     'M17 4a2 2 0 0 1 2 2v3a2 3 0 0 0 2 3a2 3 0 0 0 -2 3v3a2 2 0 0 1 -2 2',
+  ],
+  check: ['M5 12l5 5l10 -10'],
+  down: ['M6 9l6 6l6 -6'],
+  undo: ['M9 14l-4 -4l4 -4', 'M5 10h11a4 4 0 1 1 0 8h-1'],
+  folder: [
+    'M5 19l2.757 -7.351a1 1 0 0 1 .936 -.649h12.307a1 1 0 0 1 .986 1.164l-.996 5.211a2 2 0 0 1 -1.964 1.625h-14.026a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v2',
+  ],
+  wand: [
+    'M6 21l15 -15l-3 -3l-15 15l3 3',
+    'M15 6l3 3',
+    'M9 3a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2',
+    'M19 13a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2',
+  ],
+  robot: [
+    'M6 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -4',
+    'M12 2v2',
+    'M9 12v9',
+    'M15 12v9',
+    'M5 16l4 -2',
+    'M15 14l4 2',
+    'M9 18h6',
+    'M10 8v.01',
+    'M14 8v.01',
+  ],
+  spinner: ['M12 3a9 9 0 1 0 9 9'],
+  refresh: ['M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4', 'M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4'],
+  stop: ['M5 7a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -10'],
+  link: ['M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6', 'M11 13l9 -9', 'M15 4h5v5'],
+  history: ['M12 7v5l3 3', 'M13 20.94a9 9 0 1 0 -4.087 -.49', 'M4 21h5v-5'],
+  adjust: [
+    'M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+    'M4 6l8 0',
+    'M16 6l4 0',
+    'M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+    'M4 12l2 0',
+    'M10 12l10 0',
+    'M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+    'M4 18l11 0',
+    'M19 18l1 0',
   ],
   picker: ['M11 7l6 6', 'M4 16l11.7 -11.7a1 1 0 0 1 1.4 0l2.6 2.6a1 1 0 0 1 0 1.4l-11.7 11.7h-4v-4'],
 } as const;
@@ -204,7 +243,15 @@ export function Segments<Value extends string>({
 }: {
   label: string;
   value: Value;
-  options: readonly { value: Value; label: ReactNode }[];
+  options: readonly {
+    value: Value;
+    label: ReactNode;
+    /** The option's name when its label is a picture. */
+    name?: string;
+    tip?: string;
+    /** Stays in reach, so its tooltip can say why. */
+    off?: boolean;
+  }[];
   disabled?: boolean;
   onChange: (value: Value) => void;
 }) {
@@ -217,15 +264,19 @@ export function Segments<Value extends string>({
           id={id + option.value}
           type="button"
           role="radio"
+          aria-label={option.name}
           aria-checked={option.value === value}
+          aria-disabled={option.off || undefined}
+          data-tooltip={option.tip ?? option.name}
           tabIndex={option.value === value ? 0 : -1}
           disabled={disabled}
-          onClick={() => onChange(option.value)}
+          onClick={() => !option.off && onChange(option.value)}
           onKeyDown={(event) => {
             const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
             if (!step) return;
             event.preventDefault();
             const next = options[(index + step + options.length) % options.length]!;
+            if (next.off) return;
             onChange(next.value);
             document.getElementById(id + next.value)?.focus();
           }}
@@ -248,6 +299,111 @@ export function Progress({ label, done, total }: { label: string; done: number; 
       aria-valuenow={done}
     >
       <span style={{ width: Math.min(100, (100 * done) / (total || 1)) + '%' }} />
+    </div>
+  );
+}
+
+/** An on or off choice that is saved at once. Name it with `label` or a surrounding <label>. */
+export function Switch({
+  checked,
+  label,
+  disabled,
+  onChange,
+}: {
+  checked: boolean;
+  label: string;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <input
+      type="checkbox"
+      role="switch"
+      className="cv-switch"
+      aria-label={label}
+      checked={checked}
+      disabled={disabled}
+      onChange={(event) => onChange(event.currentTarget.checked)}
+    />
+  );
+}
+
+/**
+ * A panel under the button that opens it. It stays mounted, so it can animate out; while closed it
+ * is out of reach. Escape and a press outside close it, and focus returns to its button.
+ */
+export function Popover({
+  icon,
+  label,
+  open,
+  disabled,
+  trigger,
+  onOpenChange,
+  children,
+}: {
+  icon?: ViewIcon;
+  label: string;
+  open: boolean;
+  disabled?: boolean;
+  /** The button's content when an icon alone is not enough. */
+  trigger?: ReactNode;
+  onOpenChange: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const close = useRef(onOpenChange);
+  close.current = onOpenChange;
+  useEffect(() => {
+    if (!open) return;
+    panel.current?.focus({ preventScroll: true });
+    const press = (event: PointerEvent) => {
+      const target = event.target as Element;
+      // A Studio dropdown inside the panel draws its list outside of it.
+      if (!root.current?.contains(target) && !target.closest?.('[role="listbox"]')) close.current(false);
+    };
+    document.addEventListener('pointerdown', press, true);
+    return () => document.removeEventListener('pointerdown', press, true);
+  }, [open]);
+  return (
+    <div
+      ref={root}
+      className="cv-pop"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !open || event.defaultPrevented) return;
+        event.stopPropagation();
+        onOpenChange(false);
+        button.current?.focus();
+      }}
+    >
+      <button
+        ref={button}
+        type="button"
+        className={trigger ? 'cv-pop-button' : 'cv-action'}
+        data-tooltip={trigger || open ? undefined : label}
+        aria-label={label}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={id}
+        disabled={disabled}
+        onClick={() => onOpenChange(!open)}
+      >
+        {trigger ?? (icon ? <Icon name={icon} size={18} /> : null)}
+      </button>
+      <div
+        ref={panel}
+        id={id}
+        role="dialog"
+        aria-label={label}
+        tabIndex={-1}
+        className="cv-pop-panel"
+        data-open={open}
+        inert={!open}
+      >
+        {children}
+      </div>
     </div>
   );
 }
