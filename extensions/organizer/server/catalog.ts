@@ -82,3 +82,29 @@ export async function queryCatalog(
     truncated,
   };
 }
+
+/** Images of a workspace read to learn which of its tags are in use. */
+const TAG_SAMPLE = 1000;
+
+/**
+ * The existing tags that the newest images still have. Studio keeps the name of a tag that no
+ * image has any more, as after an undone run, and such a name says nothing about the workspace.
+ */
+export async function tagsInUse(
+  catalog: ExtensionServerContext['catalog'],
+  existing: Record<string, string[]>,
+): Promise<Record<string, string[]>> {
+  const entries = Object.entries(existing).map(async ([workspaceId, tags]) => {
+    const used = new Set<string>();
+    let cursor: string | null = null;
+    for (let read = 0; read < TAG_SAMPLE && used.size < tags.length; read += 200) {
+      // eslint-disable-next-line no-await-in-loop -- pages follow the catalog cursor.
+      const page = await catalog.page({ workspaceId, limit: 200, ...(cursor ? { cursor } : {}) });
+      for (const image of page.images) for (const tag of image.tags) used.add(tag);
+      cursor = page.nextCursor;
+      if (!cursor) break;
+    }
+    return [workspaceId, tags.filter((tag) => used.has(tag))] as const;
+  });
+  return Object.fromEntries(await Promise.all(entries));
+}

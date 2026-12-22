@@ -5,8 +5,10 @@ import {
   applyPlan,
   cancelPlan,
   confirmPlan,
+  dismissPlan,
   getPlan,
   proposePlan,
+  runningPlan,
   stopAnalyses,
   suggestPlan,
   undoPlan,
@@ -14,8 +16,13 @@ import {
 } from './plans';
 import { PLAN_DATABASE_FILE, openPlanStore } from './store';
 import { parseSettingsPatch, readOrganizerSettings } from '../shared/settings';
+import runtimeCatalog from '../runtime/catalog.json' with { type: 'json' };
 
 type Input = Record<string, unknown>;
+
+/** The size of the model Studio recommends, as the plan settings show it beside Download. */
+const { model, mmproj } = runtimeCatalog.models.find((entry) => entry.recommended) ?? runtimeCatalog.models[0]!;
+const downloadBytes = model.size + mmproj.size;
 
 /** Errors as `{ error, code }`; a ToolError keeps its status, anything else is a 500. */
 function errorResponse(error: unknown) {
@@ -86,12 +93,13 @@ export default defineServer((ctx) => {
       if (method === 'PUT') return Response.json(await updateSettings(await bodyOf(request)));
     }
     if (parts[0] === 'vision-status' && parts.length === 1 && method === 'GET') {
-      // The local model's state for the view: which models are downloaded, never paths.
-      try {
-        return Response.json(await ctx.runtime.status());
-      } catch {
-        return Response.json({ available: false, models: [], engineInstalled: false });
-      }
+      // The local model's state for the view: whether one is downloaded and its size, never paths.
+      const status = await ctx.runtime.status().catch(() => null);
+      return Response.json({
+        available: status?.available ?? false,
+        ready: status?.models.some((model) => model.installed) ?? false,
+        downloadBytes,
+      });
     }
     if (parts[0] === 'workspaces' && parts.length === 1 && method === 'GET')
       return Response.json({ workspaces: await ctx.catalog.workspaces() });
@@ -118,7 +126,7 @@ export default defineServer((ctx) => {
       });
     }
     if (parts[0] !== 'plans') return Response.json({ error: 'Not found' }, { status: 404 });
-    if (parts.length === 1 && method === 'GET') return Response.json({ plans: store.list(20) });
+    if (parts.length === 1 && method === 'GET') return Response.json({ plans: store.list(20), running: runningPlan(plans) });
     if (parts.length === 2 && parts[1] === 'suggest' && method === 'POST')
       return Response.json(await suggestPlan(plans, await bodyOf(request)));
     if (parts.length === 2 && method === 'GET') return Response.json(getPlan(plans, { planId: parts[1] }));
@@ -134,6 +142,7 @@ export default defineServer((ctx) => {
         return Response.json(body.apply === true ? await applyPlan(plans, confirmed.id, 'ui') : confirmed);
       }
       if (parts[2] === 'undo') return Response.json(await undoPlan(plans, planId));
+      if (parts[2] === 'dismiss') return Response.json(await dismissPlan(plans, planId));
       if (parts[2] === 'cancel') return Response.json(await cancelPlan(plans, planId));
     }
     return Response.json({ error: 'Not found' }, { status: 404 });

@@ -7,6 +7,7 @@ import {
   MAX_ORGANIZER_IMAGES,
   type OrganizerErrorCode,
   type OrganizerPlan,
+  type OrganizerLocale,
   type OrganizerPlanGroup,
 } from '../shared/plan';
 import type { OrganizerSettings } from '../shared/settings';
@@ -18,7 +19,7 @@ import {
   slugTag,
   tagKey,
 } from '../shared/tags';
-import { queryCatalog, type OrganizerImage, type OrganizerScopeResult } from './catalog';
+import { queryCatalog, tagsInUse, type OrganizerImage, type OrganizerScopeResult } from './catalog';
 import type { PlanStore } from './store';
 import { lookAtImages, visionVocabulary, wildcardTags } from './vision';
 
@@ -33,6 +34,10 @@ const MAX_ORGANIZE_BATCH = 100;
 const MAX_RUN_OPERATIONS_PER_WORKSPACE = 90;
 /** Extra tags one image may get on top of its group's tags. */
 const MAX_IMAGE_EXTRA_TAGS = 5;
+/** Extra tags one image gets from the words of its prompt, which say less than a look at it. */
+const MAX_TEXT_EXTRA_TAGS = 3;
+/** A word of a prompt becomes a new tag only when this many images have it. */
+const MIN_TEXT_TAG_USES = 2;
 const CONTROL_CHAR = /[\u0000-\u001f\u007f]/u;
 
 const fail = (code: OrganizerErrorCode, message: string, status: 400 | 404 | 409 = 400) =>
@@ -216,6 +221,7 @@ export async function proposePlan(context: PlanContext, args: Input): Promise<Or
     totalImages: new Set([...resolved.groups.flatMap((group) => group.imageIds), ...unchangedIds])
       .size,
     groups: resolved.groups,
+    existingCollections: found.existingCollectionsByWorkspace,
     unchangedIds,
     operationIds: [],
     skippedImageIds: resolved.skipped,
@@ -389,7 +395,21 @@ async function dropDriftedImages(context: PlanContext, plan: OrganizerPlan) {
   return { plan: next, drifted: [...drifted] };
 }
 
-/** Writes a confirmed plan through `ctx.catalog.organize`, one saved batch at a time. */
+/** Back to review: an apply that wrote nothing leaves a plan the user can edit and try again. */
+const backToReview = (context: PlanContext, plan: OrganizerPlan, message: string) =>
+  context.store.save({
+    ...plan,
+    status: 'pending_review',
+    error: message.slice(0, 500),
+    confirmedAt: null,
+    updatedAt: now(),
+  });
+
+/**
+ * Writes a confirmed plan through `ctx.catalog.organize`, one saved batch at a time. When it
+ * stops before the first write, the plan returns to `pending_review`; after one, it is `failed`
+ * and keeps what was written, to finish or undo.
+ */
 export async function applyPlan(
   context: PlanContext,
   planId: unknown,
@@ -405,16 +425,23 @@ export async function applyPlan(
         'Confirm the organizer plan in Studio before applying it.',
         409,
       );
-    const drift = await dropDriftedImages(context, existing);
-    if (drift.drifted.length > 0)
-      throw fail(
-        'plan_stale',
-        `${drift.drifted.length} images changed since the plan was made and left it. Review the plan again.`,
-        409,
-      );
-    existing = drift.plan;
-
     const applied = new Set(existing.appliedBatches ?? []);
+    const refuse = (error: ToolError) => {
+      if (applied.size === 0) backToReview(context, existing, error.message);
+      else context.store.save({ ...existing, status: 'failed', error: error.message, updatedAt: now() });
+      return error;
+    };
+    const drift = await dropDriftedImages(context, existing);
+    existing = drift.plan;
+    if (drift.drifted.length > 0)
+      throw refuse(
+        fail(
+          'plan_stale',
+          `${drift.drifted.length} images changed since the plan was made and left it. Review the plan again.`,
+          409,
+        ),
+      );
+
     const batches = planBatches(existing.groups, applied);
     if (batches.length === 0) {
       if (applied.size > 0) {
@@ -427,19 +454,23 @@ export async function applyPlan(
           updatedAt: at,
         });
       }
-      throw invalid('Select at least one group with images to apply.');
+      throw refuse(invalid('Select at least one group with images to apply.'));
     }
     const perWorkspace = new Map<string, number>();
     for (const batch of batches)
       perWorkspace.set(batch.workspaceId, (perWorkspace.get(batch.workspaceId) ?? 0) + 1);
     const crowded = [...perWorkspace.values()].find((count) => count > MAX_RUN_OPERATIONS_PER_WORKSPACE);
     if (crowded !== undefined)
-      throw fail(
-        'too_many_batches',
-        `This plan needs ${crowded} changes in one workspace; the most is ${MAX_RUN_OPERATIONS_PER_WORKSPACE}. Apply fewer groups.`,
+      throw refuse(
+        fail(
+          'too_many_batches',
+          `This plan needs ${crowded} changes in one workspace; the most is ${MAX_RUN_OPERATIONS_PER_WORKSPACE}. Apply fewer groups.`,
+        ),
       );
 
-    let current = context.store.save({ ...existing, status: 'applying', error: null, updatedAt: now() });
+    // From here on the plan is part of the history, also when it was a draft.
+    const { draft, ...stored } = existing;
+    let current = context.store.save({ ...stored, status: 'applying', error: null, updatedAt: now() });
     for (const batch of batches) {
       try {
         // eslint-disable-next-line no-await-in-loop -- each batch is saved before the next one.
@@ -461,12 +492,14 @@ export async function applyPlan(
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Failed to apply organize batches.';
-        context.store.save({
-          ...current,
-          status: 'failed',
-          error: message.slice(0, 500),
-          updatedAt: now(),
-        });
+        if (current.appliedBatches?.length)
+          context.store.save({
+            ...current,
+            status: 'failed',
+            error: message.slice(0, 500),
+            updatedAt: now(),
+          });
+        else backToReview(context, { ...current, ...(draft ? { draft } : {}) }, message);
         throw fail('apply_failed', message.slice(0, 300), 409);
       }
     }
@@ -589,16 +622,75 @@ export function nearCollection(name: string, existing: readonly string[]): strin
   });
 }
 
+/** Organize calls the group's base change and one extra tag need, at 100 images per call. */
+const callsFor = (images: number) => Math.ceil(images / MAX_ORGANIZE_BATCH);
+
+/**
+ * Keeps a workspace's groups inside one run: the extra tags that the most images use stay, the
+ * least used go. A group without a name or a tag left stays unchanged. Suggest uses it, so its
+ * own plan can always be applied as it is.
+ */
+function fitRun(groups: OrganizerPlanGroup[], unchangedIds: string[]): OrganizerPlanGroup[] {
+  const bySize = [...groups].sort((a, b) => b.imageIds.length - a.imageIds.length);
+  let budget = MAX_RUN_OPERATIONS_PER_WORKSPACE;
+  const fitted = new Set<OrganizerPlanGroup>();
+  for (const group of bySize) {
+    const calls = group.collection || group.tags.length ? callsFor(group.imageIds.length) : 0;
+    if (calls > budget) continue;
+    budget -= calls;
+    fitted.add(group);
+  }
+  const extras = [...fitted].flatMap((group) => {
+    const uses = new Map<string, number>();
+    for (const tag of Object.values(group.imageTags ?? {}).flat())
+      uses.set(tag, (uses.get(tag) ?? 0) + 1);
+    return [...uses].map(([tag, count]) => ({ group, tag, count }));
+  });
+  const keep = new Map<OrganizerPlanGroup, Set<string>>();
+  for (const { group, tag, count } of extras.sort((a, b) => b.count - a.count)) {
+    if (callsFor(count) > budget) continue;
+    budget -= callsFor(count);
+    keep.set(group, (keep.get(group) ?? new Set()).add(tag));
+  }
+  return groups.flatMap((group) => {
+    const { imageTags, ...rest } = group;
+    const kept: Record<string, string[]> = {};
+    if (fitted.has(group))
+      for (const [id, tags] of Object.entries(imageTags ?? {})) {
+        const own = tags.filter((tag) => keep.get(group)?.has(tag));
+        if (own.length) kept[id] = own;
+      }
+    const named = fitted.has(group) && (group.collection !== '' || group.tags.length > 0);
+    const imageIds = named ? group.imageIds : group.imageIds.filter((id) => kept[id]);
+    unchangedIds.push(...group.imageIds.filter((id) => !imageIds.includes(id)));
+    if (!imageIds.length) return [];
+    return [{ ...rest, imageIds, ...(Object.keys(kept).length ? { imageTags: kept } : {}) }];
+  });
+}
+
 /**
  * The merge pass. Per workspace it folds tags and collections by their normalized name onto the
  * workspace's existing name when there is one (for collections, also a nearly equal one), else
- * onto the most used spelling. Then it groups
- * images by collection: tags every image of a group shares become the group's tags, the rest
- * stay that image's own extras. Images with nothing to add stay unchanged.
+ * onto the most used spelling. A new tag that fewer than `minTagUses` images have is left out.
+ * Then it groups images by collection: tags every image of a group shares become the group's
+ * tags, the most used of the rest stay that image's own extras. Images with nothing to add stay
+ * unchanged, and each workspace's groups fit one run.
  */
 function mergeResults(
   results: ImageResult[],
   vocabulary: Pick<OrganizerScopeResult, 'existingTagsByWorkspace' | 'existingCollectionsByWorkspace'>,
+  {
+    locale,
+    minTagUses,
+    maxExtraTags,
+    wanted = [],
+  }: {
+    locale: OrganizerLocale;
+    minTagUses: number;
+    maxExtraTags: number;
+    /** Words of the user's guidance and lists: kept and preferred, as the workspace's tags are. */
+    wanted?: readonly string[];
+  },
 ) {
   const byWorkspace = new Map<string, ImageResult[]>();
   for (const result of results)
@@ -607,6 +699,7 @@ function mergeResults(
   const unchangedIds: string[] = [];
   const newTags = new Set<string>();
   for (const [workspaceId, items] of byWorkspace) {
+    const workspaceGroups: OrganizerPlanGroup[] = [];
     const canonical = (names: string[], existing: readonly string[], key: (value: string) => string) => {
       const counts = new Map<string, Map<string, number>>();
       for (const name of names) {
@@ -636,11 +729,16 @@ function mergeResults(
       existingCollections,
       collectionKey,
     );
-    const collectionOf = (name: string) => nearCollection(name, existingCollections) ?? foldedCollection(name);
+    const collectionOf = (name: string) =>
+      existingFor(name, existingCollections) ?? topicFor(name)?.names[locale] ?? foldedCollection(name);
+    const tagUses = new Map<string, number>();
+    for (const item of items)
+      for (const tag of new Set(item.tags.map(tagName))) tagUses.set(tag, (tagUses.get(tag) ?? 0) + 1);
+    const preferred = (tag: string) => knownTags.has(tagKey(tag)) || wanted.includes(tag);
+    const useful = (tag: string) => preferred(tag) || tagUses.get(tag)! >= minTagUses;
     const byCollection = new Map<string, { collection: string; items: ImageResult[] }>();
     for (const item of items) {
-      const tags = [...new Set(item.tags.map(tagName))];
-      for (const tag of tags) if (!knownTags.has(tagKey(tag))) newTags.add(tag);
+      const tags = [...new Set(item.tags.map(tagName))].filter(useful);
       const collection = item.collection ? collectionOf(item.collection) : '';
       if (!collection && tags.length === 0) {
         unchangedIds.push(item.id);
@@ -651,18 +749,27 @@ function mergeResults(
       entry.items.push({ ...item, tags });
       byCollection.set(key, entry);
     }
-    for (const entry of [...byCollection.values()].sort((a, b) => b.items.length - a.items.length)) {
+    // The largest first, and the images that only get tags last.
+    for (const entry of [...byCollection.values()].sort(
+      (a, b) => Number(!a.collection) - Number(!b.collection) || b.items.length - a.items.length,
+    )) {
       const shared = entry.items[0]!.tags.filter((tag) =>
         entry.items.every((item) => item.tags.includes(tag)),
       );
       const sharedSet = new Set(shared);
       const imageTags: Record<string, string[]> = {};
       for (const item of entry.items) {
-        const extra = item.tags.filter((tag) => !sharedSet.has(tag)).slice(0, MAX_IMAGE_EXTRA_TAGS);
+        const extra = item.tags
+          .filter((tag) => !sharedSet.has(tag))
+          .sort(
+            (a, b) =>
+              Number(preferred(b)) - Number(preferred(a)) || tagUses.get(b)! - tagUses.get(a)!,
+          )
+          .slice(0, maxExtraTags);
         if (extra.length) imageTags[item.id] = extra;
       }
-      groups.push({
-        id: `grp_${groups.length + 1}_${crypto.randomUUID().slice(0, 6)}`,
+      workspaceGroups.push({
+        id: `grp_${groups.length + workspaceGroups.length + 1}_${crypto.randomUUID().slice(0, 6)}`,
         workspaceId,
         collection: entry.collection,
         tags: shared,
@@ -672,49 +779,65 @@ function mergeResults(
         included: true,
       });
     }
+    const fitted = fitRun(workspaceGroups, unchangedIds);
+    for (const group of fitted)
+      for (const tag of [...group.tags, ...Object.values(group.imageTags ?? {}).flat()])
+        if (!knownTags.has(tagKey(tag))) newTags.add(tag);
+    groups.push(...fitted);
   }
   return { groups, unchangedIds, newTags: [...newTags] };
 }
 
 // --- Suggest: the zero-cost text heuristic ---------------------------------------------------
 
-const TOPIC_CLUSTERS: Array<{ collection: string; tag: string; hint: string; pattern: RegExp }> = [
+interface Topic {
+  /** The collection's name in each language Studio has. */
+  names: Record<OrganizerLocale, string>;
+  /** Names earlier versions gave it, so an existing collection is found again. */
+  earlier?: readonly string[];
+  tag: string;
+  hint: string;
+  pattern: RegExp;
+}
+
+const TOPIC_CLUSTERS: Topic[] = [
   {
-    collection: 'Characters & Portraits',
+    names: { en: 'Characters & portraits', es: 'Personajes y retratos' },
     tag: 'character',
     hint: 'people and creatures, alone or in sheets',
     pattern:
       /\b(character|portrait|face|hero|villain|knight|mage|warrior|avatar|person|girl|boy|man|woman|creature|monster|mascot|turnaround|sheet|expression)\b/i,
   },
   {
-    collection: 'Environments & Worlds',
+    names: { en: 'Environments & worlds', es: 'Entornos y mundos' },
     tag: 'environment',
     hint: 'places, buildings and landscapes',
     pattern:
       /\b(landscape|environment|forest|city|street|room|interior|exterior|sky|mountain|dungeon|castle|temple|ocean|architecture|building|scene|backdrop|background)\b/i,
   },
   {
-    collection: 'Graphics & Layouts',
+    names: { en: 'Graphics & posters', es: 'Gráficos y carteles' },
+    earlier: ['Graphics & Layouts'],
     tag: 'graphic',
     hint: 'posters, ornamental frames, logos and interface screens',
     pattern: /\b(poster|logo|frame|border|emblem|icon|ui|interface|hud|menu|badge|banner|typography|layout|flyer)\b/i,
   },
   {
-    collection: 'Items & Props',
+    names: { en: 'Items & props', es: 'Objetos' },
     tag: 'props',
     hint: 'objects, weapons, tools and vehicles, alone or in sheets',
     pattern:
       /\b(item|prop|sword|weapon|shield|potion|artifact|chest|tool|vehicle|ship|car|truck|bike|motorcycle|plane|train|boat|food|product|object|bottle|key)\b/i,
   },
   {
-    collection: 'Style & Lookdev',
+    names: { en: 'Style & lookdev', es: 'Estilo y acabado' },
     tag: 'lookdev',
     hint: 'tests of one look or style',
     pattern:
       /\b(pixel|isometric|watercolor|oil|cel|anime|comic|cyberpunk|noir|sketch|concept|clay|lowpoly|voxel|vector|minimal|retro|vaporwave)\b/i,
   },
   {
-    collection: 'Lighting & Mood',
+    names: { en: 'Lighting & mood', es: 'Luz y ambiente' },
     tag: 'mood',
     hint: 'studies of light and atmosphere',
     pattern:
@@ -722,31 +845,85 @@ const TOPIC_CLUSTERS: Array<{ collection: string; tag: string; hint: string; pat
   },
 ];
 
+/** The topic a suggested collection name stands for, in either language. */
+const topicFor = (name: string) =>
+  TOPIC_CLUSTERS.find((topic) => Object.values(topic.names).includes(name));
+
+/**
+ * The workspace collection a suggested name lands in. A topic is looked up by its name in every
+ * language, so a change of Studio's language does not split a collection in two.
+ */
+const existingFor = (name: string, existing: readonly string[]) => {
+  const topic = topicFor(name);
+  const names = topic ? [name, ...Object.values(topic.names), ...(topic.earlier ?? [])] : [name];
+  return names.map((candidate) => nearCollection(candidate, existing)).find(Boolean);
+};
+
+/** Words of a prompt that say nothing about what to look for later. */
 const STOP_WORDS = new Set(
-  'the and with for that this from into your their image create generate generated imported style high detail detailed quality best render art soft light very over under'.split(
-    ' ',
-  ),
+  [
+    'the and with for that this from into onto your their its her his hers him she they them our out off are was were been being has have had not but all any each few some such than then too who whose which what when where while there here',
+    'image images picture photo photograph photography photographic create generate generated imported make made use used using add show shows showing featuring feature features include includes including style styled high low detail details detailed quality best render rendered rendering art artwork very over under above below behind beside between near next around across along against through within without upon toward towards inside outside front back side top bottom left right center centre middle foreground',
+    'one two three four five six seven eight nine ten first second third single double both another other several many more most less least only just also like same every whole full half',
+    'soft light lit dark bright deep rich warm cool cold hot clean clear sharp smooth rough fine bold strong subtle heavy thin thick wide narrow tall short long small large big huge tiny little great good beautiful pretty nice perfect simple complex modern old new young ancient fresh dry wet round flat open closed empty visible natural realistic real true pure plain delicate elegant dramatic intricate vibrant gentle quiet calm loose tight slow fast',
+    'red orange yellow green blue purple violet pink brown black white gray grey gold golden silver teal cyan magenta crimson emerald amber ivory cream beige navy color colors colour colours colored coloured palette tone tones',
+    'shot view angle camera lens focus frame framed composition scene close closeup mid medium aspect ratio resolution pixels size background text edge edges surface texture textures pattern shape shapes line lines space area part parts piece pieces set',
+  ]
+    .join(' ')
+    .split(' '),
 );
+/** An "-ing" word is what someone does in the picture, not what it is of. */
+const isStopWord = (word: string) =>
+  STOP_WORDS.has(word) || (word.length > 5 && /(?:ing|ly)$/.test(word));
+/** Words of one prompt that may become tags, before the ones that no other image has go. */
+const MAX_TEXT_CANDIDATES = 12;
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Tags from one image's own text: existing workspace tags it mentions, then its top words. */
-function ownCandidateTags(text: string, existing: readonly string[], guidance: readonly string[]) {
+interface KnownTag {
+  tag: string;
+  pattern: RegExp;
+}
+/** Tags looked up in prompts; `sail-boat` also matches "sail boat". */
+const lookup = (tags: readonly string[]): KnownTag[] =>
+  tags
+    .filter((tag) => tag.length >= 3)
+    .map((tag) => ({
+      tag,
+      pattern: new RegExp(`\\b${escapeRegExp(tag).replace(/[-_]/g, '[\\s_-]')}\\b`, 'i'),
+    }));
+
+/**
+ * Tag candidates from one image's own text: workspace tags it mentions, then words of the user's
+ * guidance and lists, then its top words.
+ */
+function ownCandidateTags(
+  text: string,
+  existing: readonly KnownTag[],
+  guidance: readonly string[],
+  lists: readonly KnownTag[],
+  listLimit: number,
+) {
   const tags: string[] = [];
   const add = (tag: string | null) => {
     if (tag && !tags.includes(tag)) tags.push(tag);
   };
   const lower = text.toLowerCase();
-  for (const tag of existing) {
+  for (const { tag, pattern } of existing) {
     if (tags.length >= 2) break;
-    if (tag.length >= 3 && new RegExp(`\\b${escapeRegExp(tag)}\\b`, 'i').test(lower)) add(tag);
+    if (pattern.test(lower)) add(tag);
   }
   for (const term of guidance) if (lower.includes(term)) add(term);
+  const own = tags.length;
+  for (const { tag, pattern } of lists) {
+    if (tags.length - own >= listLimit) break;
+    if (pattern.test(lower)) add(tag);
+  }
   const counts = new Map<string, number>();
   for (const word of lower.match(/[a-z][a-z0-9_-]{2,20}/g) ?? [])
-    if (!STOP_WORDS.has(word)) counts.set(word, (counts.get(word) ?? 0) + 1);
+    if (!isStopWord(word)) counts.set(word, (counts.get(word) ?? 0) + 1);
   for (const [word] of [...counts.entries()].sort((a, b) => b[1] - a[1])) {
-    if (tags.length >= 3) break;
+    if (tags.length >= MAX_TEXT_CANDIDATES) break;
     add(slugTag(word));
   }
   return tags;
@@ -776,18 +953,25 @@ export function planScope(input: Input) {
   };
 }
 
+/** The words of the user's guidance that can become tags. */
+const guidanceTerms = (guidance: string | null) =>
+  (guidance?.toLowerCase().match(/[a-z][a-z0-9_-]{2,20}/g) ?? []).filter((term) => !isStopWord(term));
+
 /** Image results from each image's own prompt and existing tags (the free text heuristic). */
-function textResults(found: OrganizerScopeResult, guidanceText: string | null): Map<string, ImageResult> {
-  const guidance = guidanceText
-    ? (guidanceText.toLowerCase().match(/[a-z][a-z0-9_-]{2,20}/g) ?? []).filter(
-        (term) => !STOP_WORDS.has(term),
-      )
-    : [];
+function textResults(
+  found: OrganizerScopeResult,
+  guidance: readonly string[],
+  lists: { tags: readonly string[]; limit: number } = { tags: [], limit: 0 },
+): Map<string, ImageResult> {
+  const listed = lookup(lists.tags);
+  const existing = Object.fromEntries(
+    Object.entries(found.existingTagsByWorkspace).map(([id, tags]) => [id, lookup(tags)]),
+  );
   return new Map(
     found.images.map((image) => {
       const text = (image.prompt ?? '').trim();
       const cluster = TOPIC_CLUSTERS.find((candidate) => candidate.pattern.test(text));
-      const own = ownCandidateTags(text, found.existingTagsByWorkspace[image.workspaceId] ?? [], guidance);
+      const own = ownCandidateTags(text, existing[image.workspaceId] ?? [], guidance, listed, lists.limit);
       return [
         image.id,
         {
@@ -796,7 +980,7 @@ function textResults(found: OrganizerScopeResult, guidanceText: string | null): 
           tags: [...new Set([...(cluster ? [cluster.tag] : []), ...own])].filter(
             (tag) => !image.tags.includes(tag),
           ),
-          collection: cluster?.collection ?? null,
+          collection: cluster?.names.en ?? null,
         },
       ];
     }),
@@ -829,13 +1013,23 @@ export async function stopAnalyses() {
 
 // The model's fallback collections and what belongs in each. No fallback tags: a broad word such
 // as character or mood only repeats the collection, so the model names what it sees instead.
-const FALLBACK = {
-  collections: TOPIC_CLUSTERS.map((cluster) => cluster.collection),
-  hints: Object.fromEntries(TOPIC_CLUSTERS.map((cluster) => [cluster.collection, cluster.hint])),
-};
+const fallbackFor = (locale: OrganizerLocale, existing: readonly string[]) => ({
+  // A topic the workspace already has under a near name is left out, so the model does not split
+  // images between the two.
+  collections: TOPIC_CLUSTERS.map((topic) => topic.names[locale]).filter(
+    (name) => !existingFor(name, existing),
+  ),
+  hints: Object.fromEntries(TOPIC_CLUSTERS.map((topic) => [topic.names[locale], topic.hint])),
+});
 
 /** The background part of a `local` plan: look at each image, then merge as Suggest does. */
-async function analyze(context: PlanContext, plan: OrganizerPlan, found: OrganizerScopeResult, signal: AbortSignal) {
+async function analyze(
+  context: PlanContext,
+  plan: OrganizerPlan,
+  found: OrganizerScopeResult,
+  locale: OrganizerLocale,
+  signal: AbortSignal,
+) {
   let current = plan;
   const save = (change: Partial<OrganizerPlan>) => {
     current = context.store.save({ ...current, ...change, updatedAt: now() });
@@ -853,12 +1047,12 @@ async function analyze(context: PlanContext, plan: OrganizerPlan, found: Organiz
         let vocabulary = vocabularies.get(workspaceId);
         if (!vocabulary) {
           const collections = found.existingCollectionsByWorkspace[workspaceId] ?? [];
-          // A fallback collection the workspace already has under a near name is left out, so the
-          // model does not split images between the two.
-          vocabulary = visionVocabulary(found.existingTagsByWorkspace[workspaceId] ?? [], collections, {
-            collections: FALLBACK.collections.filter((name) => !nearCollection(name, collections)),
-            hints: FALLBACK.hints,
-          }, extraTags);
+          vocabulary = visionVocabulary(
+            found.existingTagsByWorkspace[workspaceId] ?? [],
+            collections,
+            fallbackFor(locale, collections),
+            extraTags,
+          );
           vocabularies.set(workspaceId, vocabulary);
         }
         return vocabulary;
@@ -868,7 +1062,7 @@ async function analyze(context: PlanContext, plan: OrganizerPlan, found: Organiz
       signal,
       onProgress: ({ phase, done }) => save({ progress: { phase, done, total: found.images.length } }),
     });
-    const fallback = textResults(found, plan.guidance);
+    const fallback = textResults(found, guidanceTerms(plan.guidance));
     const results = found.images.map((image) => {
       const answer = answers.get(image.id);
       return answer
@@ -880,7 +1074,8 @@ async function analyze(context: PlanContext, plan: OrganizerPlan, found: Organiz
           }
         : fallback.get(image.id)!;
     });
-    const merged = mergeResults(results, found);
+    // The model named what it saw, so a tag that only one image has stays.
+    const merged = mergeResults(results, found, { locale, minTagUses: 1, maxExtraTags: MAX_IMAGE_EXTRA_TAGS });
     const { progress: _progress, ...rest } = current;
     current = context.store.save({
       ...rest,
@@ -939,9 +1134,11 @@ export async function suggestPlan(
     });
     if (found.images.length === 0) throw fail('no_images', 'No images matched this scope.');
     const at = now();
+    const locale: OrganizerLocale = input.locale === 'es' ? 'es' : 'en';
     const base: OrganizerPlan = {
       id: `org_${crypto.randomUUID().slice(0, 12)}`,
       source,
+      ...(source === 'ui' && input.draft === true ? { draft: true } : {}),
       engine: look ? 'local' : 'suggest',
       agentLabel:
         source === 'agent' ? (optionalString(input.agentLabel, 'agentLabel', 120) ?? 'External Agent') : 'Suggest',
@@ -953,6 +1150,7 @@ export async function suggestPlan(
       guidance: scope.guidance,
       totalImages: found.images.length,
       ...(found.truncated ? { truncated: true } : {}),
+      existingCollections: found.existingCollectionsByWorkspace,
       groups: [],
       unchangedIds: [],
       operationIds: [],
@@ -970,11 +1168,26 @@ export async function suggestPlan(
         progress: { phase: 'starting', done: 0, total: found.images.length },
       });
       const abort = new AbortController();
-      const done = analyze(context, plan, found, abort.signal).finally(() => analyses.delete(plan.id));
+      const done = analyze(context, plan, found, locale, abort.signal).finally(() => analyses.delete(plan.id));
       analyses.set(plan.id, { abort, done });
       return plan;
     }
-    const merged = mergeResults([...textResults(found, scope.guidance).values()], found);
+    const settings = await context.settings();
+    const listTags = await wildcardTags(context.wildcards, settings, new AbortController().signal).catch(
+      (error: unknown) => {
+        context.log.warn(`Lists were not read: ${error instanceof Error ? error.message : String(error)}`);
+        return [];
+      },
+    );
+    const guidance = guidanceTerms(scope.guidance);
+    found.existingTagsByWorkspace = await tagsInUse(context.catalog, found.existingTagsByWorkspace);
+    const results = textResults(found, guidance, { tags: listTags, limit: settings.newTagLimit });
+    const merged = mergeResults([...results.values()], found, {
+      locale,
+      wanted: [...guidance, ...listTags],
+      minTagUses: MIN_TEXT_TAG_USES,
+      maxExtraTags: MAX_TEXT_EXTRA_TAGS,
+    });
     return context.store.save({
       ...base,
       groups: merged.groups,
@@ -984,6 +1197,25 @@ export async function suggestPlan(
   } finally {
     if (look) reservingAnalysis = false;
   }
+}
+
+/** The plan that is looking at images now, so a view that opens again can show it. */
+export const runningPlan = (context: PlanContext): OrganizerPlan | null => {
+  const [id] = analyses.keys();
+  return id ? context.store.read(id) : null;
+};
+
+/** Puts a plan that wrote nothing aside: it leaves the review and is never applied. */
+export async function dismissPlan(context: PlanContext, planId: unknown): Promise<OrganizerPlan> {
+  const id = requiredId(planId, 'planId');
+  return withPlanLock(id, async () => {
+    const plan = readPlan(context, id);
+    if (plan.status === 'dismissed') return plan;
+    const open = plan.status === 'pending_review' || plan.status === 'confirmed' || plan.status === 'failed';
+    if (!open || plan.operationIds.length)
+      throw fail('plan_status', `The organizer plan cannot do that in its current status (${plan.status}).`, 409);
+    return context.store.save({ ...plan, status: 'dismissed', error: null, updatedAt: now() });
+  });
 }
 
 /** Stops a plan that is looking at images; it ends `cancelled`. */

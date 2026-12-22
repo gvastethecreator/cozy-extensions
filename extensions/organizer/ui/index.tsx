@@ -1,321 +1,90 @@
-// The Organizer's view: pick a scope, let Suggest draft a plan, review and edit it, then apply or
-// undo it. Nothing changes the Library before Apply; every write goes through the server.
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+// The Organizer's view. It opens with a plan already made for the untidy images of the workspace
+// on screen: one card per collection. Nothing changes the Library before the main button, and
+// every run can be undone. All writes go through the server.
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { defineUi, type ExtensionViewProps } from '@cozy-extensions/sdk';
 import { uiComponents } from '@cozy-extensions/sdk/react';
-import type { OrganizerPlan, OrganizerPlanGroup } from '../shared/plan';
-import { MAX_NEW_TAG_LIMIT, MAX_VOCABULARY, type OrganizerSettings } from '../shared/settings';
-import { normalizeTag } from '../shared/tags';
+import { MAX_ORGANIZER_IMAGES, type OrganizerPlan, type OrganizerPlanGroup } from '../shared/plan';
+import { Dot, EmptyState, Icon, IconAction, Info, Notice, Popover, Progress, viewCss, type Tone } from '../../shared/view';
+import { addressWorkspace, onAddressChange } from '../../shared/workspace';
+import { codeOf, organizerApi, type ImageRow, type LookStatus, type Space } from './api';
+import { groupDialog } from './GroupDialog';
 import { organizerEn, organizerEs } from './messages';
-import { Dot, EmptyState, Icon, IconAction, Info, Notice, Progress as Bar, Segments, ViewHeader, viewCss, type Tone } from '../../shared/view';
+import { planSettings } from './PlanSettings';
 import css from './organizer.css' with { type: 'text' };
 
-interface ImageRow {
-  id: string;
-  workspaceId: string;
-  prompt: string | null;
-  tags: string[];
-  thumbnailUrl: string | null;
-}
-type Mode = OrganizerPlan['mode'];
-type ErrorBody = { error?: string; code?: string };
-interface RuntimeSummary {
-  available: boolean;
-  models: { id: string; label: string; installed: boolean; recommended: boolean }[];
-}
-
-const SHOWN_IMAGES = 8;
-const SHOWN_PLANS = 5;
-const EDITABLE = new Set<OrganizerPlan['status']>(['pending_review', 'confirmed']);
+/** Thumbnails of a card: four, or three and how many more there are. */
+const CARD_IMAGES = 4;
+const CARD_TAGS = 3;
+const REST_IMAGES = 6;
+const POLL_MS = 1000;
+const REVIEW = new Set<OrganizerPlan['status']>(['pending_review', 'confirmed']);
+const RUNNING = new Set<OrganizerPlan['status']>(['analyzing', 'applying']);
 const KNOWN_ERRORS = new Set([
-  'plan_not_confirmed',
   'plan_status',
-  'plan_stale',
   'too_many_images',
   'too_many_batches',
-  'apply_failed',
   'newer_change',
-  'no_images',
   'model_missing',
   'busy',
 ]);
-const POLL_MS = 1000;
-const TONES: Record<OrganizerPlan['status'], Tone> = {
-  analyzing: 'busy',
-  applying: 'busy',
+const TONES: Partial<Record<OrganizerPlan['status'], Tone>> = {
   pending_review: 'ready',
   confirmed: 'ready',
+  applying: 'busy',
   applied: 'good',
-  undone: 'off',
-  cancelled: 'off',
   partially_undone: 'bad',
   failed: 'bad',
 };
 
+/** What a plan is made for. Changing any of it prepares a new one. */
+interface Query {
+  scope: { kind: 'workspace'; id: string } | { kind: 'all' } | { kind: 'selection'; ids: string[] };
+  /** Also the images that already have tags or a collection. */
+  everything: boolean;
+  guidance: string;
+  look: boolean;
+}
+type Message = { tone: 'error' | 'warning' | 'note'; text: string; retry?: () => void };
+
+/** Images of the plan that were written, by a run that stopped halfway. */
+const writtenImages = (plan: OrganizerPlan) =>
+  new Set((plan.appliedBatches ?? []).map((unit) => unit.slice(unit.lastIndexOf('|') + 1)));
+
+const wroteSomething = (plan: OrganizerPlan) => plan.operationIds.length > 0;
+
+/** The tags of a group with how many of its images get each, the most used first. */
+function tagUses(group: OrganizerPlanGroup, imageIds: readonly string[]) {
+  const uses = new Map(group.tags.map((tag) => [tag, imageIds.length]));
+  for (const id of imageIds)
+    for (const tag of group.imageTags?.[id] ?? []) uses.set(tag, (uses.get(tag) ?? 0) + 1);
+  return [...uses].sort((a, b) => b[1] - a[1]);
+}
+
 export default defineUi((host) => {
   host.registerMessages('en', organizerEn);
   host.registerMessages('es', organizerEs);
-  const { Button, Input, Loader, icons } = uiComponents(host);
+  const { Button, Loader, icons } = uiComponents(host);
   const t = host.t;
-
-  /** "1 image", "3 images": the count with the plural form of Studio's language. */
-  function counted(kind: 'images' | 'collections' | 'tags' | 'review', count: number) {
+  const call = organizerApi(host);
+  /** "1 image", "3 images": the text of `key` with the plural form of Studio's language. */
+  const counted = (key: string, count: number) => {
     const form = new Intl.PluralRules(host.language()).select(count) === 'one' ? 'one' : 'other';
-    return t(`count.${kind}.${form}`, { count });
-  }
+    return t(`${key}.${form}`, { count });
+  };
+  const PlanSettings = planSettings(host, call, counted);
+  const GroupDialog = groupDialog(host, counted);
 
-  /**
-   * Opens and closes its content with a height and fade transition. The content stays mounted, so
-   * it can animate out; while closed it is hidden from pointer, keyboard and screen readers.
-   */
-  function Reveal({ open, children, className }: { open: boolean; children: ReactNode; className?: string }) {
-    return (
-      <div className={className ? `org-reveal ${className}` : 'org-reveal'} data-open={open} aria-hidden={!open}>
-        <div className="org-reveal-inner">{children}</div>
-      </div>
-    );
-  }
-
-  class OrganizerRequestError extends Error {
-    constructor(
-      message: string,
-      readonly code: string | null,
-    ) {
-      super(message);
-    }
-  }
-
-  async function call<T>(path: string, body?: unknown, method = 'POST'): Promise<T> {
-    const response = await host.api.fetch(
-      path,
-      body === undefined
-        ? undefined
-        : { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) },
-    );
-    const parsed = (await response.json().catch(() => null)) as (T & ErrorBody) | null;
-    if (!response.ok)
-      throw new OrganizerRequestError(parsed?.error ?? `HTTP ${response.status}`, parsed?.code ?? null);
-    return parsed as T;
-  }
-
-  /** A translated text for a known error code, else the server's own message. */
-  function errorText(error: unknown) {
-    if (error instanceof OrganizerRequestError && error.code && KNOWN_ERRORS.has(error.code))
-      return error.code === 'apply_failed'
-        ? t('error.apply_failed', { detail: error.message })
-        : t(`error.${error.code}`);
-    return error instanceof Error ? error.message : String(error);
-  }
-
-  /** Keep selected ids removable even after their source disappears or the search changes. */
-  function VocabularyPicker({
-    selected, saving, change,
-  }: {
-    selected: string[];
-    saving: boolean;
-    change: (ids: string[]) => void;
-  }) {
-    type List = { id: string; title: string };
-    const [query, setQuery] = useState('');
-    const [lists, setLists] = useState<List[] | null>(null);
-    const [failed, setFailed] = useState(false);
-    useEffect(() => {
-      let live = true;
-      const timer = setTimeout(() => {
-        call<{ wildcardLists: List[] }>(`settings?wildcardQuery=${encodeURIComponent(query)}`).then(
-          (result) => { if (live) setLists(result.wildcardLists); },
-          () => { if (live) setFailed(true); },
-        );
-      }, 200);
-      return () => { live = false; clearTimeout(timer); };
-    }, [query]);
-    const matches = new Map(lists?.map((list) => [list.id, list.title]));
-    const ids = [...new Set([...selected, ...matches.keys()])];
-    return (
-      <div className="org-field org-vocabulary">
-        <p className="org-hint">{t('settings.listsHint', { count: MAX_VOCABULARY })}</p>
-        <Input
-          type="search"
-          aria-label={t('settings.findLists')}
-          placeholder={t('settings.findLists')}
-          value={query}
-          maxLength={200}
-          onChange={(event) => {
-            setLists(null);
-            setFailed(false);
-            setQuery(event.currentTarget.value);
-          }}
-        />
-        <div className="org-list-options">
-          {ids.map((id) => (
-            <label key={id} className="org-check">
-              <input
-                type="checkbox"
-                checked={selected.includes(id)}
-                aria-disabled={saving}
-                disabled={!selected.includes(id) && selected.length >= MAX_VOCABULARY}
-                onChange={(event) => {
-                  if (!saving) change(event.currentTarget.checked ? [...selected, id] : selected.filter((key) => key !== id));
-                }}
-              />
-              <span>{matches.get(id)} <small>{id}</small></span>
-            </label>
-          ))}
-        </div>
-        {failed ? <p className="org-hint org-error" role="alert">{t('settings.listsFailed')}</p>
-          : !lists || !lists.length ? (
-            <p className="org-hint" role="status">{t(lists ? 'settings.noLists' : 'settings.loadingLists')}</p>
-          ) : null}
-      </div>
-    );
-  }
-
-  function LocalTaggerPanel({
-    active,
-    look,
-    onLook,
-    onReady,
-    onSaving,
-  }: {
-    active: boolean;
-    look: boolean;
-    onLook: (next: boolean) => void;
-    onReady: (ready: boolean) => void;
-    onSaving: (saving: boolean) => void;
-  }) {
-    const [runtime, setRuntime] = useState<RuntimeSummary | null>(null);
-    const [settings, setSettings] = useState<OrganizerSettings | null>(null);
-    const limit = settings?.newTagLimit ?? null;
-    const [saving, setSaving] = useState(false);
-    const [failed, setFailed] = useState(false);
-    useEffect(() => {
-      if (!active) return;
-      const load = () => call<RuntimeSummary>('vision-status').then(setRuntime, () => setRuntime(null));
-      void load();
-      let live = true;
-      call<OrganizerSettings>('settings').then(
-        (value) => { if (live) setSettings(value); },
-        () => { if (live) setFailed(true); },
-      );
-      const unsubscribe = host.events.subscribe('extensions.runtime', () => void load());
-      return () => { live = false; unsubscribe(); };
-    }, [active]);
-    const save = async (patch: Partial<OrganizerSettings>) => {
-      if (saving) return;
-      setSaving(true);
-      onSaving(true);
-      try {
-        setSettings(await call<OrganizerSettings>('settings', patch, 'PUT'));
-        setFailed(false);
-      } catch {
-        setFailed(true);
-      } finally {
-        setSaving(false);
-        onSaving(false);
-      }
-    };
-    const model = runtime?.models.find((entry) => entry.installed) ?? null;
-    const state = !runtime?.available ? 'unavailable' : model ? 'ready' : 'missing';
-    useEffect(() => onReady(state === 'ready'), [state]);
-    // No engine build for this computer: nothing here can help, so the block stays out of the way.
-    if (state === 'unavailable') return null;
-    return (
-      <fieldset className="org-field org-tagger" data-tagger-state={state}>
-        <legend className="org-sr">{t('tagger.title')}</legend>
-        {state === 'ready' ? (
-          <label className="org-row org-switch">
-            <span className="org-row-label">{t('look')}</span>
-            <Info text={t('look.info', { model: model?.label ?? '' })} label={t('look')} />
-            <IconAction icon="settings" label={t('tagger.manage')} onClick={() => host.openSettings()} />
-            <input
-              type="checkbox"
-              role="switch"
-              className="org-row-end"
-              checked={look}
-              onChange={(event) => onLook(event.currentTarget.checked)}
-            />
-          </label>
-        ) : (
-          <div className="org-row">
-            <span className="org-row-label org-muted">{t('look')}</span>
-            <Info text={t('tagger.info')} label={t('tagger.title')} />
-            <Button type="button" size="sm" variant="secondary" className="org-row-end" onClick={() => host.openSettings()}>
-              {t('tagger.setUp')}
-            </Button>
-          </div>
-        )}
-        <Reveal open={state === 'ready' && look && limit !== null}>
-          <div className="org-row">
-            <span className="org-row-label" id="org-limit-label">
-              {t('settings.newTagLimit')}
-            </span>
-            <Info
-              text={limit === 0 ? t('settings.newTagLimitNone') : t('settings.newTagLimitHint', { count: limit ?? 0 })}
-              label={t('settings.newTagLimit')}
-            />
-            <div className="org-stepper org-row-end" role="group" aria-labelledby="org-limit-label">
-              <button
-                type="button"
-                aria-label={t('settings.decrease')}
-                disabled={saving || (limit ?? 0) <= 0}
-                onClick={() => void save({ newTagLimit: (limit ?? 0) - 1 })}
-              >
-                <Icon name="minus" size={14} />
-              </button>
-              <output aria-live="polite">{limit ?? 0}</output>
-              <button
-                type="button"
-                aria-label={t('settings.increase')}
-                disabled={saving || (limit ?? 0) >= MAX_NEW_TAG_LIMIT}
-                onClick={() => void save({ newTagLimit: (limit ?? 0) + 1 })}
-              >
-                <Icon name="plus" size={14} />
-              </button>
-            </div>
-          </div>
-          <label className="org-row org-switch">
-            <span>{t('settings.useLists')}</span>
-            <input
-              type="checkbox"
-              role="switch"
-              className="org-row-end"
-              checked={settings?.useWildcardLists ?? false}
-              aria-disabled={saving}
-              onChange={(event) => void save({ useWildcardLists: event.currentTarget.checked })}
-            />
-          </label>
-          {active && look && settings?.useWildcardLists && (settings.newTagLimit === 0 ? (
-            <p className="org-hint">{t('settings.listsPaused')}</p>
-          ) : (
-            <VocabularyPicker selected={settings.wildcardListIds} saving={saving} change={(ids) => void save({ wildcardListIds: ids })} />
-          ))}
-        </Reveal>
-        {failed ? (
-          <p className="org-hint org-error" role="alert">
-            {t('settings.saveFailed')}
-          </p>
-        ) : null}
-      </fieldset>
-    );
-  }
-
-  type ViewError = { text: string; code: string | null };
-  const viewError = (error: unknown): ViewError => ({
-    text: errorText(error),
-    code: error instanceof OrganizerRequestError ? error.code : null,
-  });
-
-  const openSettings = () => (
-    <Button type="button" size="sm" variant="secondary" onClick={() => host.openSettings()}>
-      <Icon name="settings" size={14} />
-      {t('openSettings')}
-    </Button>
-  );
+  const errorText = (error: unknown) => {
+    const code = codeOf(error);
+    if (code && KNOWN_ERRORS.has(code)) return t(`error.${code}`);
+    return t('error.nothingWritten', { detail: error instanceof Error ? error.message : String(error) });
+  };
 
   /** "5 min ago" in Studio's language. */
   function ago(iso: string) {
     const seconds = (new Date(iso).getTime() - Date.now()) / 1000;
-    const format = new Intl.RelativeTimeFormat(host.language(), { numeric: 'auto', style: 'narrow' });
+    const format = new Intl.RelativeTimeFormat(host.language(), { numeric: 'auto', style: 'short' });
     for (const [unit, size] of [
       ['day', 86_400],
       ['hour', 3600],
@@ -325,788 +94,874 @@ export default defineUi((host) => {
     return format.format(0, 'second');
   }
 
-  function StatusDot({ status }: { status: OrganizerPlan['status'] }) {
-    return <Dot tone={TONES[status]} />;
-  }
+  const duration = (seconds: number) => {
+    const [value, unit] = seconds < 90 ? [Math.max(5, Math.ceil(seconds / 5) * 5), 'second'] : [Math.round(seconds / 60), 'minute'];
+    return new Intl.NumberFormat(host.language(), { style: 'unit', unit: unit as string, unitDisplay: 'short' }).format(value as number);
+  };
 
-  function Main({ active, handoff }: ExtensionViewProps) {
-    const [workspaces, setWorkspaces] = useState<{ id: string; name: string }[]>([]);
-    const [plans, setPlans] = useState<OrganizerPlan[]>([]);
-    const [plan, setPlan] = useState<OrganizerPlan | null>(null);
-    const [groups, setGroups] = useState<OrganizerPlanGroup[]>([]);
-    const [excluded, setExcluded] = useState<Set<string>>(new Set());
-    const [images, setImages] = useState<Map<string, ImageRow>>(new Map());
-    const [mode, setMode] = useState<Mode>('unorganized');
-    const [selection, setSelection] = useState<string[]>([]);
-    const [scopeWorkspaces, setScopeWorkspaces] = useState<string[]>([]);
-    const [guidance, setGuidance] = useState('');
-    const [operation, setOperation] = useState<
-      | { kind: 'idle' }
-      | { kind: 'suggesting' }
-      | { kind: 'applying'; planId: string }
-      | { kind: 'undoing'; planId: string }
-    >({ kind: 'idle' });
-    // One operation at a time: the kind says what is running and for which plan, so the header
-    // never calls an apply "Analyzing" and a settlement lands only on its own plan.
-    const busy = operation.kind !== 'idle';
-    const [error, setError] = useState<ViewError | null>(null);
-    const [loaded, setLoaded] = useState(false);
-    const [allPlans, setAllPlans] = useState(false);
-    const [expanded, setExpanded] = useState<Set<string>>(new Set());
-    const [look, setLook] = useState(true);
-    const [lookReady, setLookReady] = useState(false);
-    const [savingSettings, setSavingSettings] = useState(false);
-    const shownPlanId = useRef<string | null>(null);
-    const mainRef = useRef<HTMLDivElement | null>(null);
-    // The last error stays in the alert while it closes.
-    const lastError = useRef<ViewError | null>(null);
-
-    const showPlan = useCallback((next: OrganizerPlan | null) => {
-      shownPlanId.current = next?.id ?? null;
-      setPlan(next);
-      setGroups(next ? next.groups.map((group) => ({ ...group, tags: [...group.tags] })) : []);
-      setExcluded(new Set());
-      setExpanded(new Set());
-    }, []);
-
-    const reload = useCallback(async () => {
-      try {
-        const [list, spaces] = await Promise.all([
-          call<{ plans: OrganizerPlan[] }>('plans'),
-          call<{ workspaces: { id: string; name: string }[] }>('workspaces'),
-        ]);
-        setPlans(list.plans);
-        setWorkspaces(spaces.workspaces);
-        setError((current) => (current?.code === 'load' ? null : current));
-      } catch {
-        setError({ text: t('error.load'), code: 'load' });
-      } finally {
-        setLoaded(true);
-      }
-    }, []);
-
-    useEffect(() => {
-      if (active) void reload();
-    }, [active, reload]);
-
-    // A Library action opens the view with a selection or a workspace as the scope.
-    useEffect(() => {
-      if (!handoff) return;
-      showPlan(null);
-      setError(null);
-      if (handoff.imageIds?.length) {
-        setSelection(handoff.imageIds);
-        setMode('selection');
-        setScopeWorkspaces([]);
-      } else if (handoff.workspaceId) {
-        setMode('unorganized');
-        setScopeWorkspaces([handoff.workspaceId]);
-      }
-    }, [handoff?.id, showPlan]);
-
-    // The plan's image rows: prompt, current tags and thumbnail.
-    useEffect(() => {
-      if (!plan) return;
-      const ids = [...new Set(plan.groups.flatMap((group) => group.imageIds))].filter(
-        (id) => !images.has(id),
-      );
-      if (ids.length === 0) return;
-      call<{ images: ImageRow[] }>('images', { ids }).then(
-        ({ images: rows }) =>
-          setImages((current) => {
-            const next = new Map(current);
-            for (const row of rows) next.set(row.id, row);
-            return next;
-          }),
-        (reason: unknown) => setError(viewError(reason)),
-      );
-    }, [plan?.id, plan?.updatedAt]);
-
-    // While the local model looks at the images, follow the plan's progress.
-    useEffect(() => {
-      if (!active || plan?.status !== 'analyzing') return;
-      const id = plan.id;
-      const timer = setTimeout(() => {
-        call<OrganizerPlan>(`plans/${encodeURIComponent(id)}`).then(
-          (next) => {
-            if (shownPlanId.current !== id) return;
-            if (next.status === 'analyzing') setPlan(next);
-            else {
-              showPlan(next);
-              void reload();
-            }
-          },
-          () => setPlan((current) => (current ? { ...current } : current)),
-        );
-      }, POLL_MS);
-      return () => clearTimeout(timer);
-    }, [active, plan, showPlan, reload]);
-
-    // Cancel stays out of the operation union: it is not gated by busy, so sharing the state
-    // would release the buttons of an Apply or Undo still in flight when the cancel settles.
-    const [cancellingId, setCancellingId] = useState<string | null>(null);
-    const cancel = async (planId: string) => {
-      setCancellingId(planId);
-      try {
-        const next = await call<OrganizerPlan>(`plans/${encodeURIComponent(planId)}/cancel`, {});
-        if (shownPlanId.current === planId) showPlan(next);
-      } catch (reason) {
-        setError(viewError(reason));
-      } finally {
-        setCancellingId(null);
-        void reload();
-      }
-    };
-
-    const run = async (
-      work: () => Promise<OrganizerPlan>,
-      done: ((next: OrganizerPlan) => void) | undefined,
-      op: { kind: 'suggesting' } | { kind: 'applying'; planId: string } | { kind: 'undoing'; planId: string },
-    ) => {
-      setOperation(op);
-      setError(null);
-      // A write settles on its own plan only: opening another plan meanwhile must not be
-      // overwritten by the answer of the one the operation belongs to.
-      const guard = 'planId' in op ? op.planId : null;
-      const settle = (next: OrganizerPlan) => {
-        if (guard === null || shownPlanId.current === guard) showPlan(next);
-      };
-      try {
-        const next = await work();
-        settle(next);
-        done?.(next);
-      } catch (reason) {
-        setError(viewError(reason));
-        // The plan may have changed (drifted images left it, a batch failed): show its new state,
-        // but only while it is still the plan on screen — never over one the user opened since.
-        const failedId = plan?.id;
-        if (failedId)
-          await call<OrganizerPlan>(`plans/${encodeURIComponent(failedId)}`).then((next) => {
-            if (shownPlanId.current === failedId) showPlan(next);
-          }, () => {});
-      } finally {
-        setOperation({ kind: 'idle' });
-        void reload();
-      }
-    };
-
-    const suggest = () =>
-      run(
-        () =>
-        call<OrganizerPlan>('plans/suggest', {
-          mode,
-          ...(mode === 'selection' ? { imageIds: selection } : {}),
-          workspaceIds: scopeWorkspaces,
-          ...(guidance.trim() ? { guidance: guidance.trim() } : {}),
-          ...(look && lookReady ? { look: true } : {}),
-        }),
-        revealPlan,
-        { kind: 'suggesting' },
-      );
-
-    /** In a narrow view the plan sits below the scope and the plans list: bring it into view. */
-    function revealPlan() {
-      const main = mainRef.current;
-      const side = main?.previousElementSibling;
-      if (!main || !(side instanceof HTMLElement) || main.offsetLeft > side.offsetLeft) return;
-      const still =
-        document.documentElement.dataset.motion === 'reduced' ||
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      requestAnimationFrame(() =>
-        main.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' }),
-      );
-    }
-
-    /** The reviewed groups as the server takes them: left-out images removed. */
-    const editedGroups = () =>
-      groups.map((group) => {
-        const imageIds = group.imageIds.filter((id) => !excluded.has(id));
-        const imageTags = group.imageTags
-          ? Object.fromEntries(Object.entries(group.imageTags).filter(([id]) => !excluded.has(id)))
-          : undefined;
-        return {
-          ...group,
-          imageIds,
-          ...(imageTags ? { imageTags } : {}),
-          included: group.included && imageIds.length > 0,
-        };
-      });
-
-    // The plan's status line says what happened; the Library views reload.
-    const afterWrite = () => host.library.changed();
-    const apply = (planId: string, retry: boolean) =>
-      run(
-        () =>
-          call<OrganizerPlan>(
-            `plans/${encodeURIComponent(planId)}/confirm`,
-            retry ? { apply: true } : { groups: editedGroups(), apply: true },
-          ),
-        afterWrite,
-        { kind: 'applying', planId },
-      );
-    const undo = (planId: string) =>
-      run(
-        () => call<OrganizerPlan>(`plans/${encodeURIComponent(planId)}/undo`, {}),
-        afterWrite,
-        { kind: 'undoing', planId },
-      );
-
-    const editable = plan ? EDITABLE.has(plan.status) : false;
-    const updateGroup = (id: string, change: Partial<OrganizerPlanGroup>) =>
-      setGroups((current) => current.map((group) => (group.id === id ? { ...group, ...change } : group)));
-    const toggleImage = (id: string) =>
-      setExcluded((current) => {
-        const next = new Set(current);
-        if (next.has(id)) next.delete(id);
-        else next.add(id);
-        return next;
-      });
-
-    const totals = useMemo(() => {
-      const included = groups.filter((group) => group.included);
-      return {
-        images: applyCount(groups, excluded),
-        collections: new Set(included.map((group) => group.collection).filter(Boolean)).size,
-        tags: new Set(
-          included.flatMap((group) => [...group.tags, ...Object.values(group.imageTags ?? {}).flat()]),
-        ).size,
-      };
-    }, [groups, excluded]);
-
-    const newTags = useMemo(() => new Set(plan?.newTags ?? []), [plan?.newTags]);
-    const workspaceName = (id: string) => workspaces.find((space) => space.id === id)?.name ?? id;
-
-    const sourceLabel = (item: OrganizerPlan) =>
-      item.source === 'agent'
-        ? (item.agentLabel ?? t('plan.agentSource'))
-        : item.engine === 'agent'
-          ? t('plan.agentSource')
-          : item.engine === 'local'
-            ? t('plan.localSource')
-            : t('plan.suggestSource');
-    const planRow = (item: OrganizerPlan) => (
-      <li key={item.id}>
-        <button
-          type="button"
-          aria-current={plan?.id === item.id ? 'true' : undefined}
-          onClick={() => {
-            showPlan(item);
-            revealPlan();
-          }}
-        >
-          <StatusDot status={item.status} />
-          <span>
-            <strong>{t(`status.${item.status}`)}</strong>
-            <small>
-              {sourceLabel(item)} · {counted('images', item.totalImages)} · {ago(item.updatedAt)}
-            </small>
-          </span>
-        </button>
-      </li>
-    );
-    const scopes = (['selection', 'unorganized', 'full'] as const).filter(
-      (value) => value !== 'selection' || selection.length > 0,
-    );
-    if (error) lastError.current = error;
-
-    const analyzing = plans.find((item) => TONES[item.status] === 'busy');
-    const review = plans.filter((item) => EDITABLE.has(item.status)).length;
-    const operationState =
-      operation.kind === 'suggesting'
-        ? t('state.planning')
-        : operation.kind === 'applying'
-          ? t('status.applying')
-          : operation.kind === 'undoing'
-            ? t('state.undoing')
-            : t('status.analyzing');
-    const [tone, state]: [Tone, string] = busy || analyzing || cancellingId
-      ? [
-          'busy',
-          cancellingId
-            ? t('state.cancelling')
-            : analyzing
-              ? t(`status.${analyzing.status}`)
-              : operationState,
-        ]
-      : error?.code === 'load'
-        ? ['bad', t('state.offline')]
-        : !loaded
-          ? ['busy', t('state.loading')]
-          : review ? ['ready', counted('review', review)] : ['off', t('state.idle')];
-    const fix = !error ? null
-      : error.code === 'load' ? (
-        <Button type="button" size="sm" variant="secondary" onClick={() => void reload()}>
-          <icons.refresh size={14} />
-          {t('retryLoad')}
-        </Button>
-      ) : error.code === 'model_missing' ? openSettings()
-      : error.code === 'busy' && analyzing ? (
-        <Button type="button" size="sm" variant="secondary" onClick={() => { setError(null); showPlan(analyzing); }}>
-          {t('showPlan')}
-        </Button>
-      ) : null;
-
+  function Thumb({ row, className }: { row: ImageRow | undefined; className?: string }) {
+    if (!row?.thumbnailUrl) return <span className={`org-blank ${className ?? ''}`} />;
     return (
-      <section className="cv org-ext" data-testid="organizer-ext-view">
-        <style>{viewCss + css}</style>
-        <ViewHeader icon={<icons.tags size={18} />} title={t('title')} info={t('help')} tone={tone} state={state}
-          badge={
-            <span className="org-beta" data-tooltip={t('beta.hint')}>
-              {t('beta')}
-              <span className="org-sr">{t('beta.hint')}</span>
-            </span>
-          } />
-        <div className="org-layout">
-          <aside className="org-side">
-            <div className="org-card">
-              <header className="org-card-head">
-                <h3>{t('setup.title')}</h3>
-              </header>
-              <div className="org-card-body">
-                <div className="org-field">
-                  <span className="org-label">{t('scope')}</span>
-                  <Segments
-                    label={t('scope')}
-                    value={mode}
-                    options={scopes.map((value) => ({
-                      value,
-                      label: t(`scope.${value}`, { count: selection.length }),
-                    }))}
-                    onChange={setMode}
-                  />
-                </div>
-                <Reveal open={mode !== 'selection' && workspaces.length > 1}>
-                  <fieldset className="org-field">
-                    <legend>{t('workspaces')}</legend>
-                    <div className="org-spaces">
-                    <label className="org-check">
-                      <input
-                        type="checkbox"
-                        checked={scopeWorkspaces.length === 0}
-                        onChange={() => setScopeWorkspaces([])}
-                      />
-                      {t('workspaces.all')}
-                    </label>
-                    {workspaces.map((space) => (
-                      <label key={space.id} className="org-check">
-                        <input
-                          type="checkbox"
-                          checked={scopeWorkspaces.includes(space.id)}
-                          onChange={(event) =>
-                            setScopeWorkspaces((current) =>
-                              event.currentTarget.checked
-                                ? [...current, space.id]
-                                : current.filter((id) => id !== space.id),
-                            )
-                          }
-                        />
-                        <span>{space.name}</span>
-                      </label>
-                    ))}
-                    </div>
-                  </fieldset>
-                </Reveal>
-                <label className="org-field">
-                  <span className="org-label">{t('guidance')}</span>
-                  <textarea
-                    value={guidance}
-                    maxLength={500}
-                    rows={2}
-                    placeholder={t('guidance.placeholder')}
-                    onChange={(event) => setGuidance(event.currentTarget.value)}
-                  />
-                </label>
-                <LocalTaggerPanel active={active} look={look} onLook={setLook} onReady={setLookReady} onSaving={setSavingSettings} />
-              </div>
-              <footer className="org-card-foot">
-                <Button
-                  type="button"
-                  className="org-suggest"
-                  variant={editable && groups.length ? 'secondary' : 'default'}
-                  disabled={busy || savingSettings || plan?.status === 'analyzing'}
-                  data-tooltip={look && lookReady ? t('suggest.hintLook') : t('suggest.hint')}
-                  onClick={() => void suggest()}
-                >
-                  <icons.sparkles size={16} />
-                  {t('suggest')}
-                </Button>
-              </footer>
-            </div>
-            {plans.length ? (
-              <div className="org-card">
-                <header className="org-card-head">
-                  <h3>{t('plans')}</h3>
-                  <span className="org-count">{plans.length}</span>
-                </header>
-                <ul className="org-plans">{plans.slice(0, SHOWN_PLANS).map(planRow)}</ul>
-                {plans.length > SHOWN_PLANS ? (
-                  <>
-                    <Reveal open={allPlans}>
-                      <ul className="org-plans">{plans.slice(SHOWN_PLANS).map(planRow)}</ul>
-                    </Reveal>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="org-more"
-                      aria-expanded={allPlans}
-                      onClick={() => setAllPlans((current) => !current)}
-                    >
-                      {allPlans ? t('group.showLess') : t('group.showAll', { count: plans.length })}
-                    </Button>
-                  </>
-                ) : null}
-              </div>
-            ) : null}
-          </aside>
-
-          <div className="org-card org-main" ref={mainRef}>
-            <Reveal open={Boolean(error)}>
-              <div className="org-error-slot">
-                <Notice action={fix}>{lastError.current?.text}</Notice>
-              </div>
-            </Reveal>
-            {busy && !plan ? (
-              <div className="org-placeholder">
-                <Loader label={operationState} />
-                <p>{operationState}</p>
-              </div>
-            ) : null}
-            {!plan && !busy ? (
-              <EmptyState icon={<icons.tags size={22} />} title={t('empty.title')} text={t('empty')} />
-            ) : null}
-            {plan ? (
-              <div className="org-plan" key={plan.id}>
-                <header className="org-card-head org-plan-head">
-                  <StatusDot status={plan.status} />
-                  <h3 aria-live="polite">{t(`status.${plan.status}`)}</h3>
-                  {plan.modelLabel ? <span>{plan.modelLabel}</span> : null}
-                  <span>{counted('images', plan.totalImages)}</span>
-                  {plan.unchangedIds.length ? (
-                    <span>{t('summary.unchanged', { count: plan.unchangedIds.length })}</span>
-                  ) : null}
-                  {plan.skippedImageIds.length ? (
-                    <span>{t('summary.skipped', { count: plan.skippedImageIds.length })}</span>
-                  ) : null}
-                  {groups.length ? <Info text={t('image.legend')} label={t('image.legendLabel')} /> : null}
-                </header>
-                {plan.truncated ? <p className="org-hint">{t('summary.truncated', { count: plan.totalImages })}</p> : null}
-                <Reveal open={plan.status === 'analyzing'}>
-                  <Progress
-                    plan={plan}
-                    cancelling={cancellingId === plan.id}
-                    onCancel={() => void cancel(plan.id)}
-                  />
-                </Reveal>
-                {groups.length === 0 && plan.status === 'failed' ? (
-                  <div className="org-error-slot">
-                    <Notice action={plan.error === 'model_missing' ? openSettings() : undefined}>
-                      {footerText(plan, totals)}
-                    </Notice>
-                  </div>
-                ) : groups.length === 0 && plan.status !== 'analyzing' ? (
-                  plan.status === 'cancelled' ? (
-                    <EmptyState icon={<Icon name="close" size={22} />} title={t('status.cancelled')} text={t('nothingChanged')} />
-                  ) : (
-                    <EmptyState icon={<icons.check size={22} />} title={t('noGroups')} text={t('noGroups.info')} />
-                  )
-                ) : null}
-                {groups.length ? (
-                  <ol className="org-groups">
-                    {groups.map((group) => (
-                      <GroupCard
-                        key={group.id}
-                        group={group}
-                        editable={editable && !busy}
-                        excluded={excluded}
-                        images={images}
-                        expanded={expanded.has(group.id)}
-                        workspaceLabel={workspaces.length > 1 ? workspaceName(group.workspaceId) : null}
-                        newTags={newTags}
-                        onChange={(change) => updateGroup(group.id, change)}
-                        onToggleImage={toggleImage}
-                        onExpand={() =>
-                          setExpanded((current) => {
-                            const next = new Set(current);
-                            if (next.has(group.id)) next.delete(group.id);
-                            else next.add(group.id);
-                            return next;
-                          })
-                        }
-                      />
-                    ))}
-                  </ol>
-                ) : null}
-                {plan.status === 'analyzing' || (groups.length === 0 && plan.operationIds.length === 0) ? null : (
-                  <footer className="org-footer" data-failed={plan.status === 'failed'}>
-                    <span>
-                      {plan.status === 'failed' ? <icons.alert size={16} /> : null}
-                      {footerText(plan, totals)}
-                    </span>
-                    <div className="org-actions">
-                      {busy ? <Loader /> : null}
-                      {plan.operationIds.length > 0 &&
-                      (plan.status === 'applied' || plan.status === 'failed' || plan.status === 'partially_undone') ? (
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          disabled={busy}
-                          data-tooltip={t('undo.info')}
-                          onClick={() => void undo(plan.id)}
-                        >
-                          <icons.refresh size={16} />
-                          {t('undo')}
-                        </Button>
-                      ) : null}
-                      {plan.status === 'failed' && (plan.appliedBatches?.length ?? 0) > 0 ? (
-                        <Button type="button" disabled={busy} onClick={() => void apply(plan.id, true)}>
-                          {t('retry')}
-                        </Button>
-                      ) : null}
-                      {editable ? (
-                        <Button
-                          type="button"
-                          disabled={busy || totals.images === 0}
-                          onClick={() => void apply(plan.id, false)}
-                        >
-                          <icons.check size={16} />
-                          {t('apply', { images: counted('images', totals.images) })}
-                        </Button>
-                      ) : null}
-                    </div>
-                  </footer>
-                )}
-              </div>
-            ) : null}
-          </div>
-        </div>
-      </section>
+      <img
+        src={host.library.thumbnail(row.thumbnailUrl, 320)}
+        alt=""
+        className={className}
+        loading="lazy"
+        decoding="async"
+      />
     );
   }
 
-  /** The local model's progress on an `analyzing` plan, with Cancel. */
-  function Progress({
-    plan,
-    cancelling,
-    onCancel,
+  /** A line of state with its actions, once a plan is more than a proposal. */
+  function ResultBar({
+    tone,
+    icon,
+    title,
+    text,
+    children,
   }: {
-    plan: OrganizerPlan;
-    cancelling: boolean;
-    onCancel: () => void;
+    tone: 'good' | 'off' | 'bad';
+    icon: ReactNode;
+    title: string;
+    text: string;
+    children?: ReactNode;
   }) {
-    const progress = plan.progress ?? { phase: 'starting' as const, done: 0, total: plan.totalImages };
-    const starting = progress.phase === 'starting';
     return (
-      <div className="org-progress" role="status">
-        <div className="org-row">
-          <span className="org-row-label">
-            {starting ? t('progress.starting') : t('progress.looking')}
-          </span>
-          {starting ? <Info text={t('progress.startingInfo')} label={t('progress.starting')} /> : null}
-          <span className="org-count">{t('progress.count', { done: progress.done, total: progress.total })}</span>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            className="org-row-end"
-            disabled={cancelling}
-            onClick={onCancel}
-          >
-            {t('cancel')}
-          </Button>
+      <header className="org-result" data-tone={tone}>
+        <span className="cv-well" aria-hidden="true">
+          {icon}
+        </span>
+        <div role="status">
+          <h2>{title}</h2>
+          <p className="cv-hint">{text}</p>
         </div>
-        {starting ? (
-          <div className="cv-progress org-starting" role="progressbar" aria-label={t('progress.starting')}>
-            <span />
-          </div>
-        ) : (
-          <Bar label={t('progress.looking')} done={progress.done} total={progress.total} />
-        )}
-      </div>
+        <div className="org-actions">{children}</div>
+      </header>
     );
   }
 
   function GroupCard({
     group,
+    imageIds,
+    rows,
+    place,
     editable,
-    excluded,
-    images,
-    expanded,
-    workspaceLabel,
-    newTags,
-    onChange,
-    onToggleImage,
-    onExpand,
+    done,
+    onRename,
+    onInclude,
+    onOpen,
+    index,
   }: {
     group: OrganizerPlanGroup;
+    imageIds: string[];
+    rows: Map<string, ImageRow>;
+    /** The workspace's name, when the plan covers several. */
+    place: string | null;
     editable: boolean;
-    excluded: Set<string>;
-    images: Map<string, ImageRow>;
-    expanded: boolean;
-    workspaceLabel: string | null;
-    newTags: Set<string>;
-    onChange: (change: Partial<OrganizerPlanGroup>) => void;
-    onToggleImage: (id: string) => void;
-    onExpand: () => void;
+    done: boolean;
+    onRename: (name: string) => void;
+    onInclude: (included: boolean) => void;
+    onOpen: () => void;
+    index: number;
   }) {
-    const [draftTag, setDraftTag] = useState('');
-    const [tagError, setTagError] = useState(false);
-    const kept = group.imageIds.filter((id) => !excluded.has(id)).length;
-    const addTag = () => {
-      try {
-        const tag = normalizeTag(draftTag);
-        if (!group.tags.includes(tag)) onChange({ tags: [...group.tags, tag] });
-        setDraftTag('');
-        setTagError(false);
-      } catch {
-        setTagError(true);
-      }
-    };
-    const imageRow = (id: string) => {
-            const row = images.get(id);
-            const out = excluded.has(id);
-            const own = group.imageTags?.[id] ?? [];
-            return (
-              <li key={id} data-out={out}>
-                <button
-                  type="button"
-                  className="org-thumb"
-                  disabled={!editable || !group.included}
-                  aria-pressed={!out}
-                  aria-label={out ? t('group.includeImage') : t('group.excludeImage')}
-                  data-tooltip={out ? t('group.includeImage') : t('group.excludeImage')}
-                  onClick={() => onToggleImage(id)}
-                >
-                  {row?.thumbnailUrl ? <img src={host.library.thumbnail(row.thumbnailUrl, 96)} alt="" /> : null}
-                </button>
-                <div className="org-image-text">
-                  {out ? (
-                    <em>{t('image.excluded')}</em>
-                  ) : own.length ? (
-                    <span className="org-image-tags">
-                      {own.map((tag) => (
-                        <span
-                          key={tag}
-                          className={newTags.has(tag) ? 'org-mini is-new' : 'org-mini'}
-                          data-tooltip={newTags.has(tag) ? t('tag.new') : undefined}
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </span>
-                  ) : group.tags.length ? null : (
-                    <em>{t('image.noTags')}</em>
-                  )}
-                  {row?.prompt ? <small>{row.prompt}</small> : null}
-                </div>
-              </li>
-            );
-    };
+    const before = useRef(group.collection);
+    const name = group.collection || t('card.noName');
+    const shown = imageIds.length > CARD_IMAGES ? imageIds.slice(0, CARD_IMAGES - 1) : imageIds;
+    const uses = tagUses(group, imageIds);
+    const more = uses.slice(CARD_TAGS);
     return (
-      <li className="org-group" data-off={!group.included}>
-        <div className="org-group-head">
-          <label className="org-check">
-            <input
-              type="checkbox"
-              checked={group.included}
-              disabled={!editable}
-              aria-label={t('group.include')}
-              onChange={(event) => onChange({ included: event.currentTarget.checked })}
-            />
-          </label>
-          <Input
-            className="org-collection"
-            value={group.collection}
-            disabled={!editable || !group.included}
-            maxLength={80}
-            aria-label={t('group.collection')}
-            placeholder={t('group.collectionPlaceholder')}
-            onChange={(event) => onChange({ collection: event.currentTarget.value })}
-          />
-          <span className="org-count">{counted('images', kept)}</span>
-          {workspaceLabel ? <span className="org-count">{workspaceLabel}</span> : null}
-        </div>
-        {group.reason ? <p className="org-hint">{group.reason}</p> : null}
-        <div className="org-tags">
-          {group.tags.map((tag) => (
-            <span
-              key={tag}
-              className={newTags.has(tag) ? 'org-chip is-new' : 'org-chip'}
-              data-tooltip={newTags.has(tag) ? t('tag.new') : undefined}
-            >
-              {tag}
-              {editable && group.included ? (
-                <button
-                  type="button"
-                  aria-label={t('group.removeTag', { tag })}
-                  onClick={() => onChange({ tags: group.tags.filter((item) => item !== tag) })}
-                >
-                  <Icon name="close" size={12} />
-                </button>
-              ) : null}
-            </span>
-          ))}
-          {editable && group.included ? (
-            <form
-              className="org-add-tag"
-              onSubmit={(event) => {
-                event.preventDefault();
-                addTag();
-              }}
-            >
+      <article
+        className="org-card"
+        data-out={!group.included || !imageIds.length || undefined}
+        aria-label={name}
+        style={{ '--org-index': Math.min(index, 8) } as CSSProperties}
+      >
+        <div className="org-head">
+          {editable ? (
+            <span className="org-name" data-value={group.collection || t('card.noName')} data-tooltip={t('card.rename')}>
               <input
-                value={draftTag}
-                aria-label={t('group.addTag')}
-                aria-invalid={tagError || undefined}
-                placeholder={t('group.tagPlaceholder')}
-                onChange={(event) => {
-                  setDraftTag(event.currentTarget.value);
-                  setTagError(false);
+                value={group.collection}
+                size={1}
+                maxLength={80}
+                aria-label={t('card.name')}
+                placeholder={t('card.noName')}
+                onFocus={() => {
+                  before.current = group.collection;
+                }}
+                onChange={(event) => onRename(event.currentTarget.value)}
+                onBlur={() => {
+                  // A group needs a name or a tag: without tags, the name it had comes back.
+                  if (!group.collection.trim() && !uses.length) onRename(before.current);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') event.currentTarget.blur();
+                  if (event.key === 'Escape') {
+                    event.stopPropagation();
+                    onRename(before.current);
+                    requestAnimationFrame(() => (event.target as HTMLElement).blur());
+                  }
                 }}
               />
-            </form>
+            </span>
+          ) : (
+            <strong className="org-title">{name}</strong>
+          )}
+          <span className="org-count">{imageIds.length}</span>
+          {place ? <span className="org-place">{place}</span> : null}
+          {done ? (
+            <span className="org-ok" aria-hidden="true">
+              <Icon name="check" size={18} />
+            </span>
+          ) : editable ? (
+            <label className="org-include">
+              <input
+                type="checkbox"
+                checked={group.included && imageIds.length > 0}
+                disabled={!imageIds.length}
+                aria-label={t('card.include', { name })}
+                onChange={(event) => onInclude(event.currentTarget.checked)}
+              />
+            </label>
           ) : null}
-          {tagError ? <span className="org-alert-inline">{t('error.invalidTag')}</span> : null}
         </div>
-        <ul className="org-images">{group.imageIds.slice(0, SHOWN_IMAGES).map(imageRow)}</ul>
-        {group.imageIds.length > SHOWN_IMAGES ? (
-          <Reveal open={expanded}>
-            <ul className="org-images">{group.imageIds.slice(SHOWN_IMAGES).map(imageRow)}</ul>
-          </Reveal>
-        ) : null}
-        {group.imageIds.length > SHOWN_IMAGES ? (
-          <Button type="button" variant="ghost" size="sm" className="org-more" aria-expanded={expanded} onClick={onExpand}>
-            {expanded ? t('group.showLess') : t('group.showAll', { count: group.imageIds.length })}
-          </Button>
-        ) : null}
-      </li>
+        <button type="button" className="org-mosaic" aria-label={t('card.open', { name })} onClick={onOpen}>
+          {shown.map((id) => (
+            <Thumb key={id} row={rows.get(id)} />
+          ))}
+          {imageIds.length > shown.length ? <span className="org-plus">+{imageIds.length - shown.length}</span> : null}
+        </button>
+        <div className="org-tags">
+          {uses.slice(0, CARD_TAGS).map(([tag, count]) => (
+            <span key={tag} className="org-tag" data-tooltip={t('card.tagUses', { tag, images: counted('count.images', count) })}>
+              {tag}
+            </span>
+          ))}
+          {more.length ? (
+            <span className="org-tag" data-tooltip={more.map(([tag]) => tag).join(', ')}>
+              +{more.length}
+            </span>
+          ) : null}
+        </div>
+      </article>
     );
   }
 
-  function applyCount(groups: OrganizerPlanGroup[], excluded: Set<string>) {
-    return new Set(
-      groups
-        .filter((group) => group.included)
-        .flatMap((group) => group.imageIds.filter((id) => !excluded.has(id))),
-    ).size;
-  }
+  /** Cards in the place the plan will take. */
+  const Skeleton = () => (
+    <div className="org-grid" aria-hidden="true">
+      {Array.from({ length: 6 }, (_, card) => (
+        <div key={card} className="org-card">
+          <div className="org-head">
+            <span className="cv-skeleton" style={{ width: 120 + ((card * 37) % 70), height: 14 }} />
+          </div>
+          <div className="org-mosaic">
+            {Array.from({ length: CARD_IMAGES }, (_, cell) => (
+              <span key={cell} className="cv-skeleton" />
+            ))}
+          </div>
+          <div className="org-tags">
+            <span className="cv-skeleton" style={{ width: 76, height: 24, borderRadius: 999 }} />
+            <span className="cv-skeleton" style={{ width: 54, height: 24, borderRadius: 999 }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 
-  function footerText(plan: OrganizerPlan, totals: { images: number; collections: number; tags: number }) {
-    if (plan.status === 'failed' && plan.error === 'interrupted_apply') return t('footer.interruptedApply');
-    if (plan.status === 'failed' && plan.error === 'interrupted_analysis')
-      return t('footer.interruptedAnalysis');
-    if (plan.status === 'failed' && plan.error === 'model_missing') return t('error.model_missing');
-    if (plan.status === 'cancelled') return t('footer.cancelled');
-    if (plan.status === 'failed') return plan.error ?? t('status.failed');
-    if (plan.status === 'applied') return t('footer.applied', { count: plan.operationIds.length });
-    if (plan.status === 'undone') return t('footer.undone');
-    if (plan.status === 'partially_undone')
-      return t('footer.partiallyUndone', { count: plan.undoMissingOperationIds?.length ?? 0 });
-    return t('footer.ready', {
-      images: counted('images', totals.images),
-      collections: counted('collections', totals.collections),
-      tags: counted('tags', totals.tags),
+  function Main({ active, handoff }: ExtensionViewProps) {
+    const [spaces, setSpaces] = useState<Space[]>([]);
+    const [runs, setRuns] = useState<OrganizerPlan[]>([]);
+    const [lookStatus, setLookStatus] = useState<LookStatus | null>(null);
+    const [query, setQuery] = useState<Query | null>(null);
+    const [selection, setSelection] = useState<string[]>([]);
+    const [plan, setPlan] = useState<OrganizerPlan | null>(null);
+    const [groups, setGroups] = useState<OrganizerPlanGroup[]>([]);
+    const [excluded, setExcluded] = useState<Set<string>>(new Set());
+    const [rows, setRows] = useState<Map<string, ImageRow>>(new Map());
+    const [phase, setPhase] = useState<'preparing' | 'ready' | 'empty' | 'offline'>('preparing');
+    const [work, setWork] = useState<'applying' | 'undoing' | 'dismissing' | null>(null);
+    const [message, setMessage] = useState<Message | null>(null);
+    const [panel, setPanel] = useState<'settings' | 'history' | null>(null);
+    const [openGroup, setOpenGroup] = useState<string | null>(null);
+    /** A plan opened from the history or made by an agent, over the view's own. */
+    const [visiting, setVisiting] = useState(false);
+    /** The user edited the plan, so nothing replaces it on its own. */
+    const touched = useRef(false);
+    const turn = useRef(0);
+    const shownId = useRef<string | null>(null);
+    const seenHandoff = useRef<number | null>(null);
+    const seenAgentPlans = useRef(new Set<string>());
+    const address = useRef<string | null>(null);
+    const scroller = useRef<HTMLDivElement>(null);
+
+    const show = useCallback((next: OrganizerPlan | null, keepEdits = false) => {
+      shownId.current = next?.id ?? null;
+      setPlan(next);
+      if (keepEdits) return;
+      touched.current = false;
+      setGroups(next?.groups ?? []);
+      setExcluded(new Set());
+      setOpenGroup(null);
+    }, []);
+
+    const prepare = useCallback(
+      async (request: Query, after?: Message) => {
+        const mine = ++turn.current;
+        setPhase('preparing');
+        setMessage(null);
+        setVisiting(false);
+        try {
+          const next = await call<OrganizerPlan>('plans/suggest', {
+            draft: true,
+            locale: host.language(),
+            mode: request.scope.kind === 'selection' ? 'selection' : request.everything ? 'full' : 'unorganized',
+            ...(request.scope.kind === 'selection' ? { imageIds: request.scope.ids } : {}),
+            workspaceIds: request.scope.kind === 'workspace' ? [request.scope.id] : [],
+            ...(request.guidance ? { guidance: request.guidance } : {}),
+            ...(request.look ? { look: true } : {}),
+          });
+          if (mine !== turn.current) {
+            // A newer change of the settings won: free the model for it.
+            if (next.status === 'analyzing') void call(`plans/${next.id}/cancel`, {}).catch(() => {});
+            return;
+          }
+          show(next);
+          setPhase('ready');
+          if (after) setMessage(after);
+        } catch (error) {
+          if (mine !== turn.current) return;
+          if (codeOf(error) === 'no_images') {
+            show(null);
+            setPhase('empty');
+            if (after) setMessage(after);
+          } else if (codeOf(error)) {
+            // The question was refused, not the Organizer: the plan on screen stays.
+            setPhase('ready');
+            setMessage({ tone: 'error', text: errorText(error) });
+            if (request.look) setQuery({ ...request, look: false });
+          } else {
+            show(null);
+            setPhase('offline');
+          }
+        }
+      },
+      [show],
+    );
+
+    const reloadRuns = useCallback(async () => {
+      const list = await call<{ plans: OrganizerPlan[]; running: OrganizerPlan | null }>('plans');
+      setRuns(list.plans);
+      return list;
+    }, []);
+
+    const visit = useCallback(
+      (next: OrganizerPlan) => {
+        turn.current += 1;
+        show(next);
+        setVisiting(true);
+        setPhase('ready');
+        setMessage(null);
+        setPanel(null);
+      },
+      [show],
+    );
+
+    /** The scope of the workspace on screen in Studio, or every workspace. */
+    const studioScope = (known: Space[]): Query['scope'] => {
+      address.current = addressWorkspace();
+      return known.some((space) => space.id === address.current)
+        ? { kind: 'workspace', id: address.current! }
+        : { kind: 'all' };
+    };
+
+    const open = useCallback(async () => {
+      const fresh = handoff && handoff.id !== seenHandoff.current ? handoff : null;
+      if (handoff) seenHandoff.current = handoff.id;
+      try {
+        const [list, places] = await Promise.all([
+          reloadRuns(),
+          call<{ workspaces: Space[] }>('workspaces'),
+        ]);
+        setSpaces(places.workspaces);
+        if (fresh) {
+          const ids = fresh.imageIds ?? [];
+          if (ids.length) setSelection(ids);
+          setQuery({
+            scope: ids.length
+              ? { kind: 'selection', ids }
+              : fresh.workspaceId
+                ? { kind: 'workspace', id: fresh.workspaceId }
+                : studioScope(places.workspaces),
+            everything: false,
+            guidance: '',
+            look: false,
+          });
+          return;
+        }
+        if (touched.current || (plan && RUNNING.has(plan.status))) return;
+        if (!query && list.running) {
+          show(list.running);
+          setPhase('ready');
+          return;
+        }
+        // An agent asked for a review: its plan comes first, once.
+        const waiting = list.plans.find(
+          (item) => item.source === 'agent' && REVIEW.has(item.status) && !seenAgentPlans.current.has(item.id),
+        );
+        if (waiting) {
+          seenAgentPlans.current.add(waiting.id);
+          visit(waiting);
+          return;
+        }
+        // Back in the view: a plan nobody edited is made again, with the images of now.
+        if (query && !visiting) setQuery({ ...query });
+        else if (!plan)
+          setQuery({ scope: studioScope(places.workspaces), everything: false, guidance: '', look: false });
+      } catch {
+        show(null);
+        setPhase('offline');
+      }
+    }, [handoff, plan, query, visiting, reloadRuns, show, visit]);
+
+    const latestOpen = useRef(open);
+    latestOpen.current = open;
+    useEffect(() => {
+      if (active) void latestOpen.current();
+    }, [active, handoff?.id]);
+
+    useEffect(() => {
+      if (query) void prepare(query);
+    }, [query, prepare]);
+
+    // The header's workspace menu also chooses what to tidy.
+    useEffect(() => {
+      if (!active) return;
+      return onAddressChange(() => {
+        const next = addressWorkspace();
+        if (next === address.current || !next) return;
+        address.current = next;
+        setQuery((current) => ({
+          everything: false,
+          guidance: '',
+          look: false,
+          ...current,
+          scope: { kind: 'workspace', id: next },
+        }));
+      });
+    }, [active]);
+
+    useEffect(() => {
+      if (!active) return;
+      const load = () => call<LookStatus>('vision-status').then(setLookStatus, () => setLookStatus(null));
+      void load();
+      return host.events.subscribe('extensions.runtime', () => void load());
+    }, [active]);
+
+    // Thumbnails and prompts of the plan's images.
+    useEffect(() => {
+      if (!plan) return;
+      const ids = [...new Set([...plan.groups.flatMap((group) => group.imageIds), ...plan.unchangedIds])].filter(
+        (id) => !rows.has(id),
+      );
+      if (!ids.length) return;
+      call<{ images: ImageRow[] }>('images', { ids }).then(
+        ({ images }) => setRows((current) => new Map([...current, ...images.map((row) => [row.id, row] as const)])),
+        () => {},
+      );
+    }, [plan]);
+
+    // A plan that looks at images, or that an agent is applying, moves on its own.
+    const [startedAt, setStartedAt] = useState(0);
+    useEffect(() => {
+      if (!active || !plan || work || !RUNNING.has(plan.status)) return;
+      const timer = setTimeout(() => {
+        call<OrganizerPlan>(`plans/${encodeURIComponent(plan.id)}`).then(
+          (next) => {
+            if (shownId.current !== plan.id) return;
+            if (next.status === 'cancelled') setQuery((current) => asText(current));
+            else show(next, RUNNING.has(next.status));
+          },
+          (error: unknown) => {
+            if (codeOf(error) === 'plan_not_found') setQuery((current) => asText(current));
+            else setPlan((current) => (current ? { ...current } : current));
+          },
+        );
+      }, POLL_MS);
+      return () => clearTimeout(timer);
+    }, [active, plan, show, work]);
+    const looking = plan?.status === 'analyzing' && plan.progress?.phase === 'looking';
+    useEffect(() => setStartedAt(looking ? Date.now() : 0), [looking, plan?.id]);
+
+    /** The same question without the model, in the workspace on screen when there was none yet. */
+    const asText = (current: Query | null): Query => ({
+      ...(current ?? { scope: studioScope(spaces), everything: false, guidance: '' }),
+      look: false,
     });
+
+    const edit = (id: string, change: Partial<OrganizerPlanGroup>) => {
+      touched.current = true;
+      setGroups((current) => current.map((group) => (group.id === id ? { ...group, ...change } : group)));
+    };
+    const toggleImage = (id: string) => {
+      touched.current = true;
+      setExcluded((current) => {
+        const next = new Set(current);
+        if (!next.delete(id)) next.add(id);
+        return next;
+      });
+    };
+    const imagesOf = (group: OrganizerPlanGroup) => group.imageIds.filter((id) => !excluded.has(id));
+
+    const tidied = useMemo(
+      () => new Set(groups.filter((group) => group.included).flatMap(imagesOf)),
+      [groups, excluded],
+    );
+    const names = useMemo(() => {
+      const used = groups.filter((group) => group.included && group.collection.trim() && imagesOf(group).length);
+      return new Set(used.map((group) => `${group.workspaceId}\n${group.collection.trim().toLocaleLowerCase()}`));
+    }, [groups, excluded]);
+    const known = useMemo(
+      () =>
+        new Set(
+          Object.entries(plan?.existingCollections ?? {}).flatMap(([id, list]) =>
+            list.map((name) => `${id}\n${name.toLocaleLowerCase()}`),
+          ),
+        ),
+      [plan?.existingCollections],
+    );
+    const newNames = [...names].filter((name) => !known.has(name)).length;
+
+    const write = async (
+      kind: 'applying' | 'undoing',
+      request: () => Promise<OrganizerPlan>,
+      failed: (error: unknown, planId: string) => Promise<void>,
+    ) => {
+      const id = plan!.id;
+      setWork(kind);
+      setMessage(null);
+      setPanel(null);
+      try {
+        const next = await request();
+        host.library.changed();
+        scroller.current?.scrollTo({ top: 0 });
+        if (kind === 'undoing' && !visiting && next.status === 'undone' && query) {
+          // The images are untidy again: the view goes back to its plan for them.
+          await prepare(query, { tone: 'note', text: `${t('done.undone')}. ${t('done.undoneText')}` });
+        } else show(next);
+      } catch (error) {
+        await failed(error, id);
+      } finally {
+        setWork(null);
+        void reloadRuns().catch(() => {});
+      }
+    };
+
+    const apply = (rest = false) =>
+      write(
+        'applying',
+        () =>
+          call<OrganizerPlan>(`plans/${encodeURIComponent(plan!.id)}/confirm`, {
+            apply: true,
+            ...(rest
+              ? {}
+              : {
+                  groups: groups.map((group) => {
+                    const imageIds = imagesOf(group);
+                    return { ...group, imageIds, included: group.included && imageIds.length > 0 };
+                  }),
+                }),
+          }),
+        async (error, id) => {
+          if (codeOf(error) === 'plan_not_found' && query) {
+            await prepare(query, { tone: 'warning', text: t('error.refreshed') });
+            return;
+          }
+          const now = await call<OrganizerPlan>(`plans/${encodeURIComponent(id)}`).catch(() => null);
+          if (now && wroteSomething(now)) {
+            host.library.changed();
+            show(now);
+            return;
+          }
+          // Nothing was written: the plan and its edits stay, without the images that changed.
+          if (now) show({ ...now, unchangedIds: plan!.unchangedIds }, true);
+          if (now && codeOf(error) === 'plan_stale') {
+            const gone = new Set(now.skippedImageIds);
+            setGroups((current) =>
+              current
+                .map((group) => ({ ...group, imageIds: group.imageIds.filter((image) => !gone.has(image)) }))
+                .filter((group) => group.imageIds.length),
+            );
+            setMessage({
+              tone: 'warning',
+              text: counted('count.drifted', now.skippedImageIds.filter((image) => !plan!.skippedImageIds.includes(image)).length),
+            });
+          } else setMessage({ tone: 'error', text: errorText(error), retry: () => void apply() });
+        },
+      );
+    const undo = () =>
+      write(
+        'undoing',
+        () => call<OrganizerPlan>(`plans/${encodeURIComponent(plan!.id)}/undo`, {}),
+        async (error) => setMessage({ tone: 'error', text: errorText(error) }),
+      );
+
+    const cancelLook = async () => {
+      const id = plan!.id;
+      setWork('dismissing');
+      await call(`plans/${encodeURIComponent(id)}/cancel`, {}).catch(() => {});
+      setWork(null);
+      setQuery((current) => asText(current));
+    };
+    const back = () => setQuery((current) => ({ ...asText(current) }));
+    const dismiss = async () => {
+      setWork('dismissing');
+      try {
+        await call(`plans/${encodeURIComponent(plan!.id)}/dismiss`, {});
+        back();
+      } catch (error) {
+        setMessage({ tone: 'error', text: errorText(error) });
+      } finally {
+        setWork(null);
+        void reloadRuns().catch(() => {});
+      }
+    };
+
+    const review = plan !== null && REVIEW.has(plan.status);
+    const busy = work !== null;
+    const refreshing = phase === 'preparing' && plan !== null;
+    const several = plan !== null && new Set(groups.map((group) => group.workspaceId)).size > 1;
+    const placeOf = (id: string) => (several ? (spaces.find((space) => space.id === id)?.name ?? null) : null);
+    const restIds = plan
+      ? [...new Set([...plan.unchangedIds, ...groups.flatMap((group) => group.imageIds)])].filter((id) => !tidied.has(id))
+      : [];
+    const history = runs.filter(
+      (run) => wroteSomething(run) || (run.source === 'agent' && (REVIEW.has(run.status) || run.status === 'applying')),
+    );
+    const agentName = (item: OrganizerPlan) => t('title.agent', { name: item.agentLabel || t('title.agentUnnamed') });
+    const opened = groups.find((group) => group.id === openGroup) ?? null;
+
+    const tools = (
+      <>
+        <PlanSettings
+          open={panel === 'settings'}
+          onOpenChange={(open) => setPanel(open ? 'settings' : null)}
+          spaces={spaces}
+          status={lookStatus}
+          disabled={busy || plan?.status === 'analyzing'}
+          value={{
+            place: query?.scope.kind === 'workspace' ? query.scope.id : (query?.scope.kind ?? 'all'),
+            guidance: query?.guidance ?? '',
+            look: query?.look ?? false,
+          }}
+          selected={selection.length}
+          onChange={(change) => {
+            if (change.look) setPanel(null);
+            setQuery((current) => {
+              const base = asText(current);
+              const place = change.place;
+              return {
+                ...base,
+                look: change.look ?? current?.look ?? false,
+                guidance: change.guidance ?? base.guidance,
+                ...(place === undefined
+                  ? {}
+                  : {
+                      everything: false,
+                      scope:
+                        place === 'all'
+                          ? { kind: 'all' as const }
+                          : place === 'selection'
+                            ? { kind: 'selection' as const, ids: selection }
+                            : { kind: 'workspace' as const, id: place },
+                    }),
+              };
+            });
+          }}
+        />
+        <Popover
+          icon="history"
+          label={t('history')}
+          open={panel === 'history'}
+          onOpenChange={(open) => setPanel(open ? 'history' : null)}
+        >
+          <h3>{t('history')}</h3>
+          {history.length ? (
+            <ul className="org-runs">
+              {history.map((run) => {
+                const state = REVIEW.has(run.status)
+                  ? t('history.review')
+                  : run.status === 'applied' || run.status === 'applying'
+                    ? null
+                    : t(`history.${run.status}`);
+                const count = run.groups.filter((group) => group.included).flatMap((group) => group.imageIds).length;
+                return (
+                  <li key={run.id}>
+                    <button type="button" aria-current={run.id === plan?.id || undefined} onClick={() => visit(run)}>
+                      <Dot tone={TONES[run.status] ?? 'off'} />
+                      <span>{REVIEW.has(run.status) ? agentName(run) : counted('count.images', count)}</span>
+                      <small>{[state, ago(run.appliedAt ?? run.updatedAt)].filter(Boolean).join(' · ')}</small>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="cv-hint">{t('history.empty')}</p>
+          )}
+        </Popover>
+      </>
+    );
+
+    const backAction = (
+      <IconAction icon="left" label={t('back')} disabled={busy} onClick={back} />
+    );
+    const undoButton = (
+      <Button type="button" variant="secondary" disabled={busy} onClick={() => void undo()}>
+        {work === 'undoing' ? <Loader label={t('undoing')} /> : <Icon name="undo" />}
+        {work === 'undoing' ? t('undoing') : t('undo')}
+      </Button>
+    );
+
+    let header: ReactNode;
+    if (plan?.status === 'analyzing') {
+      const done = plan.progress?.done ?? 0;
+      const left = startedAt && done > 1 ? ((Date.now() - startedAt) / 1000 / done) * (plan.totalImages - done) : null;
+      header = (
+        <header className="org-bar">
+          <h2>{t('title.looking')}</h2>
+          <span className="cv-hint" role="status">
+            {plan.progress?.phase !== 'looking'
+              ? t('looking.starting')
+              : left === null
+                ? t('looking.count', { done, total: plan.totalImages })
+                : t('looking.left', { done, total: plan.totalImages, time: duration(left) })}
+          </span>
+          <div className="org-actions">
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => void cancelLook()}>
+              {t('cancel')}
+            </Button>
+          </div>
+          <Progress label={t('title.looking')} done={done} total={plan.totalImages} />
+        </header>
+      );
+    } else if (plan && (wroteSomething(plan) || plan.status === 'applied' || plan.status === 'undone')) {
+      const count = new Set(groups.filter((group) => group.included).flatMap((group) => group.imageIds)).size;
+      const written = [...writtenImages(plan)];
+      if (plan.status === 'applied')
+        header = (
+          <ResultBar
+            tone="good"
+            icon={<Icon name="check" size={20} />}
+            title={counted('count.tidied', count)}
+            text={[
+              names.size ? counted('count.into', names.size) : ago(plan.appliedAt ?? plan.updatedAt),
+              // Moved or put in the trash between the plan and the click.
+              ...(plan.skippedImageIds.length ? [counted('count.changed', plan.skippedImageIds.length)] : []),
+            ].join(' · ')}
+          >
+            {backAction}
+            {undoButton}
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() => host.open({ kind: 'image', imageId: written[0] ?? groups[0]!.imageIds[0]!, imageIds: written })}
+            >
+              <Icon name="photo" />
+              {t('view')}
+            </Button>
+          </ResultBar>
+        );
+      else if (plan.status === 'failed')
+        header = (
+          <ResultBar
+            tone="bad"
+            icon={<Icon name="alert" size={20} />}
+            title={t('done.halfway', { done: written.length, total: count })}
+            text={plan.error && plan.error !== 'interrupted_apply' ? plan.error : ago(plan.updatedAt)}
+          >
+            {undoButton}
+            <Button type="button" disabled={busy} onClick={() => void apply(true)}>
+              {work === 'applying' ? <Loader label={t('tidying')} /> : <Icon name="check" />}
+              {work === 'applying' ? t('tidying') : t('finish')}
+            </Button>
+          </ResultBar>
+        );
+      else
+        header = (
+          <ResultBar
+            tone={plan.status === 'partially_undone' ? 'bad' : 'off'}
+            icon={<Icon name="undo" size={20} />}
+            title={t(plan.status === 'partially_undone' ? 'done.partly' : 'done.undone')}
+            text={
+              plan.status === 'partially_undone'
+                ? t('done.partlyText', { count: plan.undoMissingOperationIds?.length ?? 0 })
+                : t('done.undoneText')
+            }
+          >
+            {backAction}
+          </ResultBar>
+        );
+    } else {
+      const title =
+        plan && visiting && plan.source === 'agent'
+          ? agentName(plan)
+          : plan
+            ? counted(`title.${plan.mode}`, plan.totalImages)
+            : phase === 'preparing'
+              ? t('title.preparing')
+              : '';
+      header = (
+        <header className="org-bar">
+          {visiting ? backAction : null}
+          <h2>{title}</h2>
+          <span className="cv-hint" role="status">
+            {!plan || !groups.length ? null : newNames ? counted('count.new', newNames) : counted('count.collections', names.size)}
+          </span>
+          {plan?.truncated ? <Info text={t('truncated', { count: MAX_ORGANIZER_IMAGES })} /> : null}
+          <div className="org-actions">
+            {tools}
+            {visiting && review ? (
+              <Button type="button" variant="secondary" disabled={busy} onClick={() => void dismiss()}>
+                {t('dismiss')}
+              </Button>
+            ) : null}
+            {phase === 'offline' || phase === 'empty' || (plan && !groups.length) ? null : (
+              <Button
+                type="button"
+                className="org-main"
+                disabled={!plan || !review || busy || refreshing || !tidied.size}
+                onClick={() => void apply()}
+              >
+                {work === 'applying' ? <Loader label={t('tidying')} /> : <Icon name="check" />}
+                {work === 'applying' ? t('tidying') : counted('count.tidy', tidied.size)}
+              </Button>
+            )}
+          </div>
+        </header>
+      );
+    }
+
+    let body: ReactNode;
+    const lookFailed = plan?.status === 'failed' && !wroteSomething(plan);
+    if (phase === 'offline')
+      body = (
+        <EmptyState icon={<icons.alert size={22} />} title={t('empty.offline')}>
+          <Button type="button" onClick={() => (query ? setQuery({ ...query }) : void open())}>
+            {t('retry')}
+          </Button>
+        </EmptyState>
+      );
+    else if (phase === 'empty') {
+      const everything = query?.everything || query?.scope.kind === 'selection';
+      body = (
+        <EmptyState
+          icon={everything ? <Icon name="photo" size={22} /> : <Icon name="check" size={22} />}
+          title={t(everything ? 'empty.none' : 'empty.tidy')}
+          text={t(everything ? 'empty.noneText' : 'empty.tidyText')}
+        >
+          {everything ? null : (
+            <Button type="button" variant="secondary" onClick={() => setQuery({ ...query!, everything: true })}>
+              {t('empty.reviewAll')}
+            </Button>
+          )}
+        </EmptyState>
+      );
+    } else if (lookFailed)
+      body = (
+        <EmptyState icon={<icons.alert size={22} />} title={t('empty.lookFailed')} text={t('empty.lookFailedText')}>
+          <div className="org-actions">
+            <Button type="button" variant="secondary" onClick={back}>
+              {t('empty.useText')}
+            </Button>
+            <Button type="button" onClick={() => setQuery((current) => ({ ...asText(current), look: true }))}>
+              {t('retry')}
+            </Button>
+          </div>
+        </EmptyState>
+      );
+    else if (!plan || plan.status === 'analyzing') body = <Skeleton />;
+    else if (!groups.length)
+      body = (
+        <EmptyState icon={<icons.tags size={22} />} title={t('empty.nothing')} text={t('empty.nothingText')}>
+          {lookStatus?.available ? (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => (lookStatus.ready ? setQuery((current) => ({ ...asText(current), look: true })) : setPanel('settings'))}
+            >
+              {t('settings.look')}
+            </Button>
+          ) : null}
+        </EmptyState>
+      );
+    else {
+      const applied = plan.status === 'applied';
+      body = (
+        <div className="org-grid" aria-busy={refreshing || busy} key={plan.id}>
+          {groups
+            .filter((group) => review || group.included)
+            .map((group, index) => (
+              <GroupCard
+                key={group.id}
+                index={index}
+                group={group}
+                imageIds={review ? imagesOf(group) : group.imageIds}
+                rows={rows}
+                place={placeOf(group.workspaceId)}
+                editable={review && !busy}
+                done={applied}
+                onRename={(collection) => edit(group.id, { collection })}
+                onInclude={(included) => edit(group.id, { included })}
+                onOpen={() => setOpenGroup(group.id)}
+              />
+            ))}
+          {review && restIds.length ? (
+            <div className="org-rest">
+              {restIds.slice(0, REST_IMAGES).map((id) => (
+                <Thumb key={id} row={rows.get(id)} />
+              ))}
+              <span>{counted('count.rest', restIds.length)}</span>
+              <Info text={t('rest.info')} />
+            </div>
+          ) : null}
+        </div>
+      );
+    }
+
+    return (
+      <section className="cv org-ext" aria-busy={phase === 'preparing'}>
+        <style>{viewCss + css}</style>
+        <div className="org-top">
+          {header}
+          {message ? (
+            <Notice
+              tone={message.tone}
+              action={
+                message.retry ? (
+                  <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={message.retry}>
+                    {t('retry')}
+                  </Button>
+                ) : undefined
+              }
+            >
+              {message.text}
+            </Notice>
+          ) : null}
+        </div>
+        <div className="org-scroll" ref={scroller}>
+          {body}
+        </div>
+        <GroupDialog
+          group={opened}
+          rows={rows}
+          excluded={excluded}
+          editable={review && !busy}
+          onClose={() => setOpenGroup(null)}
+          onToggle={toggleImage}
+          onChange={(change) => opened && edit(opened.id, change)}
+        />
+      </section>
+    );
   }
 
   return { views: { main: Main } };

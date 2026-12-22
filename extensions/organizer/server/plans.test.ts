@@ -25,8 +25,16 @@ function createContext(overrides: {
   undo?: (operationId: string) => Promise<{ skippedImageIds: string[] } | null>;
   checkUndo?: (operationIds: string[]) => Promise<{ blockingOperationId: string | null }>;
   runtimeStatusDelayMs?: number;
+  images?: Array<{ id: string; prompt: string }>;
 } = {}): PlanContext {
-  const images = [
+  const images = overrides.images?.map((image) => ({
+    ...image,
+    workspaceId: 'ws-1',
+    tags: [],
+    collectionNames: [],
+    thumbnailUrl: `/thumb/${image.id}`,
+    createdAt: '2026-12-10T00:00:00.000Z',
+  })) ?? [
     {
       id: 'img-1',
       workspaceId: 'ws-1',
@@ -119,6 +127,42 @@ describe('Organizer plan lifecycle & concurrency', () => {
     expect(a.status).toBe('applied');
     expect(b.status).toBe('applied');
     expect(organizeCalls).toBe(a.operationIds.length);
+  });
+
+  it('applies its own plan for 40 varied images in one run, also after a failed first write', async () => {
+    const subjects = ['knight', 'castle', 'poster', 'sword', 'watercolor', 'neon', 'fox', 'harbor'];
+    let failNext = true;
+    const operations: unknown[] = [];
+    const context = createContext({
+      // Every prompt has words that no other prompt has, as real prompts do.
+      images: Array.from({ length: 40 }, (_, i) => ({
+        id: `img-${i}`,
+        prompt: `alpha${i} bravo${i} delta${i} ${subjects[i % subjects.length]} lantern`,
+      })),
+      organize: async (input) => {
+        if (failNext) {
+          failNext = false;
+          throw new Error('The Library is busy.');
+        }
+        operations.push(input);
+        return { operationId: `op-${operations.length}` };
+      },
+    });
+    const plan = await suggestPlan(context, { mode: 'full', draft: true, locale: 'es' });
+    expect(plan.groups.map((group) => group.collection)).toContain('Entornos y mundos');
+    expect(store.list(10)).toEqual([]);
+
+    await confirmPlan(context, plan.id);
+    await expect(applyPlan(context, plan.id, 'ui')).rejects.toMatchObject({ code: 'apply_failed' });
+    const again = store.read(plan.id)!;
+    expect(again).toMatchObject({ status: 'pending_review', error: 'The Library is busy.' });
+    expect(store.list(10)).toEqual([]);
+
+    await confirmPlan(context, plan.id, { groups: again.groups });
+    const applied = await applyPlan(context, plan.id, 'ui');
+    expect(applied.status).toBe('applied');
+    expect(applied.operationIds.length).toBeLessThanOrEqual(90);
+    expect(store.list(10).map((stored) => stored.id)).toEqual([plan.id]);
   });
 
   it('continues undoPlan after a mid-way newer_change without false partially_undone', async () => {

@@ -11,7 +11,12 @@ export type OrganizerPlanStatus =
   /** Run undo reversed only part of the run; `undoMissingOperationIds` names the rest. */
   | 'partially_undone'
   | 'failed'
-  | 'cancelled';
+  | 'cancelled'
+  /** The user put the plan aside in the review; nothing was written. */
+  | 'dismissed';
+
+/** The languages Studio has; the view passes its own for the names of new collections. */
+export type OrganizerLocale = 'en' | 'es';
 
 export interface OrganizerPlanGroup {
   id: string;
@@ -49,11 +54,15 @@ export interface OrganizerPlan {
   /** `ui`: made in the Organizer view; `agent`: proposed by an agent through a tool. */
   source: 'ui' | 'agent';
   engine?: OrganizerPlanEngine;
+  /** Made while the view was open and not applied yet: kept in memory, never in the history. */
+  draft?: boolean;
   /** The local model that looked at the images (`local` plans). */
   modelLabel?: string;
   progress?: OrganizerPlanProgress;
   /** Tags of the plan the workspace did not use yet, marked in the review. */
   newTags?: string[];
+  /** Collections each workspace had when the plan was made, so the review counts the new ones. */
+  existingCollections?: Record<string, string[]>;
   agentLabel: string | null;
   status: OrganizerPlanStatus;
   workspaceIds: string[];

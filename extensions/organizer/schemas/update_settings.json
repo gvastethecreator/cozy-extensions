@@ -5,11 +5,11 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 10,
-      "description": "The most new tags (outside the workspace's existing tags) the local tagger may suggest per image. 0 keeps it to existing tags. Default 2."
+      "description": "The most new tags (outside the workspace's existing tags) the local tagger or the selected lists may suggest per image. 0 keeps it to existing tags. Default 2."
     },
     "useWildcardLists": {
       "type": "boolean",
-      "description": "Use selected wildcard lists for local vision tagging. Off by default. Turning it off preserves the selection."
+      "description": "Let words of the selected wildcard lists become tags, from prompts and from the local tagger. Off by default. Turning it off preserves the selection."
     },
     "wildcardListIds": {
       "type": "array",

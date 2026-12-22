@@ -23,9 +23,12 @@ CREATE TABLE IF NOT EXISTS organizer_vision (
   created_at TEXT NOT NULL,
   body TEXT NOT NULL
 );`;
+/** Drafts of open views kept in memory, newest last. */
+const KEEP_DRAFTS = 12;
 /** Cached model answers kept, newest first. */
 const KEEP_ANSWERS = 5000;
 
+/** Plans in the history. A plan with `draft` is kept only in memory until it is applied. */
 export interface PlanStore {
   list(limit: number): OrganizerPlan[];
   read(id: string): OrganizerPlan | null;
@@ -53,6 +56,8 @@ export function openPlanStore(file: string): PlanStore {
      WHERE json_array_length(json_extract(body, '$.operationIds')) = 0
        AND id NOT IN (SELECT id FROM organizer_plans ORDER BY updated_at DESC LIMIT ${KEEP_PLANS})`,
   );
+  const forget = db.prepare('DELETE FROM organizer_plans WHERE id = ?');
+  const drafts = new Map<string, OrganizerPlan>();
   const store: PlanStore = {
     list(limit) {
       const rows = db
@@ -61,12 +66,22 @@ export function openPlanStore(file: string): PlanStore {
       return rows.map((row) => parse(row.body));
     },
     read(id) {
+      const draft = drafts.get(id);
+      if (draft) return draft;
       const row = db.prepare('SELECT body FROM organizer_plans WHERE id = ?').get(id) as
         | { body: string }
         | null;
       return row ? parse(row.body) : null;
     },
     save(plan) {
+      if (plan.draft) {
+        // An apply that stopped before its first write leaves the history again.
+        if (!drafts.delete(plan.id)) forget.run(plan.id);
+        drafts.set(plan.id, plan);
+        for (const id of [...drafts.keys()].slice(0, -KEEP_DRAFTS)) drafts.delete(id);
+        return plan;
+      }
+      drafts.delete(plan.id);
       db.transaction(() => {
         insert.run({
           id: plan.id,

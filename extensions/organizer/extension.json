@@ -2,18 +2,18 @@
   "schemaVersion": 1,
   "id": "cozy.organizer",
   "kind": "code",
-  "version": "0.4.1",
-  "studio": ">=0.3.0",
-  "title": "Cozy Organizer",
-  "description": "Plans tags and collections for Library images. You review each plan before it changes anything, and every applied plan can be undone.",
+  "version": "0.5.0",
+  "studio": ">=1.0.0-beta.2",
+  "title": "Organizer",
+  "description": "Tidies loose images into collections with one click, and undoes it with another.",
   "labels": {
     "es": {
-      "title": "Cozy Organizer",
-      "description": "Propone etiquetas y colecciones para las imágenes de la Biblioteca. Revisas cada plan antes de que cambie algo y puedes deshacer los planes aplicados."
+      "title": "Organizador",
+      "description": "Ordena las imágenes sueltas en colecciones con un clic, y lo deshace con otro."
     }
   },
   "code": {
-    "studioApi": "^1.5.0",
+    "studioApi": "^1.32.0",
     "server": "server/index.js",
     "ui": { "entry": "ui/index.js", "mode": "module" },
     "permissions": ["storage", "catalog.read", "catalog.organize", "runtime", "wildcards.read"],
@@ -22,31 +22,31 @@
       {
         "name": "organizer_propose_plan",
         "access": "organize",
-        "description": "Cozy Organizer: validate and store a preview organization plan (pending_review) without modifying any Library images. The user confirms the plan inside Studio before organizer_apply_plan can execute it. Needs Organize or Full control access.",
+        "description": "Organizer: validate and store a preview organization plan (pending_review) without modifying any Library images. The user confirms the plan inside Studio before organizer_apply_plan can execute it. Needs Organize or Full control access.",
         "input": "schemas/propose_plan.json"
       },
       {
         "name": "organizer_suggest_plan",
         "access": "organize",
-        "description": "Cozy Organizer: make a preview plan with Studio's own Suggest, from each image's prompt and existing tags, or with lookAtImages from the local model looking at each image. Nothing changes in the Library; the user reviews and applies the plan in Studio. With lookAtImages the plan starts as analyzing (409 busy while another plan analyzes). Needs Organize or Full control access.",
+        "description": "Organizer: make a preview plan with Studio's own Suggest, from each image's prompt and existing tags, or with lookAtImages from the local model looking at each image. The plan always fits one run that can be undone. Nothing changes in the Library; the user reviews and applies the plan in Studio. With lookAtImages the plan starts as analyzing (409 busy while another plan analyzes). Needs Organize or Full control access.",
         "input": "schemas/suggest_plan.json"
       },
       {
         "name": "organizer_get_plan",
         "access": "read",
-        "description": "Cozy Organizer: read a proposed or applied organizer plan and its confirmation/execution status by planId. Without planId, list the 20 newest plans (planId, status, source, agentLabel, workspaceIds, totalImages, groupCount, createdAt, updatedAt), including plans the user made in Studio.",
+        "description": "Organizer: read a proposed or applied organizer plan and its confirmation/execution status by planId. A plan that failed before its first change is pending_review again, with the reason in error; a dismissed plan was put aside by the user, so do not apply it. Without planId, list the 20 newest plans (planId, status, source, agentLabel, workspaceIds, totalImages, groupCount, createdAt, updatedAt), including plans the user applied in Studio.",
         "input": "schemas/get_plan.json"
       },
       {
         "name": "organizer_apply_plan",
         "access": "organize",
-        "description": "Cozy Organizer: execute an organizer plan only after the user explicitly confirmed it in Studio (returns 409 plan_not_confirmed otherwise). Studio's Apply button already applies a plan, so read organizer_get_plan first. Re-checks every image before writing (409 plan_stale when the Library changed), runs validated <=100-image transactions and records run history for undo.",
+        "description": "Organizer: execute an organizer plan only after the user explicitly confirmed it in Studio (returns 409 plan_not_confirmed otherwise). Studio's Apply button already applies a plan, so read organizer_get_plan first. Re-checks every image before writing (409 plan_stale when the Library changed; the plan is then pending_review again), runs validated <=100-image transactions and records run history for undo.",
         "input": "schemas/apply_plan.json"
       },
       {
         "name": "organizer_undo_run",
         "access": "organize",
-        "description": "Cozy Organizer: reverse every batch operation from an applied organizer plan, newest first. Returns 409 newer_change and reverses nothing while a newer change in those workspaces is active.",
+        "description": "Organizer: reverse every batch operation from an applied organizer plan, newest first. Returns 409 newer_change and reverses nothing while a newer change in those workspaces is active.",
         "input": "schemas/undo_run.json"
       },
       {
@@ -58,7 +58,7 @@
       {
         "name": "organizer_update_settings",
         "access": "organize",
-        "description": "Change Organizer settings only when the user asks. Set newTagLimit (0–10), useWildcardLists (off by default), or ordered wildcardListIds from organizer_get_settings. The local tagger keeps workspace tags first, up to 200 total. List words count toward the new tag limit. Needs Organize or Full control access.",
+        "description": "Change Organizer settings only when the user asks. Set newTagLimit (0–10), useWildcardLists (off by default), or ordered wildcardListIds from organizer_get_settings. Suggest keeps workspace tags first, up to 200 total. List words count toward the new tag limit. Needs Organize or Full control access.",
         "input": "schemas/update_settings.json"
       }
     ],
@@ -67,7 +67,8 @@
         "icon": "tags",
         "labels": { "en": "Organizer", "es": "Organizador" }
       },
-      "libraryActions": ["organize"]
+      "libraryActions": ["organize"],
+      "keepMounted": true
     },
     "runtime": { "kind": "llama-server", "catalog": "runtime/catalog.json", "downloadsOnInstall": false }
   }
