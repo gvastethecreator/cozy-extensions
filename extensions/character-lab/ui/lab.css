@@ -77,11 +77,11 @@
 .cl-icon { display:inline-block; flex:none; border-radius:6px; background-position:center; background-size:cover; }
 
 /* The stage: the picture, and the panel beside it */
-.cl-stage { display:flex; gap:12px; height:100%; min-width:0; min-height:0; }
-.cl-stage:has(aside) { padding:var(--space-3); }
+.cl-stage { display:flex; gap:var(--gutter, 12px); height:100%; min-width:0; min-height:0; }
+.cl-stage:has(aside) { padding:var(--panel-inset, 12px); }
 .cl-picture { flex:1; min-width:0; min-height:0; }
 .cl-stage :is(.cl-browser,.cl-settings) {
-  flex:0 0 min(350px,48%); min-height:0; padding:14px; overflow:auto;
+  flex:0 0 min(350px,48%); min-height:0; padding:var(--panel-inset, 12px); overflow:auto;
   border-radius:14px; background:var(--wb-popover); box-shadow:var(--shadow-raised);
 }
 /* Studio's drop card and its actions join the examples and ours, in one stage. */

@@ -18,7 +18,7 @@
 .asset-pack-list, .asset-pack-guide {
   display: flex;
   flex-direction: column;
-  padding: clamp(14px, 3cqi, 32px);
+  padding: var(--panel-inset, 12px);
   gap: var(--space-3);
   min-width: 0;
 }

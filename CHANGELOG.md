@@ -18,3 +18,4 @@ What changes for the user in each extension version. Newest first.
 - **Organizer 0.5.2**: the plan lines up with the title and the bars, and the gaps between cards match the Library.
 - **Sound 0.1.2**: the controls and the result fill the view with the same margins as the rest of Studio, and the buttons have the tone of the other buttons.
 - **Prompt Wizard 0.2.2**: one distance between the bars, the panels and the content in every view. The row of tools no longer looks like a second bar, and in a narrow window the report scrolls with its picture.
+- **Asset Pack 1.1.3**, **Character Lab 1.3.2** and **ComfyUI 1.3.2**: the panels have the same padding as the panels of Studio.

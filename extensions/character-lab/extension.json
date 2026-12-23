@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.character-lab",
   "kind": "code",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "studio": ">=0.3.0",
   "title": "Character Lab",
   "description": "Create character poses, sprite sheets, scenes, variations and transformations.",

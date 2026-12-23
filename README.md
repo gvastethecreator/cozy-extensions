@@ -111,7 +111,7 @@ The extension requires `workflows.contribute`, `workflows.runs`, `storage`, `cat
 
 ### Asset Pack export
 
-Asset Pack 1.1.2 requires Studio Extension API 1.40. Its permissions are `workflows.contribute`, `catalog.read`, `images.process` and `storage` (required by the image API). Choose **Export from Library** in the editor, select up to 24 images in order and choose one thumbnail as the platform icon. Review the measured pixels, set the background color, then prepare and download the ZIP. Export runs locally and leaves the Library unchanged.
+Asset Pack 1.1.3 requires Studio Extension API 1.40. Its permissions are `workflows.contribute`, `catalog.read`, `images.process` and `storage` (required by the image API). Choose **Export from Library** in the editor, select up to 24 images in order and choose one thumbnail as the platform icon. Review the measured pixels, set the background color, then prepare and download the ZIP. Export runs locally and leaves the Library unchanged.
 
 - Static PNG, JPEG and WebP sources can have up to 4,194,304 pixels and 32 MiB each. The ZIP is limited to 64 MiB. A changed or missing source requires a fresh selection.
 - Each square PNG uses the chosen cell size. A visible subject surrounded by transparent pixels can be fitted to the 2–4 px margin and checked for 1–95% coverage. `pack.json` records the pivot, geometry and checks. Contact sheets show the set over checkerboard, black and white.
@@ -148,7 +148,7 @@ Each variant generated one 1024 × 1024 image in a local test. The minimum VRAM 
 
 Create → provider menu → **ComfyUI models** lists these presets. One button there adds the provider, downloads its files after the user's click and selects it when it is ready.
 
-Version 1.3.1 needs Extension API 1.6.0. In Settings → Extensions it shows each detected install with its state and one button: Start, Open for Comfy Desktop, or Stop for a server Studio started. The first start of an install asks for permission. Studio continues that start after Allow; Studio 1.0.0-beta.1 needs a second click on Start. Memory (`default`, `lowvram` or `cpu`) and the idle time are saved as soon as they change, and starts from Create and the ComfyUI status use them too. Revoking the grant cancels a pending start and prevents future starts. A running server stays available until stopped, idle or the extension is disabled. Studio stops only the servers it started.
+Version 1.3.2 needs Extension API 1.6.0. In Settings → Extensions it shows each detected install with its state and one button: Start, Open for Comfy Desktop, or Stop for a server Studio started. The first start of an install asks for permission. Studio continues that start after Allow; Studio 1.0.0-beta.1 needs a second click on Start. Memory (`default`, `lowvram` or `cpu`) and the idle time are saved as soon as they change, and starts from Create and the ComfyUI status use them too. Revoking the grant cancels a pending start and prevents future starts. A running server stays available until stopped, idle or the extension is disabled. Studio stops only the servers it started.
 
 A failed start says why: `exited`, `no_answer`, `program` (its program could not run), `other_running`, `python_not_found`, `path_refused`, `desktop_not_found` or `start_failed`. The reason has a fixed text, so no local path or log line reaches the view or an agent.
 
