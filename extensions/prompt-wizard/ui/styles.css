@@ -730,7 +730,7 @@
   gap: 1rem;
   min-width: 0;
   padding: 1rem;
-  border: 1px solid var(--wb-line);
+  border: var(--wb-border-width) solid var(--wb-line);
   border-radius: var(--wb-radius);
   background: var(--wb-panel);
 }
@@ -738,14 +738,14 @@
   display: grid;
   gap: 0.6rem;
   min-width: 0;
-  border-bottom: 1px solid var(--wb-line);
+  border-bottom: var(--wb-border-width) solid var(--wb-line);
   padding-bottom: 1rem;
 }
 .pw-preferences .pw-enhance-settings label {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
 }
-.pw-enhance-settings :is(select,input) {
+.pw-enhance-settings :is(select, input) {
   min-width: 0;
   width: 100%;
 }
@@ -761,7 +761,7 @@
   overflow-wrap: anywhere;
 }
 .pw-preferences footer {
-  border-top: 1px solid var(--wb-line);
+  border-top: var(--wb-border-width) solid var(--wb-line);
   padding-top: 1rem;
 }
 .prompt-wizard select {

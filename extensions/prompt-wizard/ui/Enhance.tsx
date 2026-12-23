@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { IconWand, IconPlayerStopFilled, IconArrowBackUp, IconX } from '@tabler/icons-react';
+import { IconSparkles, IconPlayerStopFilled, IconArrowBackUp, IconX } from '@tabler/icons-react';
 import type {
   ExtensionPromptActionProps,
   AnalysisOutcome,
@@ -18,6 +18,7 @@ import {
   textRequest,
   type EnhancerSettings,
 } from '../shared/enhance';
+import { t } from './i18n';
 import { host } from './host';
 import { Button } from './controls';
 import { ensureLibrarySettings, useSettingsStore } from './store/settingsStore';
@@ -46,49 +47,41 @@ function useEnhancer(settingsView = false) {
       };
     }
   }, [settingsView, settings.provider]);
-  const es = host.language() === 'es';
   const selected = clients.find((c) => c.id === settings.provider);
   const loading = checking || settingsStatus === 'idle' || settingsStatus === 'loading';
   const issue = loading
-    ? es
-      ? 'Comprobando…'
-      : 'Checking…'
+    ? t('promptWizard.enhance.checking')
     : settingsError || settingsStatus === 'error'
-      ? es
-        ? 'Revisa los ajustes'
-        : 'Check settings'
+      ? t('promptWizard.enhance.checkSettings')
       : !settings.provider
-        ? es
-          ? 'Elige un proveedor'
-          : 'Choose a provider'
+        ? t('promptWizard.enhance.chooseProvider')
         : selected?.authentication === 'required'
-          ? (es ? 'Inicia sesión en ' : 'Sign in to ') + selected.label
+          ? t('promptWizard.enhance.signIn', { provider: selected.label })
           : !selected || !ready(selected)
-            ? (selected?.label ?? settings.provider) +
-              (es ? ' no está disponible' : ' is unavailable')
+            ? t('promptWizard.enhance.unavailable', {
+                provider: selected?.label ?? settings.provider,
+              })
             : !models(selected).includes(settings.model)
-              ? es
-                ? 'Elige otro modelo'
-                : 'Choose another model'
+              ? t('promptWizard.enhance.chooseModel')
               : '';
   const update = (change: Partial<EnhancerSettings>) =>
     updateGlobalSettings({ enhancer: { ...settings, ...change } });
-  return { settings, clients, selected, loading, issue, es, update };
+  return { settings, clients, selected, loading, issue, update };
 }
 
 export function EnhancerSettingsPanel() {
-  const { settings, clients, selected, issue, es, update } = useEnhancer(true);
+  const { settings, clients, selected, issue, update } = useEnhancer(true);
   const available = clients.filter(ready);
   const options = selected && ready(selected) ? models(selected) : [];
-  const defaultName = es ? 'Predeterminado' : 'Provider default';
+  const defaultName = t('promptWizard.enhance.defaultModel');
   return (
     <section className="pw-enhance-settings">
       <header>
-        <IconWand size={18} />
-        <strong>{es ? 'Mejorar prompt' : 'Enhance prompt'}</strong>
+        <IconSparkles size={18} />
+        <strong>{t('promptWizard.enhance.title')}</strong>
       </header>
       <label>
-        {es ? 'Proveedor' : 'Provider'}
+        {t('promptWizard.enhance.provider')}
         <select
           className="studio-field"
           value={options.length ? settings.provider : ''}
@@ -98,7 +91,7 @@ export function EnhancerSettingsPanel() {
           }}
         >
           <option value="" disabled>
-            {es ? 'Selecciona…' : 'Select…'}
+            {t('promptWizard.enhance.select')}
           </option>
           {available.map((c) => (
             <option key={c.id} value={c.id}>
@@ -108,7 +101,7 @@ export function EnhancerSettingsPanel() {
         </select>
       </label>
       <label>
-        {es ? 'Modelo' : 'Model'}
+        {t('promptWizard.enhance.model')}
         <select
           className="studio-field"
           disabled={!options.length || options[0] === ''}
@@ -128,32 +121,30 @@ export function EnhancerSettingsPanel() {
         </select>
       </label>
       <label>
-        {es ? 'Instrucción opcional' : 'Optional instruction'}
+        {t('promptWizard.enhance.instruction')}
         <input
           className="studio-field"
           maxLength={180}
           value={settings.instruction}
-          placeholder={es ? 'Siempre en inglés' : 'Keep it short'}
+          placeholder={t('promptWizard.enhance.placeholder')}
           onChange={(e) => update({ instruction: e.target.value })}
         />
       </label>
       {issue && (
         <div role="status">
-          {issue} · {es ? 'Revisa Proveedores o elige otro.' : 'Check Providers or choose another.'}
+          {issue} · {t('promptWizard.enhance.fix')}
           <Button
             variant="ghost"
             size="sm"
             onClick={() => void loadProviderCapabilities(inspectVisualClients)}
           >
-            {es ? 'Revisar' : 'Refresh'}
+            {t('promptWizard.enhance.refresh')}
           </Button>
         </div>
       )}
       <p>
         {!issue && selected && selected.label + ' · ' + (settings.model || defaultName) + '. '}
-        {es
-          ? 'Cada mejora usa la cuota del proveedor elegido.'
-          : 'Each enhancement uses the selected provider’s quota.'}
+        {t('promptWizard.enhance.usage')}
       </p>
     </section>
   );
@@ -167,7 +158,7 @@ const send = (id: string, cancel = false) =>
   });
 export function Enhance(props: ExtensionPromptActionProps) {
   const { prompt, hasStyles, hasReference, workflow, replace, undo, openSettings } = props;
-  const { settings, clients, loading, issue, es } = useEnhancer();
+  const { settings, clients, loading, issue } = useEnhancer();
   const [running, setRunning] = useState(false);
   const [failed, setFailed] = useState(false);
   const [message, setMessage] = useState('');
@@ -178,31 +169,25 @@ export function Enhance(props: ExtensionPromptActionProps) {
     setMessage('');
     setFailed(false);
   }, [prompt, settings.provider, settings.model, issue]);
-  const title = es ? 'Mejorar prompt' : 'Enhance prompt';
-  const cancel = es ? 'Cancelar' : 'Cancel';
+  const title = t('promptWizard.enhance.title');
+  const cancel = t('promptWizard.shell.confirm.cancel');
   const invalid = prompt.length > 4000;
   const status = running
-    ? es
-      ? 'Mejorando…'
-      : 'Enhancing…'
+    ? t('promptWizard.enhance.working')
     : message ||
       (offer
-        ? es
-          ? 'Tu texto cambió'
-          : 'Your text changed'
+        ? t('promptWizard.enhance.edited')
         : !prompt.trim()
           ? ''
           : invalid
-            ? es
-              ? 'Máximo 4000 caracteres'
-              : '4000 characters maximum'
+            ? t('promptWizard.enhance.tooLong')
             : issue);
   async function run(event: React.MouseEvent) {
     if (active.current) {
       active.current.abort();
       active.current = null;
       setRunning(false);
-      setMessage(es ? 'Cancelado' : 'Cancelled');
+      setMessage(t('promptWizard.enhance.cancelled'));
       return;
     }
     const input = enhancement.safeParse({ prompt, hasStyles, hasReference, workflow });
@@ -230,26 +215,20 @@ export function Enhance(props: ExtensionPromptActionProps) {
       if (!result.ok) {
         if (result.code.includes('credits')) {
           setFailed(true);
-          setMessage(es ? 'Revisa el uso y los créditos.' : 'Check usage and credits.');
+          setMessage(t('promptWizard.enhance.credits'));
           return;
         }
         throw new Error(result.code);
       }
       const checked = checkReply(prompt, result.value);
-      if (checked.error === 'tokens')
-        setMessage(
-          es
-            ? 'Cambió un token o una cita. Conservamos tu texto.'
-            : 'A token or quote changed. Your text is intact.',
-        );
-      else if (checked.error === 'unchanged') setMessage(es ? 'Sin cambios' : 'No changes');
-      else if (checked.error)
-        setMessage(es ? 'Respuesta inválida. Reintenta.' : 'Invalid reply. Try again.');
+      if (checked.error === 'tokens') setMessage(t('promptWizard.enhance.tokens'));
+      else if (checked.error === 'unchanged') setMessage(t('promptWizard.enhance.unchanged'));
+      else if (checked.error) setMessage(t('promptWizard.enhance.invalid'));
       else if (!replace(checked.prompt)) setOffer(checked.prompt);
     } catch {
       if (!signal.aborted) {
         setFailed(true);
-        setMessage(es ? 'Falló la mejora. Reintenta.' : 'Enhancement failed. Try again.');
+        setMessage(t('promptWizard.enhance.failed'));
       }
     } finally {
       if (active.current === controller) {
@@ -259,7 +238,7 @@ export function Enhance(props: ExtensionPromptActionProps) {
     }
   }
   const label = running ? cancel : title;
-  const dismiss = es ? 'Descartar' : 'Dismiss';
+  const dismiss = t('promptWizard.enhance.dismiss');
   return (
     <div
       className="flex min-w-0 flex-wrap items-center justify-end gap-1 p-1 text-xs"
@@ -291,7 +270,7 @@ export function Enhance(props: ExtensionPromptActionProps) {
               if (replace(offer) || offer === prompt) setOffer('');
             }}
           >
-            {es ? 'Aplicar' : 'Apply'}
+            {t('promptWizard.enhance.apply')}
           </Button>
           <Button
             variant="ghost"
@@ -306,13 +285,13 @@ export function Enhance(props: ExtensionPromptActionProps) {
       )}
       {!running && !loading && prompt.trim() && (issue || failed) && !offer && (
         <Button size="sm" variant="ghost" onClick={openSettings}>
-          {es ? 'Ajustes' : 'Settings'}
+          {t('promptWizard.shell.bar.settings')}
         </Button>
       )}
       {undo && (
         <Button variant="ghost" size="sm" onClick={undo}>
           <IconArrowBackUp size={15} />
-          {es ? 'Deshacer' : 'Undo'}
+          {t('promptWizard.enhance.undo')}
         </Button>
       )}
       <button
@@ -323,7 +302,7 @@ export function Enhance(props: ExtensionPromptActionProps) {
         disabled={!running && (!prompt.trim() || invalid || !!issue)}
         onClick={run}
       >
-        {running ? <IconPlayerStopFilled size={15} /> : <IconWand size={17} />}
+        {running ? <IconPlayerStopFilled size={15} /> : <IconSparkles size={17} />}
       </button>
     </div>
   );
