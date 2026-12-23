@@ -1,3 +1,7 @@
+import type { RunStep, RunSnapshot } from '@cozy-extensions/sdk';
+import { editorAction, stepState } from '../../shared/agentRun';
+import { createAnimationSequenceContract, createAnimationSequenceFramePlan } from '../shared/contract';
+import { prepareHandoff, references } from '../ui/handoff';
 import { defineServer, defineTool, ToolError } from '@cozy-extensions/sdk';
 import { RECIPE_ID, buildSpec } from '../shared/workflow';
 import { check, storage, view } from './store';
@@ -143,6 +147,91 @@ export default defineServer((ctx) => {
       }
     });
   }
+  runs.operate = async (input) => {
+    const { workspaceId, action, selection } = input;
+    const post = editorAction(handle, input);
+    check(
+      (await ctx.catalog.workspaces()).some((ws) => ws.id === workspaceId),
+      'Choose an available workspace.',
+    );
+    if (action === 'list')
+      return {
+        steps: [],
+        runs: (await store.list(workspaceId)).map((run) => ({
+          runId: run.id,
+          updatedAt: run.updatedAt,
+          status: run.status,
+        })),
+      };
+    const params = { ...input.settings, prompt: input.prompt };
+    let id = input.runId;
+    if (action === 'start') id = (await post('', params)).id;
+    if (id && action !== 'start') {
+      await post('reconcile');
+      if (action === 'attach')
+        await post('attach-frame', { frameId: input.stepId, catalogImageId: input.imageId });
+    }
+    if (id && ['start', 'cancel', 'continue', 'retry'].includes(action)) {
+      await edit(async () => {
+        const run = await store.load(id!, workspaceId);
+        run.paused = action === 'cancel';
+        if (selection && !run.agentSelection) run.agentSelection = selection;
+        await store.save(run, false);
+      });
+    }
+    const saved = id ? await store.load(id, workspaceId) : null;
+    check(action === 'plan' || saved, 'Choose a saved run.');
+    const contract = saved?.contract ?? createAnimationSequenceContract(params);
+    const current = saved ? await jobs(saved) : [];
+    const plan = saved?.framePlan ?? createAnimationSequenceFramePlan(contract);
+    const steps = plan.generationOrder.map((key) => {
+      const frame = plan.frames.find((f) => f.id === key)!;
+      const step: RunStep = {
+        id: key,
+        dependsOn: references(plan, frame, [], false).required,
+        images: contract.variantsPerFrame,
+        state: 'pending',
+      };
+      const item = saved?.frames[frame.index];
+      return item ? stepState(step, item, item.status === 'generated', current) : step;
+    });
+    const snapshot: RunSnapshot = {
+      runId: id,
+      steps,
+      selection: saved?.agentSelection ?? selection,
+      paused: saved?.paused,
+      resultId: saved?.resultId,
+    };
+    if (!saved) return snapshot;
+    if (action === 'export') {
+      if (input.format === 'webm')
+        return {
+          ...snapshot,
+          viewRequired: 'Open Animation Sequence in Create, choose this saved run and export WebM.',
+        };
+      check(!input.format || input.format === 'gif', 'Unsupported export format.');
+      check(
+        steps.every((step) => step.state === 'done'),
+        'Finish every step first.',
+      );
+      if (saved.resultId) return snapshot;
+      const { file, jobId } = await post('export-gif', { allowReduced: input.allowReduced });
+      if (!file || !jobId)
+        return {
+          ...snapshot,
+          viewRequired: 'Open this run in Create to download the export. No completed job owns it.',
+        };
+      return { ...snapshot, output: { file, jobId } };
+    }
+    const next = steps.find((step) => step.state !== 'done');
+    if (next && (next.state === 'pending' || next.state === 'failed')) {
+      const frame = plan.frames.find((f) => f.id === next.id)!;
+      const handoff = prepareHandoff(view(saved), frame, frame.prompt, false);
+      if (handoff)
+        snapshot.handoff = { ...handoff, aspectRatio: contract.aspectRatio, imageSize: contract.imageSize };
+    }
+    return snapshot;
+  };
   return {
     workflows: { [RECIPE_ID]: { buildSpec, runs } },
     tools: {
@@ -156,7 +245,15 @@ export default defineServer((ctx) => {
           run.exports.some((e) => e.path === run.paths.runDir + '/exports/' + file),
           'Export the updated sequence again.',
         );
-        return ctx.outputs.capture({ file });
+        const captured = await ctx.outputs.capture({ file });
+        await edit(async () => {
+          const latest = await store.load(offer.runId, offer.workspaceId);
+          if (latest.exports.some((e) => e.path === latest.paths.runDir + '/exports/' + file)) {
+            latest.resultId = captured.catalogId;
+            await store.save(latest, false);
+          }
+        });
+        return captured;
       }),
     },
     routes: {

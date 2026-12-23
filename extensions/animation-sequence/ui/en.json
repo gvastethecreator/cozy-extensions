@@ -1,4 +1,5 @@
 {
+  "sheetLimit": "Some frames may use only {n} shared images. Put the most important sheet first.",
   "motionPreset": "Motion plan",
   "freeMotion": "Free",
   "motionView": "View",

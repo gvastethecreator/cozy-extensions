@@ -109,6 +109,9 @@ export default defineUi((host) => {
     const refs = references(plan, selected, active?.frames ?? [], false);
     const capacity = Math.max(0, ANIMATION_SEQUENCE_MAX_REQUEST_IMAGES - refs.images.length);
     const shared = Math.min(props.references, capacity);
+    const minSheets = Math.min(...plan.frames.map(item =>
+      ANIMATION_SEQUENCE_MAX_REQUEST_IMAGES - references(plan, item, [], false).required.length));
+    const sheetWarning = props.references > minSheets ? t('sheetLimit',{ n:minSheets }) : null;
     const generationDisabled =
       busy ||
       unavailable ||
@@ -342,6 +345,7 @@ export default defineUi((host) => {
     const controls = (
       <div className="cv as-controls">
         <style>{viewCss + css}</style>
+        {sheetWarning && <p role="status">{sheetWarning}</p>}
         <ViewHeader
           icon={<Icon name="play" size={18} />}
           title={t('name')}

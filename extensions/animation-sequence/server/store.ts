@@ -9,7 +9,7 @@ import {
   type CreateAnimationSequenceRunRequest,
 } from '../shared/contract';
 
-export type RecordOfRun = Run & { superseded?: string[] };
+export type RecordOfRun = Run & { agentSelection?: import('@cozy-extensions/sdk').RunSelection; paused?:boolean; resultId?:string; superseded?: string[] };
 export const now = () => new Date().toISOString();
 export function check(value: unknown, message = 'Unknown sequence or frame.'): asserts value {
   if (!value) throw new ToolError('invalid_sequence', message, 409);
@@ -98,6 +98,7 @@ export function storage(ctx: ExtensionServerContext) {
   }
   async function save(run: RecordOfRun, invalidate = true) {
     if (invalidate) {
+      delete run.resultId;
       run.exports = [];
       run.qa = null;
     }
