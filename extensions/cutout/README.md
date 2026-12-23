@@ -1,5 +1,11 @@
 # Cutout
 
+Use Automatic for detailed edges and Flat color for a uniform background. Both run locally without provider usage. Review each preview before saving.
+
+Inspect hair and holes on light and dark backgrounds. If flat color removes part of the subject, reduce tolerance. Check one preview before processing a large selection.
+
+[Agent instructions](SKILL.md)
+
 Cutout adds a view, and **Remove background** on Library images, to Studio (Extension API 1.32). It needs `catalog.read`, `runtime` and `library.save`: `runtime` lets Studio download and keep the background model for this extension, and `library.save` lets the view offer **Save to Library**. Local files and model bytes stay in the browser. The extension never changes your Library by itself: **Save to Library** opens Studio's own dialog with a preview, the workspace and the source image, and only your click there adds one new image. The original is never changed, moved or replaced; the new entry links back to it.
 
 ## Remove a background
@@ -23,22 +29,6 @@ The **Download** menu saves one file at a time. Keep the PNG name in sync with b
 - `cutout.png` keeps the original canvas dimensions and combines source transparency with the mask.
 - `cutout.studio.json` is Cutout’s version 1 sidecar. It includes the PNG name, original dimensions, nonzero-alpha bounds in pixels from the top left (`x, y, w, h`) and the options used. For the local model it includes the model SHA-256. This file does not insert a result into Studio.
 - `cutout.aseprite.json` describes the same PNG as one untrimmed frame in Aseprite’s JSON array layout.
-
-## Agent requests
-
-Call `cutout_status({})` to check for an open, visible view. With Organize access, call `cutout_enqueue` for one Library image. Use one of these argument shapes.
-
-```json
-{ "imageId": "example.image", "mode": "color", "color": "#ffffff", "tolerance": 18 }
-```
-
-```json
-{ "imageId": "example.image", "mode": "model" }
-```
-
-Model requests need an open view, the downloaded model and a compatible GPU. The queue prefers the focused eligible tab. Each request stays with its assigned view and appears in its strip. The view cuts a request when the user opens it; when nothing else is open, the first one opens by itself. A cut is only a preview. The user chooses **Save to Library**, **Download** or **Dismiss**.
-
-Pass the returned `jobId` to `cutout_status`. States are `queued`, `running`, `preview`, `saved`, `failed`, `dismissed` and `closed`. A preview means the view produced a result that the user has not saved. The server holds up to four pending requests and the last 20 outcomes in memory. A view expires after 45 seconds without contact. Unknown or forgotten jobs return `unknown`.
 
 ## Build
 

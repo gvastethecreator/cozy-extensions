@@ -1,5 +1,11 @@
 # Make 3D model
 
+Enable TRELLIS.2 in Settings → Extensions. In Create, choose Make 3D model. Use exactly one isolated object image. The model ignores prompt text. Select the tested local provider with model output and the TRELLIS.2 512 preset. Review the node and model requirements below before setup. Each run uses local GPU time.
+
+Rotate the GLB in the Library 3D view. Check the back and silhouette. Missing files can mean incorrect folder registrations. Check those and restart ComfyUI after changes. Export the model as GLB.
+
+[Agent instructions](SKILL.md)
+
 Use Studio with the ComfyUI model-output amendment and Extension API 1.40.0 or later. The workflow needs one Library image with a single object and a transparent background. Hidden surfaces are estimates. It saves a front preview and one textured GLB.
 
 ## Set up ComfyUI

@@ -1,5 +1,11 @@
 # Image Search
 
+Use a description when filenames are unknown or an example for visual similarity. Known tags work in ordinary Library search without a download.
+
+Review several matches for subject and color. If verification failed, retry the download. File the confirmed matches in a collection.
+
+[Agent instructions](SKILL.md)
+
 Enable the extension in Settings → Extensions, then open **Search by similarity** in the Library. Review the download there. Describe an image or select one output and use it as an example. Searches stay on this computer. Pause indexing to keep searching the images already indexed. Turn it off to keep the index for later.
 
 Requires Extension API 1.39.0. The CPU runtime supports x64 and arm64 on Windows and Linux, and Apple silicon. The extension verifies and reuses previous downloads. A new Windows x64 installation downloads about 528 MB. Allow 597 MB for verified files and the extracted runtime, plus space for the index. After a failed verification, retry the download. If installed files still fail verification, remove the model in extension settings and download it again.
