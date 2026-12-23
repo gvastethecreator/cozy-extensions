@@ -1,101 +1,110 @@
+/* Grounds, borders, hover and press come from Studio: --wb-panel, --wb-popover for what floats,
+   --wb-well for a control, --wb-bg for a group inside a panel and --accent-tint for the choice. */
 .cl-browser,.cl-side {
   display:flex; flex-direction:column; gap:12px; min-width:0;
   color:var(--wb-ink); font-size:max(12px,var(--wbp-label)); line-height:1.4;
   overflow-wrap:anywhere;
 }
-
-.cl-list { min-height:160px; overflow:auto; flex:1; padding:3px; }
-.cl-list section + section { margin-top:20px; }
 .cl-side>* { flex:none; min-width:0; }
+.cl-side.lab-rail { display:grid; gap:10px; }
 :is(.cl-browser,.cl-side) :is(p,small),.cl-filter span,.cl-row h3 span { color:var(--wb-muted); }
 .cl-side p:is([role=status],[role=alert]) { color:var(--wb-warning); }
-.cl-side > button,.cl-side .cl-actions button,.cl-browser button,.cl-side summary { cursor:pointer; white-space:normal; height:auto; }
-.cl-side .cl-options button,.cl-side .cl-colors button {cursor:pointer;}
-.cl-side button:disabled,.cl-browser button:disabled { cursor:default;opacity:.65; }
-:is(.cl-side,.cl-browser) :focus-visible { outline:2px solid var(--wb-ink); outline-offset:1px; }
-.cl-actions,.cl-filter,.cl-row,.cl-field strong {display:flex;align-items:center;gap:8px;min-width:0}
-.cl-actions,.cl-filter,.cl-row { flex-wrap:wrap; }
-.cl-row { justify-content:space-between; margin-bottom:9px; }
-.cl-row h3 { font-size:14px;font-weight:600; }
-.cl-row h3 span {margin-inline-start:6px;font-size:12px}
-.cl-icon { display:inline-block;flex:none;background-size:cover;background-position:center;border-radius:6px; }
-.cl-browser button,.cl-side :is(.cl-options,.cl-colors,.cl-actions) button,.cl-field,.cl-details {
-  padding:7px 9px; border:1px solid var(--wb-line); border-radius:var(--wb-radius); background:var(--wb-panel);
+:is(.cl-side,.cl-browser,.cl-dock) :is(button,summary) { cursor:pointer; }
+:is(.cl-side,.cl-browser) button:disabled { cursor:default; opacity:.65; }
+:is(.cl-side,.cl-browser,.cl-dock) :focus-visible {
+  outline:var(--focus-ring-width) solid var(--focus-ring-color); outline-offset:1px;
 }
-.cl-actions button,.cl-options button { display:flex;align-items:center;gap:6px;min-height:34px; }
-.cl-actions button,.cl-row button {font-weight:550}
-.cl-browser button:enabled:hover,.cl-side :is(.cl-options,.cl-colors,.cl-actions) button:enabled:hover,.cl-field:hover { border-color:var(--wb-muted); }
-:is(.cl-browser,.cl-side) button[aria-pressed=true] { border-color:var(--wb-accent-ink); background:var(--wb-segment-selected); color:var(--wb-accent-ink); }
-.cl-grid { display:grid;grid-template-columns:minmax(0,1fr); gap:8px; }
-.cl-grid button {display:flex;align-items:center;text-align:start;gap:6px;font-size:12px;line-height:1.35;font-weight:550;padding:11px 7px}
-.cl-grid button .cl-icon {transition:transform .16s ease-out}
-.cl-grid button:hover .cl-icon {transform:translateY(-2px)}
+.cl-side :is(label,summary),.cl-colors legend,.cl-count { font-weight:550; }
+.cl-side :is(p,textarea) { font-weight:400; }
+
+/* Text fields */
 .cl-filter input,.cl-options input,.cl-side textarea {
- color:var(--wb-ink); border-radius:var(--wb-radius); background:var(--wb-well); border:1px solid var(--wb-line);
- width:100%; min-width:0; padding:8px 10px; font-size:13px;
+  width:100%; min-width:0; padding:8px 10px; border:var(--wb-border-width) solid var(--wb-line);
+  border-radius:var(--wb-radius); background:var(--wb-well); color:var(--wb-ink); font-size:13px;
 }
-.cl-filter input { flex:1 1 130px; }
-.cl-side textarea { margin-top:5px; resize:vertical; min-height:56px; }
-.cl-side label,.cl-side summary,.cl-colors legend { font-weight:550; }
-.cl-side p,.cl-side textarea {font-weight:400}
-.cl-side summary::marker {color:var(--wb-muted)}
-.cl-source {display:grid;gap:8px}
-.cl-source .cl-actions button { justify-content:center; flex:1 1 auto; }
-.cl-images {display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.cl-image { position:relative; overflow:hidden; aspect-ratio:1; background:var(--wb-well); border-radius:var(--wb-radius); }
+.cl-side textarea { min-height:56px; margin-top:5px; resize:vertical; }
 
-.cl-photo {width:100%;height:100%;object-fit:contain;}
-.cl-details[open]>:not(summary) { margin-top:8px; }
-.cl-field strong { font-weight:500; margin-top:4px; }
-.cl-options {display:grid;gap:4px;max-height:220px;padding:4px;overflow:auto;margin-top:8px;}
-.cl-options button {text-align:start}
+/* The character's pictures */
+.cl-source { display:grid; gap:8px; }
+.cl-images { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.cl-image { position:relative; overflow:hidden; aspect-ratio:1; border-radius:var(--wb-radius); background:var(--wb-well); }
+.cl-photo { width:100%; height:100%; object-fit:contain; }
+.cl-actions,.cl-filter,.cl-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; }
+.cl-actions { gap:6px; }
+.cl-side .cl-actions button,.cl-browser .cl-row button {
+  flex:1 1 auto; min-height:34px; padding:6px 10px; border-radius:var(--wb-radius);
+  background:var(--wb-well); font-size:var(--type-xs); font-weight:550;
+}
+.cl-browser .cl-row button { flex:none; }
+
+/* A choice reads like Studio's own select: the name, the value and an arrow. */
+.cl-side summary { display:flex; align-items:center; gap:8px; min-height:36px; padding:4px 10px; border-radius:var(--wb-radius); list-style:none; }
+.cl-side summary::-webkit-details-marker { display:none; }
+.cl-side summary::after {
+  content:''; flex:none; width:6px; height:6px; margin:-3px 2px 0; border:solid var(--wb-muted);
+  border-width:0 1.5px 1.5px 0; transform:rotate(45deg); transition:transform var(--motion-duration-fast) ease-out;
+}
+.cl-side details[open]>summary::after { margin-top:3px; transform:rotate(225deg); }
+.cl-field>summary { background:var(--wb-well); }
+.cl-field strong { display:flex; flex:1; align-items:center; justify-content:flex-end; gap:8px; min-width:0; font-weight:500; text-align:end; }
+.cl-details>summary { justify-content:space-between; }
+.cl-details>:not(summary) { margin:4px 10px 8px; }
+.cl-details ol { list-style:decimal inside; }
+.cl-prompt { max-height:250px; overflow:auto; white-space:pre-wrap; }
+.cl-row { justify-content:space-between; }
+.cl-count { padding-inline-start:10px; }
+.cl-count .dock-text-choice button { min-width:30px; }
+.cl-options { display:grid; gap:2px; max-height:260px; margin-top:6px; padding:4px; overflow:auto; border-radius:var(--wb-radius); background:var(--wb-bg); }
+.cl-options button { display:flex; align-items:center; gap:8px; min-height:34px; padding:5px 7px; border-radius:calc(var(--wb-radius) - 2px); text-align:start; }
 .cl-options small { display:block; font-size:12px; }
-.cl-colors {display:grid; grid-template-columns:repeat(4,1fr);gap:5px;min-width:0;}
-.cl-colors legend {margin-bottom:6px}
-.cl-side .cl-colors button { display:flex;align-items:center;justify-content:center;min-height:32px;padding:4px; }
-.cl-colors button span {width:14px;height:14px;border-radius:50%;border:1px solid var(--wb-line);}
-.cl-colors button span + span {margin-left:-5px}
-.cl-colors p {grid-column:1/-1}
-.cl-prompt {white-space:pre-wrap;max-height:250px;overflow:auto}
-@media(prefers-reduced-motion:reduce){.cl-grid button .cl-icon,.cl-grid button:hover .cl-icon {transition:none; transform:none}}
+.cl-colors { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; min-width:0; }
+.cl-colors legend { margin-bottom:6px; }
+.cl-colors button { display:flex; align-items:center; justify-content:center; min-height:34px; padding:4px; border-radius:var(--wb-radius); background:var(--wb-well); }
+.cl-colors button span { width:14px; height:14px; border-radius:50%; box-shadow:inset 0 0 0 1px var(--swatch-edge,var(--wb-line)); }
+.cl-colors button span + span { margin-left:-5px; }
+.cl-colors p { grid-column:1/-1; }
 
-.cl-stage { display:flex; height:100%; min-width:0; min-height:0; padding:12px; gap:12px; }
+/* All the actions */
+.cl-list { flex:1; min-height:160px; padding:3px; overflow:auto; }
+.cl-list section + section { margin-top:20px; }
+.cl-list .cl-row { margin-bottom:9px; }
+.cl-row h3 { font-size:14px; font-weight:600; }
+.cl-row h3 span { margin-inline-start:6px; font-size:12px; }
+.cl-filter input { flex:1 1 130px; }
+.cl-grid { display:grid; gap:6px; }
+.cl-grid button { display:flex; align-items:center; gap:10px; padding:7px; border-radius:var(--wb-radius); background:var(--wb-well); font-size:12px; font-weight:550; line-height:1.35; text-align:start; }
+:is(.cl-browser,.cl-side,.cl-strip) button[aria-pressed=true] { background:var(--accent-tint); color:var(--wb-ink); font-weight:600; }
+.cl-icon { display:inline-block; flex:none; border-radius:6px; background-position:center; background-size:cover; }
+
+/* The stage: the picture, and the panel beside it */
+.cl-stage { display:flex; gap:12px; height:100%; min-width:0; min-height:0; }
+.cl-stage:has(aside) { padding:var(--space-3); }
 .cl-picture { flex:1; min-width:0; min-height:0; }
-.cl-drop {
-  width:min(370px,100%); min-height:90px; border:1px dashed var(--wb-muted);
-  background:var(--wb-panel); color:var(--wb-ink); border-radius:12px; font-weight:600;
-}
-.cl-drop:hover { background:var(--accent-tint); }
 .cl-stage :is(.cl-browser,.cl-settings) {
-  flex:0 0 min(350px,48%); min-height:0; padding:14px; border-radius:14px;
-  background:var(--wb-panel); box-shadow:var(--shadow-raised); overflow:auto;
+  flex:0 0 min(350px,48%); min-height:0; padding:14px; overflow:auto;
+  border-radius:14px; background:var(--wb-popover); box-shadow:var(--shadow-raised);
 }
-.cl-side.lab-rail { display:grid; gap:10px; }
-.cl-side .cl-images { grid-template-columns:repeat(4,minmax(0,1fr)); }
-.cl-side .cl-details ol { list-style:decimal inside; }
-.cl-side .cl-row { margin-bottom:0; }
+/* Studio's drop card and its actions join the examples and ours, in one stage. */
+.lab-empty { display:flex; flex-wrap:wrap; justify-content:center; }
+.lab-empty :is(.workflow-empty,.workflow-empty-actions) { display:contents; }
+.lab-empty .workflow-empty-art { width:100%; aspect-ratio:auto; border-radius:0; box-shadow:none; }
+.lab-examples { display:flex; gap:var(--space-2); justify-content:center; }
+.lab-empty .workflow-empty-art .cl-icon { border-radius:10px; }
+.lab-empty [data-slot='file-upload'] { width:min(400px,100%); margin-inline:max(0px,(100% - 400px)/2); }
+.lab-empty>p { width:100%; }
+
+/* The controls under the picture */
 .cl-dock { display:grid; gap:8px; color:var(--wb-muted); font-size:var(--type-sm); }
 .cl-dock strong { color:var(--wb-ink); }
 .cl-line,.cl-strip { display:flex; align-items:center; justify-content:safe center; gap:8px; overflow:auto; }
 .cl-line { flex-wrap:wrap; padding:3px; }
 .cl-line .dock-text-choice { flex-wrap:wrap; justify-content:center; }
 .cl-line .dock-text-choice button { flex:0 0 auto; white-space:nowrap; }
-.cl-side .cl-actions button { padding:6px; font-size:var(--type-xs); }
-.cl-side .cl-actions { gap:4px; }
-.cl-side .cl-row .dock-text-choice { flex-wrap:wrap; }
-.cl-side .cl-row .dock-text-choice button { min-width:28px; }
-.cl-line .cl-toggle { font-weight:600; }
-.cl-line .cl-toggle:hover { color:var(--wb-accent-ink); }
-.cl-toggle { color:var(--wb-ink); background:var(--wb-well); padding:6px 12px; border-radius:8px; }
-.cl-toggle:hover,.cl-toggle[aria-expanded=true],.cl-strip button[aria-pressed=true] {
-  background:var(--accent-tint); color:var(--wb-accent-ink);
-}
+.cl-toggle { padding:6px 12px; border-radius:var(--wb-radius); background:var(--wb-well); color:var(--wb-ink); font-weight:600; }
+.cl-toggle[aria-expanded=true] { background:var(--accent-tint); }
+.cl-strip { gap:4px; padding:4px; }
 .cl-strip .dock-tile-picture { width:78px; aspect-ratio:13/9; }
-.cl-strip { padding:4px; gap:4px; }
-.cl-strip button[aria-pressed=true] .dock-tile-picture { box-shadow:0 0 0 2px var(--wb-accent-ink); }
 .cl-strip .dock-tile-label { max-width:140px; white-space:normal; overflow-wrap:anywhere; }
-.cl-dock button,.cl-drop { cursor:pointer; }
-.cl-dock button:focus-visible,.cl-drop:focus-visible { outline:2px solid var(--wb-accent-ink); outline-offset:1px; }
 @container workflow-dock (max-width:640px) {
   .cl-stage:has(aside) .cl-picture { display:none; }
   .cl-stage :is(.cl-browser,.cl-settings) { flex-basis:100%; }

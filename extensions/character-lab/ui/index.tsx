@@ -215,7 +215,6 @@ export default defineUi((host) => {
             onChange={(e) => change({ subject: e.target.value })}
           />
         </label>
-        <Source host={host} props={props} source={source} />
         <label>
           {t('instructions')} · {t(mode)}
           <textarea
@@ -226,6 +225,7 @@ export default defineUi((host) => {
             onChange={(e) => change({ additionalPrompt: e.target.value })}
           />
         </label>
+        <Source host={host} props={props} source={source} />
         {field('labAspectRatio')}
         {multiple ? (
           <details className="cl-details">
@@ -239,8 +239,8 @@ export default defineUi((host) => {
             </ol>
           </details>
         ) : (
-          <div className="cl-row">
-            <strong>{t('images')}</strong>
+          <div className="cl-row cl-count">
+            <span>{t('images')}</span>
             <TextChoice
               label={t('images')}
               value={String(count)}
@@ -272,37 +272,25 @@ export default defineUi((host) => {
     ) : (
       <div className="workflow-empty lab-empty">
         <div className="workflow-empty-art">
-          {tiles.slice(1, 4).map((item) => (
-            <Icon key={item.id} host={host} id={item.id} size={68} />
-          ))}
+          <div className="lab-examples">
+            {tiles.slice(1, 4).map((item) => (
+              <Icon key={item.id} host={host} id={item.id} size={76} />
+            ))}
+          </div>
         </div>
-        <button
-          type="button"
-          className="cl-drop"
-          onClick={add}
-          disabled={isGenerating || loading}
-          onDragOver={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-          }}
-          onDrop={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            const file = Array.from(event.dataTransfer.files).find((item) =>
-              item.type.startsWith('image/'),
-            );
-            if (file) props.replaceSource?.(file);
-          }}
-        >
-          {t(missing ? 'addSource' : 'addCharacter')}
-        </button>
+        <SourceStage title={t(missing ? 'addSource' : 'addCharacter')} alt={t('source')} />
         <div className="workflow-empty-actions">
           {!missing && (
-            <button className="workflow-empty-action" onClick={() => description.current?.focus()}>
+            <button
+              type="button"
+              className="workflow-empty-action"
+              onClick={() => description.current?.focus()}
+            >
               {t('describe')}
             </button>
           )}
           <button
+            type="button"
             className="workflow-empty-action"
             disabled={loading || isGenerating}
             onClick={example}
@@ -475,7 +463,6 @@ export default defineUi((host) => {
           ))}
         </div>
         <div className="cl-line">
-          <span>{t('action')}</span>
           <strong>{multiple ? t('group') + ' · ' + count : selectedName}</strong>
           {!multiple && selected.frames ? <span>{t('frames', { n: selected.frames })}</span> : null}
           {chosen.outputBackground === 'transparent' && <span>{t('transparent')}</span>}
@@ -515,7 +502,7 @@ export default defineUi((host) => {
               {failed ? (
                 <span role="alert">{t('failed')}</span>
               ) : (
-                <span role="status">{block || (multiple ? t('batchHint') : selectedName)}</span>
+                <span role="status">{block || (multiple && t('batchHint'))}</span>
               )}
             </div>
           ),

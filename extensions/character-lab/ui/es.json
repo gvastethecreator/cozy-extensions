@@ -19,7 +19,6 @@
   "removeSource": "Quitar la imagen principal y sus referencias",
   "removeRef": "Quitar referencia {n}",
   "addRefs": "Añadir referencias ({count}/3)",
-  "sourceHint": "Puedes empezar con una descripción o usar una imagen para conservar la identidad.",
   "refsHint": "Sustituir la imagen conserva las referencias. Quitarla también quita las referencias.",
   "subject": "Descripción del personaje",
   "subjectHint": "Rasgos que se mantienen en todos los modos",

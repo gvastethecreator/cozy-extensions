@@ -243,7 +243,7 @@ export function Source({
           </button>
         )}
       </div>
-      {references !== 1 && <p>{t(references ? 'refsHint' : 'sourceHint')}</p>}
+      {references > 1 && <p>{t('refsHint')}</p>}
     </div>
   );
 }
