@@ -10,3 +10,4 @@ What changes for the user in each extension version. Newest first.
 - **Create 3D model 1.1.0**: the view fits in the Create bar, with an example, the output facts and one status line. **Generate** stays off until there is an object. Its icon is a box. Needs Extension API 1.40.
 - **Asset Pack 1.1.2**: its own icon in Create. Rows, photos and borders use Studio's tones, and the selected item shows the accent tint. Needs Extension API 1.40.
 - **Banners 1.0.1**: its own icon in Create. Lists and buttons are Studio's, disabled buttons are readable, and the selected cell shows the accent tint. Needs Extension API 1.40.
+- **Organizer 0.5.1**, **ComfyUI 1.3.1**, **Sprite Atlas 1.6.1** and **Animation Sequence 1.5.1**: buttons, options and focus use Studio's borders and hover.

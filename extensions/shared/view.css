@@ -98,17 +98,15 @@
   border: 0;
   background: none;
   color: var(--wb-muted);
-  transition: color var(--cv-fast) ease, background-color var(--cv-fast) ease;
 }
 .cv-info { width: 22px; height: 22px; border-radius: 50%; cursor: help; }
 .cv-action { width: 32px; height: 32px; border-radius: var(--wb-radius); cursor: pointer; }
-:is(.cv-info, .cv-action):not(:disabled):hover {
-  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
-  color: var(--wb-ink);
-}
 .cv-action[aria-pressed='true'] { background: var(--accent-tint, var(--wb-well)); color: var(--wb-ink); }
 .cv-action:disabled { opacity: 0.4; cursor: default; }
-.cv :is(button, input, a, textarea, summary):focus-visible { outline: 2px solid var(--wb-accent); outline-offset: 1px; }
+.cv :is(button, input, a, textarea, summary):focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 1px;
+}
 
 .cv-segments {
   display: flex;
@@ -131,9 +129,7 @@
   font: inherit;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color var(--cv-fast) ease, color var(--cv-fast) ease;
 }
-.cv-segments button:not(:disabled, [aria-disabled]):hover { color: var(--wb-ink); }
 .cv-segments button[aria-checked='true'] { background: var(--accent-tint, var(--wb-panel)); color: var(--wb-ink); font-weight: 600; }
 .cv-segments button:is(:disabled, [aria-disabled]) { cursor: default; opacity: 0.6; }
 
@@ -214,7 +210,7 @@
   width: 16px;
   height: 16px;
   margin: 0;
-  border: 1px solid color-mix(in srgb, var(--wb-ink) 34%, transparent);
+  border: var(--control-edge-size, 1px) solid var(--control-edge, var(--wb-muted));
   border-radius: 5px;
   appearance: none;
   background: var(--wb-well);
@@ -253,33 +249,29 @@
   align-content: start;
   min-width: 0;
   padding: 6px;
-  border: 1px solid var(--wb-line);
+  border: var(--wb-border-width, 1px) solid var(--wb-line);
   border-radius: var(--wb-radius);
-  background: var(--wb-panel);
+  background: var(--wb-well);
   color: var(--wb-ink);
   font: inherit;
   text-align: center;
   cursor: pointer;
-  transition: background-color var(--cv-fast) ease, border-color var(--cv-fast) ease;
 }
-.cv .as-options button:not(:disabled):hover { border-color: var(--wb-control-border, var(--wb-muted)); }
-.cv .as-options button[aria-pressed='true'] { border-color: transparent; background: var(--accent-tint, var(--wb-well)); }
+.cv .as-options button[aria-pressed='true'] { background: var(--accent-tint, var(--wb-well)); }
 .cv .as-options span { color: var(--wb-muted); font-size: var(--type-xs, 12px); font-variant-numeric: tabular-nums; }
 .cv .as-options img { display: block; width: 100%; height: 76px; object-fit: contain; border-radius: calc(var(--wb-radius) - 2px); background: var(--wb-well); }
 .cv .as-bar { display: flex; flex-wrap: wrap; gap: 6px; }
 .cv .as-bar button {
   min-height: 34px;
   padding: 4px 8px;
-  border: 1px solid var(--wb-control-border, var(--wb-line));
+  border: var(--wb-border-width, 1px) solid var(--wb-line);
   border-radius: var(--wb-radius);
-  background: var(--wb-panel);
+  background: var(--wb-well);
   color: var(--wb-ink);
   font: inherit;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color var(--cv-fast) ease;
 }
-.cv .as-bar button:not(:disabled):hover { background: var(--wb-well); }
 .cv .as-bar button:last-child { margin-left: auto; }
 .cv .as-bar button:last-child:enabled { border-color: transparent; background: var(--wb-ink); color: var(--wb-panel); }
 .cv .as-bar button:disabled { cursor: default; opacity: 0.5; }
@@ -329,7 +321,7 @@
   padding: 14px;
   overflow: auto;
   border-radius: 14px;
-  background: var(--wb-panel);
+  background: var(--wb-popover);
   box-shadow: var(--shadow-overlay, 0 8px 32px rgb(0 0 0 / 0.24));
   transition:
     opacity var(--cv-fast) ease,
@@ -350,7 +342,7 @@
 }
 
 /* What a view shows while it prepares something. */
-.cv-skeleton { border-radius: 9px; background: color-mix(in srgb, var(--wb-ink) 7%, transparent); animation: cv-pulse 1.6s ease-in-out infinite; }
+.cv-skeleton { border-radius: 9px; background: var(--secondary); animation: cv-pulse 1.6s ease-in-out infinite; }
 
 @keyframes cv-pulse { 50% { opacity: 0.35; } }
 @keyframes cv-enter { from { opacity: 0; transform: translateY(4px); } }
