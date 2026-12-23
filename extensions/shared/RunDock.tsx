@@ -118,7 +118,11 @@ export function RunDock({
               />
             </label>
           )}
-          {props.references > 0 && <ReferencePreview removeLabel={t('runRemove')} />}
+          {props.references > 0 && (
+            <div className="run-reference">
+              <ReferencePreview removeLabel={t('runRemove')} />
+            </div>
+          )}
           {props.addReferences && props.references < 4 && (
             <>
               <input

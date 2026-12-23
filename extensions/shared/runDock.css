@@ -2,6 +2,9 @@
 .run-rail>* {flex:none;min-width:0}
 .run-rail textarea {margin-top:6px;width:100%;resize:vertical;border-radius:var(--wb-radius);border:1px solid var(--wb-line);padding:9px;background:var(--wb-well);color:var(--wb-ink)}
 .run-rail button {height:auto;min-height:30px;white-space:normal;overflow-wrap:anywhere}
+.run-rail .run-reference {position:relative;height:72px}
+.run-rail .run-reference img {object-fit:contain;filter:none;opacity:1}
+.run-rail .run-reference button {top:0;bottom:auto;margin:0}
 .cv.run-dock {width:auto;min-width:0}
 .run-dock .run-track {display:flex;gap:7px;overflow:auto;padding:4px;align-items:stretch}
 .run-track button{flex:0 0 auto;cursor:pointer;border-radius:var(--wb-radius);border:1px solid var(--wb-line);background:var(--wb-well);padding:7px;display:grid;place-items:center;gap:4px}
