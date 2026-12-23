@@ -38,7 +38,7 @@ Four more Create workflows are available on demand with Extension API 1.8.0. Eac
 | `extensions/cinematic` | `cinematic` | Select 3, 6 or 9 scenes and choose a shot for each. The grid follows the sheet aspect ratio. Removing the first reference leaves other references in place. |
 | `extensions/camera` | `camera` | Describe a subject and set the camera orbit, elevation and zoom. Drag or scroll the 3D preview, or use the sliders with a keyboard, even without WebGL. Use New view to change the angle of an existing image. |
 
-Camera View requires `three` and `@types/three` 0.187.0 installed in the Studio checkout at build time. Its UI includes Three.js, with the MIT license in `assets/THREE-LICENSE.txt`.
+Camera View requires `three` and `@types/three` 0.188.0 installed in the Studio checkout at build time. Its UI includes Three.js, with the MIT license in `assets/THREE-LICENSE.txt`.
 
 Two more workflows are available on demand. Each generation covers one selected item, so you can review the result before starting the next one. Asset Pack requires Extension API 1.40.0 and Parallax Backgrounds 1.11.0. Both request `workflows.contribute`, `catalog.read`, `images.process` and `storage`.
 

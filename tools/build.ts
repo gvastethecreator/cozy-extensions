@@ -92,7 +92,7 @@ export async function buildExtension(name: string) {
     const camera = manifest.id === 'cozy.camera';
     if (camera) {
       const { version } = JSON.parse(await readFile(path.join(three, 'package.json'), 'utf8'));
-      if (version !== '0.187.0') throw new Error('Camera View needs three 0.187.0 in Studio.');
+      if (version !== '0.188.0') throw new Error('Camera View needs three 0.188.0 in Studio.');
       await cp(path.join(three, 'LICENSE'), path.join(out, 'assets', 'THREE-LICENSE.txt'));
     }
     const [output] = await bundle(
