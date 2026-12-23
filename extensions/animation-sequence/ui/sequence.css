@@ -128,7 +128,7 @@
 .as-editor .as-stage[data-details=false]{grid-template-columns:minmax(0,1fr)}
 .as-editor .as-stage {flex:1;min-height:0}
 .as-editor .as-preview {min-height:0;align-self:stretch;grid-template-rows:minmax(0,1fr) auto;overflow:auto}
-.as-editor .as-screen {height:100%;min-height:180px}
+.as-editor .as-screen {height:100%;min-height:96px}
 .as-strip {min-width:0;display:grid;gap:8px}
 .as-strip .as-transport {max-width:700px;width:100%;margin:auto}
 .as-strip .as-tiles button {width:118px;align-items:center}
