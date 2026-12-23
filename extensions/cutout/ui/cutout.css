@@ -30,7 +30,7 @@
   border: 0;
   border-radius: 7px;
   background: none;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--wb-ink) 26%, transparent);
+  box-shadow: 0 0 0 1px var(--swatch-edge, var(--wb-line));
   cursor: pointer;
 }
 .cutout input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
@@ -38,7 +38,7 @@
 .cutout-line { width: 1px; height: 20px; background: var(--wb-line); }
 .cutout .cutout-dots .cv-segments { padding: 0; background: none; box-shadow: none; }
 .cutout .cutout-dots .cv-segments button { display: grid; flex: none; place-items: center; width: 32px; min-height: 32px; padding: 0; }
-.cutout-dot { width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 1px color-mix(in srgb, var(--wb-ink) 26%, transparent); }
+.cutout-dot { width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 1px var(--swatch-edge, var(--wb-line)); }
 .cutout-dot[data-backdrop='dark'] { background: #111; }
 .cutout-dot[data-backdrop='light'] { background: #fff; }
 .cutout-dot[data-backdrop='checker'] { background: repeating-conic-gradient(#999 0 25%, #ddd 0 50%) 0 0 / 9px 9px; }
@@ -56,9 +56,7 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
-  transition: background-color var(--cv-fast) ease;
 }
-.cutout-file:hover { background: color-mix(in srgb, var(--wb-ink) 7%, transparent); }
 .cutout-file svg { flex: none; color: var(--wb-muted); }
 
 .cutout-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; min-height: 0; }
@@ -107,8 +105,7 @@
   padding: 4px 10px;
   overflow: hidden;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--wb-panel) 86%, transparent);
-  backdrop-filter: blur(8px);
+  background: var(--wb-popover);
   color: var(--wb-muted);
   font-size: var(--type-xs, 12px);
   font-variant-numeric: tabular-nums;
@@ -192,9 +189,7 @@
   border-radius: var(--wb-radius);
   background: none;
   cursor: pointer;
-  transition: background-color var(--cv-fast) ease;
 }
-.cutout-strip li > button:hover { background: color-mix(in srgb, var(--wb-ink) 6%, transparent); }
 .cutout-strip li > button[aria-current='true'] { background: var(--accent-tint, var(--wb-well)); }
 .cutout .cutout-strip li > button:focus-visible { outline-offset: -2px; }
 .cutout-strip img { display: block; width: 100%; height: 100%; border-radius: 7px; object-fit: cover; }
@@ -224,12 +219,11 @@
   width: 76px;
   height: 44px;
   padding: 0;
-  border: 1px dashed color-mix(in srgb, var(--wb-ink) 22%, transparent);
+  border: 0;
   border-radius: var(--wb-radius);
-  background: none;
-  color: var(--wb-muted);
+  background: var(--secondary);
+  color: var(--wb-ink);
 }
-.cutout .cutout-strip .cv-pop-button:hover { background: color-mix(in srgb, var(--wb-ink) 6%, transparent); color: var(--wb-ink); }
 .cutout .cutout-strip .cv-pop-panel { top: 0; right: calc(100% + 8px); width: 360px; transform-origin: top right; }
 
 /* Where images come from: a file or the Library. */
@@ -242,15 +236,14 @@
   gap: 12px;
   justify-items: center;
   padding: 34px 20px;
-  border: 1.5px dashed color-mix(in srgb, var(--wb-ink) 20%, transparent);
   border-radius: 16px;
+  background: var(--wb-bg);
 }
 .cutout-drop .cv-well { width: 44px; height: 44px; }
 .cutout-drop strong { font-size: 18px; font-weight: 600; }
 .cutout-recent { display: grid; gap: 10px; }
 .cutout .cutout-recent h3 { display: flex; justify-content: space-between; color: var(--wb-muted); font-weight: 500; }
 .cutout-recent a { color: var(--wb-muted); font-weight: 500; text-decoration: none; }
-.cutout-recent a:hover { color: var(--wb-ink); text-decoration: underline; text-underline-offset: 3px; }
 .cutout-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
 .cutout-source[data-compact='true'] .cutout-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .cutout-grid > * { aspect-ratio: 1; border-radius: 10px; }
@@ -261,9 +254,7 @@
   background: var(--wb-well);
   box-shadow: 0 0 0 1px var(--wb-line), 0 4px 10px rgb(0 0 0 / 0.18);
   cursor: pointer;
-  transition: transform var(--cv-fast) var(--cv-ease), box-shadow var(--cv-fast) ease;
 }
-.cutout-grid button:hover { box-shadow: 0 0 0 1px var(--wb-line), 0 8px 18px rgb(0 0 0 / 0.28); transform: translateY(-2px); }
 .cutout-grid img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 .cutout-dropping {
@@ -272,10 +263,8 @@
   inset: 8px;
   display: grid;
   place-items: center;
-  border: 1.5px dashed var(--wb-accent);
   border-radius: 16px;
-  background: color-mix(in srgb, var(--wb-panel) 80%, transparent);
-  backdrop-filter: blur(6px);
+  background: var(--accent-tint);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--cv-fast) ease;
