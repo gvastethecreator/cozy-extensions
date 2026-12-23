@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.sound",
   "kind": "code",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "studio": ">=0.3.0",
   "title": "Sound",
   "description": "Make sound effects and loops, edit PCM audio and download a WAV.",

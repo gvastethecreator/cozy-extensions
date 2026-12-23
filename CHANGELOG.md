@@ -16,3 +16,4 @@ What changes for the user in each extension version. Newest first.
 - **Sprite Atlas 1.6.2** and **Animation Sequence 1.5.2**: the cards and the space around them have the same margins as Studio.
 - **Cutout 0.3.2**: the picture area starts at the same distance from the bars as the rest of Studio.
 - **Organizer 0.5.2**: the plan lines up with the title and the bars, and the gaps between cards match the Library.
+- **Sound 0.1.2**: the controls and the result fill the view with the same margins as the rest of Studio, and the buttons have the tone of the other buttons.
