@@ -146,12 +146,8 @@
     text-align: left;
   }
 
-  .wizard-start-action[data-primary='true'] {
-    border-color: color-mix(in srgb, var(--wb-accent) 35%, var(--wb-line));
-  }
-
-  :is(.wizard-start-action, .wizard-session-action):hover:not(:disabled) {
-    background: color-mix(in srgb, var(--wb-ink) 6%, var(--wb-well));
+  .wizard-start-action[data-dragging='true'] {
+    background: var(--accent-tint);
   }
 
   .wizard-action-icon,
@@ -179,7 +175,6 @@
   .wizard-empty {
     margin-top: var(--space-3);
     padding: var(--wbp-pad);
-    border: var(--wb-border-width) dashed var(--wb-line);
     border-radius: var(--wb-radius);
     background: var(--wb-well);
     text-align: center;
@@ -190,11 +185,6 @@
     border: var(--wb-border-width) solid var(--wb-line);
     border-radius: var(--wb-radius);
     background: var(--wb-panel);
-  }
-
-  .wizard-card:focus-within,
-  .wizard-card:hover {
-    border-color: color-mix(in srgb, var(--wb-ink) 18%, var(--wb-line));
   }
 
   .wizard-card > button:first-child:focus-visible {
@@ -236,7 +226,7 @@
   }
 
   .wizard-rail-tile[aria-current] {
-    border-color: var(--wb-accent);
+    background: var(--accent-tint);
   }
 
   .wizard-danger {
@@ -308,15 +298,14 @@
     min-height: 96px;
     overflow: hidden;
     place-items: center;
-    border-style: dashed;
   }
 
   .wizard-uploader[data-variant='compact'] img {
     max-height: 128px;
   }
 
-  .wizard-uploader:is(:hover, [data-dragging='true']):not(:disabled) {
-    border-color: var(--wb-accent);
+  .wizard-uploader[data-dragging='true']:not(:disabled) {
+    background: var(--accent-tint);
   }
 
   .wizard-button-large {

@@ -260,8 +260,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                 disabled={isBusy}
                 aria-label={t('promptWizard.shell.welcome.dropLabel')}
                 data-tooltip={t('promptWizard.shell.welcome.dropBody')}
-                className={`studio-list-row wizard-start-action ${isDragging ? 'ring-2 ring-[color:var(--wb-accent)]' : ''}`}
-                data-primary="true"
+                className="studio-list-row wizard-start-action"
                 data-dragging={isDragging ? 'true' : undefined}
               >
                 <span className="wizard-action-icon">

@@ -43,7 +43,7 @@ function Main({ active, handoff, link }: ExtensionViewProps) {
     </div>
   );
 }
-function Dock({ handoff, selectedImageIds, close, active }: ExtensionViewProps) {
+function Dock({ handoff, selectedImageIds, active }: ExtensionViewProps) {
   const request =
     handoff && active
       ? {
@@ -58,7 +58,7 @@ function Dock({ handoff, selectedImageIds, close, active }: ExtensionViewProps) 
   return (
     <div className="prompt-wizard pw-page">
       <style>{css}</style>
-      <WizardChatPanel request={request} onClose={close} />
+      <WizardChatPanel request={request} />
     </div>
   );
 }

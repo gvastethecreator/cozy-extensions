@@ -12,3 +12,4 @@ What changes for the user in each extension version. Newest first.
 - **Banners 1.0.1**: its own icon in Create. Lists and buttons are Studio's, disabled buttons are readable, and the selected cell shows the accent tint. Needs Extension API 1.40.
 - **Organizer 0.5.1**, **ComfyUI 1.3.1**, **Sprite Atlas 1.6.1** and **Animation Sequence 1.5.1**: buttons, options and focus use Studio's borders and hover.
 - **Cutout 0.3.1**: the drop area is a plain surface without a dashed outline, and it takes the accent tint while you drag.
+- **Prompt Wizard 0.2.1**: its own icon, one header in the side chat, and drop areas without dashed or accent outlines.

@@ -23,4 +23,4 @@ Choose a provider, size, aspect ratio, reference and quantity for a batch. Show 
 
 ## Integration
 
-The extension needs Studio API 1.32 with the Wizard tool prefix available. It uses Studio's React, theme and language. The [agent guide](agents.md) describes the tools and access levels. Disabling the extension removes its actions and tools. Studio owns credentials, runtime downloads, image files, job intake and provider charges.
+The extension needs Studio API 1.42 with the Wizard tool prefix available. It uses Studio's React, theme and language. The [agent guide](agents.md) describes the tools and access levels. Disabling the extension removes its actions and tools. Studio owns credentials, runtime downloads, image files, job intake and provider charges.

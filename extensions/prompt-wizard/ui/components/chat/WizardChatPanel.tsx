@@ -96,6 +96,7 @@ export interface WizardChatPanelProps {
   /** The latest open request from an entry point; applied once per `nonce`. */
   request?: (WizardChatOpenRequest & { nonce: number }) | null;
   /** Shown as a close button in the header when set (the dock); the Wizard page leaves it out. */
+  /** Leave it out in the side panel: Studio already draws the title and the close button there. */
   onClose?: () => void;
   className?: string;
 }
@@ -132,6 +133,27 @@ export function WizardChatPanel({ request = null, onClose, className = '' }: Wiz
 
   useEffect(() => applyOpenRequest(request), [request]);
 
+  const agentMissing = !agentReady && !hasError && !turnActive;
+  const agentSelect = (
+    <Tooltip
+      content={
+        turnActive ? t('promptWizard.chat.turnActiveHint') : t('promptWizard.chat.agentHint')
+      }
+    >
+      <Select
+        aria-label={t('promptWizard.chat.agent')}
+        value={agentId}
+        disabled={turnActive}
+        options={choices.map((choice) => ({
+          value: choice.id,
+          label: choice.id === 'chatgpt' && chatgptLabel ? chatgptLabel : choice.label,
+        }))}
+        onValueChange={(value) => setChatAgent(value as AnalysisProviderId)}
+        className="!min-w-0 !text-xs"
+      />
+    </Tooltip>
+  );
+
   return (
     <section
       className={`wizard-chat-panel flex h-full min-h-0 flex-col bg-app-base text-app-text ${className}`}
@@ -145,7 +167,11 @@ export function WizardChatPanel({ request = null, onClose, className = '' }: Wiz
         >
           <WizardMascot state={mascot} />
         </span>
-        <h2 className="min-w-0 flex-1 text-sm font-semibold">{t('promptWizard.chat.title')}</h2>
+        {onClose ? (
+          <h2 className="min-w-0 flex-1 text-sm font-semibold">{t('promptWizard.chat.title')}</h2>
+        ) : (
+          <div className="flex min-w-0 flex-1">{agentSelect}</div>
+        )}
         <Tooltip content={t('promptWizard.chat.history')}>
           <Button
             size="icon-sm"
@@ -188,30 +214,16 @@ export function WizardChatPanel({ request = null, onClose, className = '' }: Wiz
             </Button>
           </Tooltip>
         )}
-        <div className="flex w-full items-center gap-2">
-          <Tooltip
-            content={
-              turnActive ? t('promptWizard.chat.turnActiveHint') : t('promptWizard.chat.agentHint')
-            }
-          >
-            <Select
-              aria-label={t('promptWizard.chat.agent')}
-              value={agentId}
-              disabled={turnActive}
-              options={choices.map((choice) => ({
-                value: choice.id,
-                label: choice.id === 'chatgpt' && chatgptLabel ? chatgptLabel : choice.label,
-              }))}
-              onValueChange={(value) => setChatAgent(value as AnalysisProviderId)}
-              className="!min-w-0 !text-xs"
-            />
-          </Tooltip>
-          {!agentReady && !hasError && !turnActive ? (
-            <p role="status" className="text-xs text-app-muted">
-              {t('promptWizard.analysis.toast.agentNotReady')}
-            </p>
-          ) : null}
-        </div>
+        {(onClose || agentMissing) && (
+          <div className="flex w-full items-center gap-2">
+            {onClose && agentSelect}
+            {agentMissing && (
+              <p role="status" className="text-xs text-app-muted">
+                {t('promptWizard.analysis.toast.agentNotReady')}
+              </p>
+            )}
+          </div>
+        )}
         {agentId === 'neon' && (
           <NeonModelPicker
             capability={capabilities.find((item) => item.id === 'neon')}
