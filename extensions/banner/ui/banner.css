@@ -42,7 +42,7 @@
   display: grid;
   gap: 5px;
 }
-:is(.bn-row, .bn-stack) :is(button, input:not([type='range']), select) {
+:is(.bn-row, .bn-stack) :is(button:not([data-slot]), input:not([type='range'])) {
   min-width: 0;
   min-height: 32px;
   display: inline-flex;
@@ -51,46 +51,53 @@
   gap: 6px;
   color: var(--wb-ink);
   background: var(--wb-well);
-  border: 1px solid var(--wb-line);
+  border: var(--wb-border-width) solid var(--wb-line);
   border-radius: 8px;
   padding: 4px 8px;
   font-size: 15px;
 }
-.bn-rail select {
+/* Studio's select, with its name above it. */
+.bn-row > :has(> [role='combobox']) {
   flex: 1;
+  min-width: 0;
 }
 .bn-rail input {
   width: 100%;
 }
 :is(.bn-row, .bn-stack) button {
   cursor: pointer;
-  transition:
-    background 0.18s,
-    border-color 0.18s;
 }
-:is(.bn-row, .bn-stack) button:disabled {
+:is(.bn-row, .bn-stack) button:not([data-slot]):disabled {
   opacity: 0.45;
   cursor: default;
 }
-:is(.bn-row, .bn-stack) button:is(:enabled:hover, [aria-pressed='true']) {
-  color: var(--wb-accent-ink);
-  border-color: var(--wb-accent);
+:is(.bn-row, .bn-stack) button[aria-pressed='true'] {
   background: var(--accent-tint);
 }
-.bn-row button.bn-primary {
-  color: var(--primary-foreground);
-  background: var(--wb-accent-fill);
-  font-weight: 600;
+/* A dimmed accent hides its own text: an action that cannot run yet is a quiet control. */
+:is(.bn-row button[data-slot], .bn-generate):disabled {
+  background: var(--wb-well);
+  color: var(--wb-muted);
+  opacity: 1;
 }
 .bn-rail button.bn-color {
   width: 24px;
   height: 24px;
   min-height: 0;
   border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--swatch-edge, var(--wb-line));
 }
+/* The chosen color sits on the accent tint, with a dot that shows on any color. */
 .bn-rail .bn-color[aria-pressed='true'] {
-  outline: 2px solid var(--wb-accent);
-  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--accent-tint);
+}
+.bn-rail .bn-color[aria-pressed='true']::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #1b1b1b;
+  box-shadow: 0 0 0 2px #fff;
 }
 .bn-pics {
   display: grid;
@@ -123,8 +130,8 @@
 }
 .bn-layouts button[aria-checked='true'] {
   background: var(--accent-tint);
-  color: var(--wb-accent-ink);
-  border-color: var(--wb-accent);
+  color: var(--wb-ink);
+  font-weight: 600;
 }
 .bn-layouts .dock-tile-picture {
   width: min(100%, 120px);
@@ -173,7 +180,6 @@
 .bn-cell[data-empty='true'] {
   background: var(--wb-panel);
   color: var(--wb-muted);
-  border: 1px dashed var(--wb-line);
 }
 .bn-cell:has(.bn-sample) {
   isolation: isolate;
@@ -191,9 +197,8 @@
   opacity: 0.62;
   mask-image: linear-gradient(black 40%, #0004);
 }
-.bn-cell:is(:hover, [aria-pressed='true']) {
-  outline: 2px solid var(--wb-accent);
-  outline-offset: 2px;
+/* The number and the corner say which cell is open; its picture keeps its own edge. */
+.bn-cell[aria-pressed='true'] {
   z-index: 1;
 }
 .bn-cell b {
@@ -253,11 +258,6 @@
     font-size: 14px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  :is(.bn-row, .bn-stack) button {
-    transition: none;
-  }
-}
 
 .bn-rail textarea {
   padding: 8px 10px;
@@ -265,26 +265,13 @@
   resize: vertical;
   color: var(--wb-ink);
   background: var(--wb-well);
-  border: 1px solid var(--wb-line);
+  border: var(--wb-border-width) solid var(--wb-line);
   border-radius: 8px;
   font-size: 15px;
 }
 .bn-generate {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 48px;
   width: 100%;
-  border-radius: 8px;
-  color: var(--primary-foreground);
-  background: var(--wb-accent);
   font-weight: 600;
-  cursor: pointer;
-}
-.bn-generate:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 .bn-board[inert] .bn-cell {
   cursor: wait;

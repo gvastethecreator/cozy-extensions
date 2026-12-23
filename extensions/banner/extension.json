@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.banner",
   "kind": "code",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "studio": ">=0.3.0",
   "title": "Banners",
   "description": "Arrange three images and text on a grid and export a PNG.",
@@ -13,7 +13,7 @@
     }
   },
   "code": {
-    "studioApi": "^1.26.0",
+    "studioApi": "^1.40.0",
     "server": "server/index.js",
     "ui": {
       "entry": "ui/index.js",
@@ -42,7 +42,7 @@
           "paramsVersion": 1,
           "variation": "none",
           "category": "create",
-          "icon": "grid",
+          "icon": "banner",
           "card": "assets/banner.webp",
           "tasks": {
             "default": "image_generate",

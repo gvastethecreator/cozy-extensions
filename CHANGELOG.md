@@ -8,3 +8,5 @@ What changes for the user in each extension version. Newest first.
 - **Visual Perception 1.1.1**: a different icon for each of its three workflows. Needs Extension API 1.40.
 - **Character Lab 1.3.1**: fields follow the order of the task (description, instructions, image, ratio), repeated hints are gone and the empty gap above the image is closed.
 - **Create 3D model 1.1.0**: the view fits in the Create bar, with an example, the output facts and one status line. **Generate** stays off until there is an object. Its icon is a box. Needs Extension API 1.40.
+- **Asset Pack 1.1.2**: its own icon in Create. Rows, photos and borders use Studio's tones, and the selected item shows the accent tint. Needs Extension API 1.40.
+- **Banners 1.0.1**: its own icon in Create. Lists and buttons are Studio's, disabled buttons are readable, and the selected cell shows the accent tint. Needs Extension API 1.40.

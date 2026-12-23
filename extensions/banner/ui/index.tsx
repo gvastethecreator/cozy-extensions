@@ -61,6 +61,8 @@ export default defineUi((host) => {
   const { t } = host;
   const { Layout, ChoiceTiles } = createComponents(host).dock!;
   const {
+    Button,
+    ControlDropdown,
     icons: {
       trash: IconTrash,
       check: IconCheck,
@@ -458,7 +460,8 @@ export default defineUi((host) => {
           props.isGenerating ||
           !!props.generateBlock));
     const primary = (
-      <button
+      <Button
+        type="button"
         title={running ? t('cancelHint') : props.generateBlock || undefined}
         className="bn-generate"
         disabled={disabled}
@@ -476,7 +479,7 @@ export default defineUi((host) => {
                 ? 'more'
                 : 'generate',
         )}
-      </button>
+      </Button>
     );
     const complete =
       !running && !pending && !failed && !!preview && count === 3 && !preview.missing.length;
@@ -533,25 +536,21 @@ export default defineUi((host) => {
             onPick={(imageId) => change({ imageId })}
           />
           <div className="bn-row">
-            <select
-              aria-label={t('crop')}
+            <ControlDropdown
+              title={t('crop')}
               value={cell.fit}
-              onChange={(e) => change({ fit: e.target.value as BannerCell['fit'] })}
-            >
-              <option value="cover">{t('cover')}</option>
-              <option value="contain">{t('contain')}</option>
-            </select>
-            <select
-              aria-label={t('focus')}
+              options={(['cover', 'contain'] as const).map((value) => ({ value, label: t(value) }))}
+              onSelect={(fit) => change({ fit: fit as BannerCell['fit'] })}
+            />
+            <ControlDropdown
+              title={t('focus')}
               value={cell.focus}
-              onChange={(e) => change({ focus: e.target.value as BannerCell['focus'] })}
-            >
-              {(['centre', 'top', 'bottom', 'left', 'right'] as const).map((p) => (
-                <option key={p} value={p}>
-                  {t(p === 'centre' ? 'center' : `${p}`)}
-                </option>
-              ))}
-            </select>
+              options={(['centre', 'top', 'bottom', 'left', 'right'] as const).map((value) => ({
+                value,
+                label: t(value === 'centre' ? 'center' : value),
+              }))}
+              onSelect={(focus) => change({ focus: focus as BannerCell['focus'] })}
+            />
           </div>
           <div className="bn-row">
             <IconTypography />
@@ -636,10 +635,10 @@ export default defineUi((host) => {
           >
             {clean ? <IconX /> : <IconMaximize />}
           </button>
-          <button className="bn-primary" disabled={!complete} onClick={download}>
+          <Button type="button" disabled={!complete} onClick={download}>
             <IconDownload />
             {t('export')}
-          </button>
+          </Button>
         </div>
         <div className="bn-well">
           <div className="bn-board" inert={running}>

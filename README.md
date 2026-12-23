@@ -40,7 +40,7 @@ Four more Create workflows are available on demand with Extension API 1.8.0. Eac
 
 Camera View requires `three` and `@types/three` 0.187.0 installed in the Studio checkout at build time. Its UI includes Three.js, with the MIT license in `assets/THREE-LICENSE.txt`.
 
-Two more workflows are available on demand. Each generation covers one selected item, so you can review the result before starting the next one. Both require Extension API 1.11.0 and request `workflows.contribute`, `catalog.read`, `images.process` and `storage`.
+Two more workflows are available on demand. Each generation covers one selected item, so you can review the result before starting the next one. Asset Pack requires Extension API 1.40.0 and Parallax Backgrounds 1.11.0. Both request `workflows.contribute`, `catalog.read`, `images.process` and `storage`.
 
 | Extension | Recipe id | In Create |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ The extension requires `workflows.contribute`, `workflows.runs`, `storage`, `cat
 
 ### Asset Pack export
 
-Asset Pack 1.1.1 requires Studio Extension API 1.11. Its permissions are `workflows.contribute`, `catalog.read`, `images.process` and `storage` (required by the image API). Choose **Export from Library** in the editor, select up to 24 images in order and choose one thumbnail as the platform icon. Review the measured pixels, set the background color, then prepare and download the ZIP. Export runs locally and leaves the Library unchanged.
+Asset Pack 1.1.2 requires Studio Extension API 1.40. Its permissions are `workflows.contribute`, `catalog.read`, `images.process` and `storage` (required by the image API). Choose **Export from Library** in the editor, select up to 24 images in order and choose one thumbnail as the platform icon. Review the measured pixels, set the background color, then prepare and download the ZIP. Export runs locally and leaves the Library unchanged.
 
 - Static PNG, JPEG and WebP sources can have up to 4,194,304 pixels and 32 MiB each. The ZIP is limited to 64 MiB. A changed or missing source requires a fresh selection.
 - Each square PNG uses the chosen cell size. A visible subject surrounded by transparent pixels can be fitted to the 2–4 px margin and checked for 1–95% coverage. `pack.json` records the pivot, geometry and checks. Contact sheets show the set over checkerboard, black and white.

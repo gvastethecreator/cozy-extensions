@@ -23,7 +23,7 @@
   min-width: 0;
 }
 .asset-pack-list {
-  border-right: 1px solid var(--wb-line);
+  border-right: var(--wb-border-width) solid var(--wb-line);
 }
 .asset-pack-content header {
   display: flex;
@@ -64,15 +64,13 @@
   grid-template-columns: 36px minmax(0, 1fr) 36px;
   align-items: center;
   min-height: 44px;
-  border: 1px solid var(--wb-line);
+  border: var(--wb-border-width) solid var(--wb-line);
   border-radius: var(--wb-radius);
   background: var(--wb-panel);
-  transition: border-color var(--motion-duration-fast), background-color var(--motion-duration-fast);
 }
-.asset-pack-row[data-selected=true] {
-  background: var(--wb-segment-selected);
-  border-color: var(--wb-muted);
-}
+.asset-pack-row[data-selected=true] { background: var(--accent-tint); }
+/* Studio's results panel has the tone of a control, so what sits on it takes the panel tone. */
+.asset-pack-list > div > [data-slot='button'] { background: var(--wb-panel); }
 .asset-pack-row button {
   display: grid;
   place-items: center;
@@ -87,8 +85,6 @@
 .asset-pack-row button[aria-pressed=true] {
   color: var(--wb-ink);
   font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 .asset-pack-row input {
   width: 100%;
@@ -164,13 +160,9 @@
 .asset-pack-guide :is(p, dt, dd) { text-align: center; }
 .asset-pack-guide dd { font-size: 13px; color: var(--wb-ink); }
 .asset-pack-guide p + p { margin-top: -6px; }
-@media (hover: hover) and (pointer: fine) {
-  .asset-pack-row button:hover { color: var(--wb-ink); background: var(--wb-line); }
-  .asset-pack-row:hover { border-color: var(--wb-muted); }
-}
 @container pack (max-width: 620px) {
   .asset-pack-content { grid-template-columns: minmax(0, 1fr); }
-  .asset-pack-list { border-right: 0; border-bottom: 1px solid var(--wb-line); }
+  .asset-pack-list { border-right: 0; border-bottom: var(--wb-border-width) solid var(--wb-line); }
   .asset-pack-rows { max-height: 220px; }
   .asset-pack-board svg { width: min(100%, 240px); }
 }
@@ -194,7 +186,7 @@
   padding:3px;
   position:relative;
   background:var(--wb-well);
-  border:1px solid var(--wb-line);
+  border:var(--wb-border-width) solid var(--wb-line);
   border-radius:var(--wb-radius);
   cursor:pointer;
   min-width:0;
@@ -210,13 +202,11 @@
   background:var(--wb-ink);
   color:var(--wb-panel);
 }
-.asset-pack-photo[aria-pressed=true] { border-color:var(--wb-ink); box-shadow:inset 0 0 0 1px var(--wb-ink); }
-.asset-pack-photo:not(:disabled):hover { background:var(--wb-segment-selected); border-color:var(--wb-muted); }
+.asset-pack-photo[aria-pressed=true] { background:var(--accent-tint); }
 .asset-pack-pager { display:flex; align-items:center; justify-content:space-between; gap:var(--space-1); }
 .asset-pack-pager button { min-height:36px; font-size:13px; padding:4px; border-radius:var(--wb-radius); cursor:pointer; }
-.asset-pack-pager button:not(:disabled):hover { text-decoration:underline; }
 .asset-pack-export button:disabled { cursor:default; opacity:.5; }
-.asset-pack-export [role=alert] { padding:12px; border:1px solid var(--wb-muted); border-radius:var(--wb-radius); }
+.asset-pack-export [role=alert] { padding:12px; border-radius:var(--wb-radius); background:var(--wb-well); }
 .asset-pack-export input[type=color] { width:36px; height:32px; background:transparent; cursor:pointer; }
 .asset-pack-choices { display:grid; grid-template-columns:repeat(auto-fill,minmax(46px,1fr)); gap:var(--space-2); max-height:120px; overflow:auto; padding:4px; margin:-4px; }
 .asset-pack-choices .asset-pack-photo span { font-size:12px; line-height:15px; }
