@@ -98,6 +98,11 @@ test('sequence validates handoffs, recovers siblings and binds capture to a curr
   const run: AnimationSequenceRunView = await json('', { prompt: 'A lantern pulses', frameCount: 2 });
   const base = '/' + run.id;
   const [first, last] = run.frames;
+  const listed = await runs.operate!({ action: 'list', workspaceId });
+  expect(listed.runs?.map((entry) => entry.runId)).toContain(run.id);
+  const saved = await runs.operate!({ action: 'status', workspaceId, runId: run.id });
+  expect(saved.steps[1].dependsOn).toEqual([first.id]);
+  expect(saved.handoff?.params.runItemId).toBe(first.id);
   expect(run).not.toHaveProperty('paths');
   expect(first).not.toHaveProperty('promptPath');
   expect((await request(base, undefined, 'other')).status).toBe(409);
@@ -168,6 +173,9 @@ test('atlas validates rows and anchors, recovers a missed dispatch and invalidat
   const run: SpriteAtlasRunView = await json('', { presetId: 'platformer-character', cellWidth: 16, cellHeight: 16 });
   const base = '/' + run.id;
   const [idle, next] = run.rows;
+  const preview = await runs.operate!({ action: 'plan', workspaceId, settings: { presetId: 'platformer-character' } });
+  expect(preview.steps[1].dependsOn).toEqual([idle.id]);
+  expect((await runs.operate!({ action: 'status', workspaceId, runId: run.id })).handoff?.params.runItemId).toBe(idle.id);
   expect(run).not.toHaveProperty('paths');
   expect((await request(base, undefined, 'other')).status).toBe(409);
   expect((await json(base + '/rows/idle/prompt')).prompt).toStartWith('Row: idle\nAction: idle');
