@@ -1,3 +1,4 @@
+import { Enhance } from './Enhance';
 import { useEffect, useRef } from 'react';
 import { defineUi, type ExtensionViewProps } from '@cozy-extensions/sdk';
 import { bindHost, receive } from './host';
@@ -71,5 +72,5 @@ function Preferences() {
 }
 export default defineUi((host) => {
   bindHost(host);
-  return { views: { main: Main, dock: Dock }, settingsPanel: Preferences };
+  return { promptAction: Enhance, views: { main: Main, dock: Dock }, settingsPanel: Preferences };
 });

@@ -1,3 +1,4 @@
+import { enhancement } from '../shared/enhance';
 import { z } from 'zod';
 const id = z
   .string()
@@ -6,11 +7,12 @@ const id = z
   .regex(/^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$/);
 const empty = z.strictObject({});
 const wizardId = z.string().min(1).max(200);
-/** Every wizard_ tool except wizard_status names the library it was read from. */
+/** Every library tool except wizard_status names the library it was read from. */
 const wizardTool = <T extends z.ZodRawShape>(shape: T) =>
   z.strictObject({ libraryId: z.string().uuid(), ...shape });
 export const toolSchemas = {
   wizard_status: empty,
+  wizard_enhance_prompt: enhancement,
   wizard_projects: wizardTool({ action: z.enum(['list', 'get']), id: wizardId.optional() }),
   wizard_create_project: wizardTool({
     name: z.string().trim().min(1).max(200),

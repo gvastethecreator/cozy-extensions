@@ -4,7 +4,15 @@ Neon AI Gateway is optional and untested. The user sets its branch address and t
 
 The user enables the extension. If the tools are absent, check that Studio supports the extension and tell the user where to enable it. Never install, enable or approve an extension on their behalf.
 
-Call `wizard_status` first. Pass its `libraryId` to every other `wizard_*` call. Read access covers inspection and composing a request. Organize or Full control is required to change data. Follow the input schemas in the [manifest](../extension.json).
+## Enhance one prompt
+
+Use `wizard_enhance_prompt` only when the user asks for an improvement. It needs Full control and uses the provider’s quota or credits. The user chooses the provider, model and optional wording instruction in Prompt Wizard settings. Some services expose only their default model. Never switch providers on failure.
+
+Send `prompt` (1–4000 characters). Optionally set `hasStyles`, `hasReference` and a short `workflow` name. No library ID or image is needed. The tool returns `{ "prompt": "…" }` and leaves Create untouched. Keep the original if the reply changes a token or a quote, fails validation, or needs a credit confirmation. Do not retry automatically.
+
+## Library
+
+For library operations, call `wizard_status` first. Pass its `libraryId` to every other library call. Read access covers inspection and composing a request. Organize or Full control is required to change data. Follow the input schemas in the [manifest](../extension.json).
 
 | Tool | Access | Use |
 | --- | --- | --- |

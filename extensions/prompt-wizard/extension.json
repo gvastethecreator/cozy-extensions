@@ -13,7 +13,7 @@
     }
   },
   "code": {
-    "studioApi": "^1.32.0",
+    "studioApi": "^1.42.0",
     "server": "server/index.js",
     "permissions": [
       "storage",
@@ -32,9 +32,16 @@
     "mcpToolPrefix": "wizard_",
     "tools": [
       {
+        "name": "wizard_enhance_prompt",
+        "access": "write",
+        "textRequest": true,
+        "description": "Improve one image prompt with the configured enhancer. Uses provider usage. Only on explicit request. Returns prompt text without changing Create. Requires Full control.",
+        "input": "schemas/enhance_prompt.json"
+      },
+      {
         "name": "wizard_status",
         "access": "read",
-        "description": "Prompt Wizard: read the local analysis library: libraryId, revision, storage type and the project and trash counts. Call it first: every other wizard_ tool needs this libraryId.",
+        "description": "Prompt Wizard: read the local analysis library: libraryId, revision, storage type and the project and trash counts. Call it first: library tools need this libraryId.",
         "input": "schemas/status.json",
         "webMcp": true
       },
@@ -122,6 +129,7 @@
         }
       },
       "settingsPanel": true,
+      "promptAction": true,
       "keepMounted": true,
       "imageBadge": {
         "path": "library/analyzed-catalog-ids",

@@ -113,6 +113,37 @@ it('reopens one extension library and shares revisions across the view and decla
       await app.tools!.wizard_chats({ libraryId, action: 'list', workspaceId: null }),
     ).toMatchObject({ chats: [{ title: 'Outside' }] });
     expect(await app.tools!.wizard_prompts({ libraryId })).toMatchObject({ total: 1 });
+    const enhance = app.tools!.wizard_enhance_prompt;
+    const prompt = 'A sign "Café" in @{place=Lima} with @{$color} and @{$color}';
+    await expect(Promise.resolve(enhance({ prompt }))).rejects.toMatchObject({ code: 'not_ready' });
+    const replies = [
+      prompt.replace(' @{$color}', ''),
+      prompt.replace('Lima', 'Rome'),
+      prompt + ' in fog',
+    ];
+    Object.assign(ctx, {
+      analysis: {
+        list: async () => [
+          {
+            id: 'claude-code',
+            text: 'supported',
+            availability: 'detected',
+            automaticAnalysis: true,
+            authentication: 'succeeded',
+          },
+        ],
+        requestText: async (input: { providerId: string; model: string }) => {
+          expect([input.providerId, input.model]).toEqual(['claude-code', 'haiku']);
+          return { ok: true, value: { prompt: replies.shift() } };
+        },
+      },
+    });
+    await write('settings.patch', {
+      enhancer: { provider: 'claude-code', model: 'haiku', instruction: 'Keep it short' },
+    });
+    for (let i = 0; i < 2; i++)
+      await expect(Promise.resolve(enhance({ prompt }))).rejects.toMatchObject({ code: 'tokens' });
+    expect(await enhance({ prompt })).toEqual({ prompt: prompt + ' in fog' });
   } finally {
     await app.stop!();
     await rm(dir, { recursive: true, force: true });

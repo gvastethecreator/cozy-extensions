@@ -734,6 +734,24 @@
   border-radius: var(--wb-radius);
   background: var(--wb-panel);
 }
+.pw-enhance-settings {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+  border-bottom: 1px solid var(--wb-line);
+  padding-bottom: 1rem;
+}
+.pw-preferences .pw-enhance-settings label {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+.pw-enhance-settings :is(select,input) {
+  min-width: 0;
+  width: 100%;
+}
+.pw-enhance-settings p {
+  color: var(--wb-muted);
+}
 .pw-preferences header span {
   margin-inline-start: auto;
   color: var(--wb-muted);

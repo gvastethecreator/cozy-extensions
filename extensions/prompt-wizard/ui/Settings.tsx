@@ -1,3 +1,4 @@
+import { EnhancerSettingsPanel } from './Enhance';
 import { useEffect, useRef, useState } from 'react';
 import { AnalysisClientSelector, ClaudeCodeOptions } from './components/AnalysisClientsSettings';
 import { WizardHatIcon } from './components/WizardHatIcon';
@@ -135,6 +136,7 @@ export function Settings() {
       )}
       {settingsStatus === 'ready' && (
         <>
+          <EnhancerSettingsPanel />
           <AnalysisClientSelector
             label={t('promptWizard.settings.agent.defaultLabel')}
             value={agent}

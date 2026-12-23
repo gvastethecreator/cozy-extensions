@@ -34,6 +34,7 @@ export enum SessionMode {
 }
 
 export interface GlobalSettings {
+  enhancer?: import('../enhance').EnhancerSettings;
   /** The default agent. A session can pick another one without changing this. */
   analysisProviderId?: AnalysisProviderId;
   /** The chat's agent. Absent: the default agent above. May be `chatgpt`, never `manual`. */

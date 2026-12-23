@@ -1,3 +1,4 @@
+import { enhancerSettings } from '../../shared/enhance';
 import {
   DEFAULT_ANALYSIS_PROVIDER_ID,
   isChatOnlyProvider,
@@ -253,6 +254,11 @@ export function validatePreferences(value: unknown): Record<string, unknown> {
   const preferences = { ...plainObject(value, 'The preferences are malformed.') };
   for (const key of RETIRED_PREFERENCE_KEYS) delete preferences[key];
   assertNoSecrets(preferences);
+  if (
+    preferences.enhancer !== undefined &&
+    !enhancerSettings.safeParse(preferences.enhancer).success
+  )
+    fail('Check the prompt enhancer settings.');
   if (
     preferences.localModelId != null &&
     (typeof preferences.localModelId !== 'string' ||

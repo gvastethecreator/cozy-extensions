@@ -1,3 +1,4 @@
+import { enhancement, enhancerSettings, textRequest, checkReply } from '../shared/enhance';
 import { defineServer, defineTool, ToolError } from '@cozy-extensions/sdk';
 import { catalogAccess } from './local/cozyCatalog';
 import { LibraryError, libraryHttpStatus } from './local/errors';
@@ -88,6 +89,36 @@ export default defineServer((ctx) => {
       }),
     ]),
   );
+  tools.wizard_enhance_prompt = defineTool(async (args) => {
+    const input = enhancement.safeParse(args);
+    if (!input.success)
+      throw new ToolError('invalid_arguments', 'Supply a prompt of 1 to 4000 characters.');
+    const settings = enhancerSettings.safeParse((await library.readSettings()).enhancer);
+    const request =
+      settings.success && textRequest(input.data, settings.data, await ctx.analysis.list());
+    if (!request)
+      throw new ToolError(
+        'not_ready',
+        'Choose a ready provider and model in Prompt Wizard settings.',
+        409,
+      );
+    const result = await ctx.analysis.requestText(request);
+    if (!result.ok)
+      throw new ToolError(
+        result.code,
+        'The text request failed. Check the configured provider.',
+        409,
+      );
+    const checked = checkReply(input.data.prompt, result.value);
+    if (checked.error)
+      throw new ToolError(
+        checked.error,
+        'No change applied. The reply was unchanged, invalid or changed protected text.',
+        409,
+      );
+    return checked;
+  });
+
   async function route(request: Request) {
     const path = new URL(request.url).pathname;
     if (request.method === 'GET') {
@@ -155,6 +186,17 @@ export default defineServer((ctx) => {
           schemaVersion: 1,
           ...(await transact(() => runLibraryOperation(library, operation, input, catalog))),
         };
+      }
+      if (path === '/enhance' || path === '/enhance/cancel') {
+        const { id } = await payload(request, 256);
+        if (typeof id !== 'string' || !id)
+          throw new ToolError('invalid_arguments', 'Missing authorization.');
+        if (path === '/enhance/cancel') {
+          await ctx.analysis.cancel(id);
+          return { ok: true };
+        }
+        const outcome = await ctx.analysis.run(id);
+        return outcome.ok ? outcome : { ok: false, code: outcome.code };
       }
       if (path === '/visual/prepare')
         return analysis.prepare(await payload(request, MAX_ANALYSIS_REQUEST_BYTES));
