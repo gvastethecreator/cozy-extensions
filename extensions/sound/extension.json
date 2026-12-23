@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.sound",
   "kind": "code",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "studio": ">=0.3.0",
   "title": "Sound",
   "description": "Make sound effects and loops, edit PCM audio and download a WAV.",
@@ -11,7 +11,7 @@
     "description": "Crea efectos y bucles, edita audio PCM y descarga un WAV."
   } },
   "code": {
-    "studioApi": "^1.20.0",
+    "studioApi": "^1.40.0",
     "server": "server/index.js",
     "ui": { "entry": "ui/index.js", "mode": "module" },
     "permissions": ["catalog.read"],
@@ -31,7 +31,7 @@
       }
     ],
     "contributes": {
-      "rail": { "icon": "sparkles", "labels": { "en": "Sound", "es": "Sonido" } },
+      "rail": { "icon": "volume", "labels": { "en": "Sound", "es": "Sonido" } },
       "libraryActions": ["sound"]
     }
   }

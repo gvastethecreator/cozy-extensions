@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.visual-perception",
   "kind": "code",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "studio": ">=0.3.0",
   "title": "Visual Perception",
   "description": "Extract pixel-aligned normals, depth, masks and G-buffer maps.",
@@ -13,7 +13,7 @@
     }
   },
   "code": {
-    "studioApi": "^1.38.0",
+    "studioApi": "^1.40.0",
     "server": "server/index.js",
     "ui": {
       "entry": "ui/index.js",
@@ -41,7 +41,7 @@
           "composer": { "dock": "studio" },
           "variation": "none",
           "category": "create",
-          "icon": "sphere",
+          "icon": "eye",
           "card": "assets/visual-perception.webp",
           "tasks": {
             "default": "image_edit",
@@ -80,7 +80,7 @@
           "paramsVersion": 1,
           "variation": "none",
           "category": "create",
-          "icon": "sphere",
+          "icon": "split",
           "card": "assets/segmentation-card.webp",
           "tasks": {
             "default": "image_edit",
