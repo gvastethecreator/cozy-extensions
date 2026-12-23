@@ -320,7 +320,7 @@ export function PromptArchiveView() {
     'min-h-(--control-height) rounded-lg border border-app-line bg-app-inset px-2 text-sm text-app-text';
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-5 p-6">
+    <div className="wizard-content w-full space-y-(--pw-gutter)">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-lg font-semibold text-app-text">{t('promptWizard.archive.title')}</h1>
         <p className="text-sm text-app-muted">
@@ -455,7 +455,7 @@ export function PromptArchiveView() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 @min-[80rem]:grid-cols-2">
+        <div className="grid grid-cols-1 gap-(--pw-gutter) @min-[80rem]:grid-cols-2">
           {shown.map((row) => (
             <PromptArchiveCard
               key={row.id}

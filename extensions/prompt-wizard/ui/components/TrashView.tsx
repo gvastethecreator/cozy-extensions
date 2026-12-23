@@ -31,7 +31,7 @@ export const TrashView: React.FC = () => {
   };
 
   return (
-    <div className="h-full flex flex-col bg-app-base animate-fade-in w-full overflow-hidden relative">
+    <div className="flex min-h-full flex-col bg-app-base animate-fade-in w-full relative">
       <ViewHeader
         icon={<IconTrash />}
         title={t('promptWizard.shell.trash.title')}
@@ -54,21 +54,21 @@ export const TrashView: React.FC = () => {
       />
 
       {/* Same left edge as the header above it; cards fill the row instead of floating centered. */}
-      <div className="relative z-10 w-full flex-1 overflow-y-auto px-[clamp(12px,2.5cqi,var(--wbp-pad))] pb-6 custom-scrollbar">
+      <div className="relative z-10 flex w-full flex-1 flex-col pb-(--pw-gutter)">
         {trashItems.length === 0 ? (
           <EmptyState
-            className="h-full min-h-80"
+            className="min-h-80 flex-1"
             icon={<IconHistory />}
             title={t('promptWizard.shell.trash.emptyTitle')}
             titleAs="h3"
             info={t('promptWizard.shell.trash.emptyBody')}
           />
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-(--pw-gutter)">
             {trashItems.map((item) => {
               const days = getDaysRemaining(item.deletedAt);
               return (
-                <div key={item.id} className="studio-surface wizard-card flex min-w-0 flex-col p-4">
+                <div key={item.id} className="studio-surface wizard-card flex min-w-0 flex-col p-(--pw-inset)">
                   <div className="mb-3 flex items-start justify-between">
                     <div className="wizard-action-icon">{getItemIcon(item)}</div>
                     <div className="flex flex-col items-end">

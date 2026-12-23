@@ -214,10 +214,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
 
   return (
     <div className="flex h-full flex-1 flex-col overflow-hidden">
-      <div className="h-full overflow-y-auto custom-scrollbar">
-        <div className="wizard-content-wide space-y-6">
+      <div className="wizard-scroll h-full custom-scrollbar">
+        <div className="space-y-(--pw-gutter)">
           {/* TOP BAND: Drop zone + Library 20 strip + Agent status chip */}
-          <section aria-labelledby="start-title" className="space-y-4">
+          <section aria-labelledby="start-title" className="space-y-(--pw-gutter)">
             <div className="flex flex-wrap items-center justify-between gap-3">
               {/* The explanation is the title's tooltip, not a second line. */}
               <h1 id="start-title" className="wizard-heading flex items-center gap-1.5">
@@ -242,7 +242,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 @min-[64rem]:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 gap-(--pw-gutter) @min-[64rem]:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
               <button
                 type="button"
                 onClick={() => inputRef.current?.click()}
@@ -293,7 +293,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
               />
 
               {/* Analyze from Library horizontal strip */}
-              <div className="flex min-w-0 flex-col justify-between rounded-xl border border-app-line bg-app-inset p-3">
+              <div className="flex min-w-0 flex-col justify-between rounded-xl border border-app-line bg-app-inset p-(--pw-inset)">
                 <div className="mb-2 flex items-center justify-between text-xs">
                   <span className="font-semibold text-app-text">
                     {t('promptWizard.shell.welcome.library.title')}
@@ -338,9 +338,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
           </section>
 
           {/* MAIN WORKBENCH GRID + SIDE COLUMN */}
-          <div className="grid grid-cols-1 gap-6 @min-[64rem]:grid-cols-[minmax(0,1fr)_300px] @min-[96rem]:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="grid grid-cols-1 gap-(--pw-gutter) @min-[64rem]:grid-cols-[minmax(0,1fr)_300px] @min-[96rem]:grid-cols-[minmax(0,1fr)_340px]">
             {/* RECENT SESSIONS */}
-            <section aria-labelledby="recent-title" className="min-w-0 space-y-4">
+            <section aria-labelledby="recent-title" className="min-w-0 space-y-(--pw-gutter)">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 id="recent-title" className="wizard-section-title">
                   {t('promptWizard.shell.welcome.recent', { count: filteredSessions.length })}
@@ -381,8 +381,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
               </div>
 
               {allSessions.length === 0 ? (
-                <div className="grid grid-cols-1 gap-4 @min-[40rem]:grid-cols-3">
-                  <div className="studio-surface wizard-card p-4 space-y-3">
+                <div className="grid grid-cols-1 gap-(--pw-gutter) @min-[40rem]:grid-cols-3">
+                  <div className="studio-surface wizard-card p-(--pw-inset) space-y-3">
                     <div className="flex gap-1.5">
                       {['#2d3348', '#895b45', '#d9a473', '#f2e8dc', '#5f8a8b'].map((c) => (
                         <span
@@ -396,7 +396,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                       {t('promptWizard.shell.welcome.palette')}
                     </div>
                   </div>
-                  <div className="studio-surface wizard-card p-4 space-y-3">
+                  <div className="studio-surface wizard-card p-(--pw-inset) space-y-3">
                     <div className="relative h-10 rounded border border-app-line bg-app-inset">
                       <span className="absolute inset-x-0 top-1/3 border-t border-dashed border-app-muted/40" />
                       <span className="absolute inset-y-0 left-1/3 border-l border-dashed border-app-muted/40" />
@@ -405,7 +405,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                       {t('promptWizard.shell.welcome.overlays')}
                     </div>
                   </div>
-                  <div className="studio-surface wizard-card p-4 space-y-3">
+                  <div className="studio-surface wizard-card p-(--pw-inset) space-y-3">
                     <div className="flex flex-wrap gap-1">
                       <span className="rounded bg-app-inset px-2 py-1 text-[11px] text-app-accent">
                         T2I
@@ -430,7 +430,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                   title={t('promptWizard.shell.welcome.empty')}
                 />
               ) : (
-                <div className="grid grid-cols-1 gap-4 @min-[40rem]:grid-cols-2 @min-[64rem]:grid-cols-3 @min-[96rem]:grid-cols-4 min-[2400px]:grid-cols-6">
+                <div className="grid grid-cols-1 gap-(--pw-gutter) @min-[40rem]:grid-cols-2 @min-[64rem]:grid-cols-3 @min-[96rem]:grid-cols-4 min-[2400px]:grid-cols-6">
                   {filteredSessions.map(({ session, workspace }) => {
                     const swatches = (
                       session.measured?.palette?.slice(0, 5) ??
@@ -502,8 +502,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
             </section>
 
             {/* SIDE COLUMN: Projects + Prompts Archive + Saved Styles */}
-            <aside className="space-y-5">
-              <div className="studio-surface wizard-card p-4 space-y-3">
+            <aside className="space-y-(--pw-gutter)">
+              <div className="studio-surface wizard-card p-(--pw-inset) space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
                     {t('promptWizard.shell.bar.projects')}
@@ -554,7 +554,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                 </ul>
               </div>
 
-              <div className="studio-surface wizard-card p-4 space-y-2">
+              <div className="studio-surface wizard-card p-(--pw-inset) space-y-2">
                 <button
                   type="button"
                   onClick={() =>
@@ -575,7 +575,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
               </div>
 
               {userStyles.length > 0 && (
-                <div className="studio-surface wizard-card p-4 space-y-2.5">
+                <div className="studio-surface wizard-card p-(--pw-inset) space-y-2.5">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-app-muted">
                     <IconPalette className="size-3.5" />
                     <span>{t('promptWizard.shell.welcome.styles')}</span>

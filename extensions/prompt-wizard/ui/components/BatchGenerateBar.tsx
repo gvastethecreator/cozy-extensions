@@ -239,7 +239,7 @@ export function BatchGenerateBar() {
   return (
     <section
       aria-label={t('promptWizard.batch.region')}
-      className="sticky bottom-0 z-[60] border-t border-app-line bg-app-surface px-3 py-2 shadow-2xl"
+      className="sticky bottom-0 z-[60] rounded-[var(--wb-radius)] bg-app-surface px-(--pw-inset) py-2 shadow-2xl @min-[64rem]:shadow-none"
     >
       {floating && (
         // The plan floats over the content above the bar and never pushes it.

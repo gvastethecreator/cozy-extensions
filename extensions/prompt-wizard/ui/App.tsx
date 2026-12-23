@@ -266,9 +266,9 @@ const MainLayout = ({ active }: { active: boolean }) => {
               {!activeWorkspaceId && viewMode !== SessionMode.TRASH ? (
                 <WelcomeScreen active={active} />
               ) : (
-                <div className="relative flex h-full min-w-0 w-full overflow-hidden">
+                <div className="wizard-columns relative h-full min-w-0 w-full overflow-hidden">
                   {railWidth > 0 && (
-                    <div className="relative z-[80] shrink-0" style={{ width: railWidth }}>
+                    <div className="wizard-rail relative z-[80] shrink-0" style={{ width: railWidth }}>
                       <Suspense fallback={null}>
                         <WorkspaceRail />
                       </Suspense>
@@ -300,7 +300,7 @@ const MainLayout = ({ active }: { active: boolean }) => {
                   {/* Inside Cozy, the Studio workbench is the page's one main landmark. */}
                   <div
                     ref={mainScrollRef}
-                    className="relative z-[50] min-w-0 flex-1 overflow-y-auto bg-app-base custom-scrollbar"
+                    className="wizard-main relative z-[50] min-w-0 flex-1 bg-app-base custom-scrollbar"
                   >
                     <ErrorBoundary>
                       <Suspense fallback={<ViewFallback />}>

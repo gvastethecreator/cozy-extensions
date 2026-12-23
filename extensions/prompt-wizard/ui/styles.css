@@ -6,6 +6,10 @@
   --brand-400: var(--accent-400);
   --brand-500: var(--accent-500);
 
+  /* Studio's gap around the content and padding inside a panel. */
+  --pw-gutter: var(--gutter, 12px);
+  --pw-inset: var(--panel-inset, 12px);
+
   position: relative;
   container-type: inline-size;
   contain: layout paint;
@@ -77,18 +81,14 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--wbp-gap);
-    padding: 8px clamp(12px, 2.5cqi, var(--wbp-pad));
-    border-bottom: var(--wb-border-width) solid var(--wb-line);
-    background: var(--wb-bar);
+    background: var(--wb-bg);
   }
 
+  /* The row of tools starts the page, so it has the page's tone, not a second bar. The outer
+     buttons draw nothing at rest: their icon and text line up with the content below. */
   .wizard-toolbar {
-    min-height: 44px;
-    padding-block: 6px;
-  }
-
-  .wizard-nav {
-    background: var(--wb-bar);
+    min-height: 32px;
+    padding: var(--pw-gutter) max(0px, calc(var(--pw-gutter) - 8px)) 0;
   }
 
   .wizard-toolbar-icon[aria-pressed='true'] {
@@ -96,15 +96,50 @@
     color: var(--wb-ink);
   }
 
-  .wizard-content {
-    width: min(100%, 1040px);
-    margin-inline: auto;
-    padding: var(--wbp-pad);
+  /* The scrollbar sits inside the gutter, so both sides of the content match. */
+  .wizard-scroll,
+  .wizard-main {
+    overflow-y: auto;
+    padding-inline-end: var(--gutter-scroll, 2px);
+    scrollbar-gutter: stable;
   }
 
-  .wizard-content-wide {
-    width: 100%;
-    padding: var(--wbp-pad);
+  .wizard-scroll {
+    padding-block: var(--pw-gutter);
+    padding-inline-start: var(--pw-gutter);
+  }
+
+  /* The session rail, the inspector and the work area: one gutter from the bars and each other. */
+  .wizard-columns {
+    display: flex;
+    gap: var(--pw-gutter);
+    padding: var(--pw-gutter) 0 0 var(--pw-gutter);
+
+    > .wizard-rail,
+    > .wizard-inspector[data-docked='true'] {
+      margin-block-end: var(--pw-gutter);
+    }
+
+    > .pw-split {
+      margin-inline: calc(-1 * var(--pw-gutter));
+    }
+  }
+
+  .wizard-content {
+    padding-block-end: var(--pw-gutter);
+  }
+
+  .wizard-main:has(> .wizard-panel) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pw-gutter);
+    padding-block-end: var(--pw-gutter);
+  }
+
+  .wizard-panel {
+    flex: 1 0 auto;
+    border-radius: var(--wb-radius);
+    background: var(--wb-panel);
   }
 
   .wizard-scan-line {
@@ -169,12 +204,12 @@
   }
 
   .wizard-section {
-    margin-top: var(--wbp-pad);
+    margin-top: var(--pw-gutter);
   }
 
   .wizard-empty {
     margin-top: var(--space-3);
-    padding: var(--wbp-pad);
+    padding: var(--pw-inset);
     border-radius: var(--wb-radius);
     background: var(--wb-well);
     text-align: center;
@@ -204,7 +239,7 @@
     top: 0;
     z-index: 40;
     flex-wrap: wrap;
-    margin-bottom: var(--wbp-gap);
+    padding-block-end: var(--pw-gutter);
   }
 
   .wizard-workspace-rail {
@@ -213,7 +248,7 @@
     flex-direction: column;
     gap: var(--space-2);
     padding-block: var(--space-2);
-    border-right: var(--wb-border-width) solid var(--wb-line);
+    border-radius: var(--wb-radius);
     background: var(--wb-panel);
   }
 
@@ -321,6 +356,14 @@
     max-height: 17rem;
   }
 
+  /* Side by side, the panel takes the height above the generation bar and its columns scroll. */
+  @container (min-width: 64rem) {
+    .wizard-panel {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+  }
+
   @container (min-width: 840px) {
     .wizard-analysis-layout {
       height: 100%;
@@ -348,7 +391,7 @@
   .wizard-inspector,
   .wizard-style-drawer {
     position: fixed;
-    inset: 5.5rem 12px 12px;
+    inset: 5.5rem var(--pw-gutter) var(--pw-gutter);
     z-index: 140;
     overflow: hidden;
     border: var(--wb-border-width) solid var(--wb-line);
@@ -361,9 +404,6 @@
     inset: auto;
     z-index: 75;
     flex-shrink: 0;
-    border-block: 0;
-    border-left: 0;
-    border-radius: 0;
   }
 
   .wizard-inspector[data-docked='true'] .wizard-inspector-close {
@@ -401,10 +441,6 @@
   }
 
   @media (max-width: 639px) {
-    .wizard-content {
-      padding: var(--space-4);
-    }
-
     :is(.wizard-library-action, .wizard-tablet-action) {
       display: none;
     }
@@ -718,7 +754,7 @@
   display: grid;
   gap: 1rem;
   min-width: 0;
-  padding: 1rem;
+  padding: var(--pw-inset);
   border: var(--wb-border-width) solid var(--wb-line);
   border-radius: var(--wb-radius);
   background: var(--wb-panel);

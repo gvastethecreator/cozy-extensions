@@ -341,8 +341,8 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
   // --- STATE 1: INGESTA ---
   if (!uploadedMedia) {
     return (
-      <div className="relative flex h-full flex-1 flex-col overflow-hidden bg-app-surface animate-fade-in">
-        <div className="wizard-content">
+      <div className="wizard-panel relative flex flex-col overflow-hidden animate-fade-in">
+        <div className="p-(--pw-inset)">
           <div className="flex w-full max-w-4xl flex-col">
             <div className="mb-4 flex items-center gap-3">
               <div className="wizard-action-icon">
@@ -372,7 +372,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
   // --- STATE 2: PREPARATION (not yet analyzed and not currently analyzing this session) ---
   if (!currentSession.isAnalyzed && !isAnalyzingThis) {
     return (
-      <div className="h-full w-full flex-1 overflow-y-auto bg-app-surface p-5 @min-[40rem]:p-8">
+      <div className="wizard-panel w-full overflow-y-auto p-(--pw-inset)">
         <div className="mx-auto flex min-h-full max-w-6xl flex-col gap-8 @min-[80rem]:flex-row @min-[80rem]:items-start">
           <figure className="min-w-0 flex-1 space-y-3">
             <figcaption className="text-sm font-medium text-app-text">
@@ -435,15 +435,15 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
   const comparable = results.filter((item) => item.cozyGenerations?.at(-1)?.catalogImageIds.length);
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-app-surface @min-[64rem]:flex-row">
+    <div className="wizard-panel flex w-full flex-col overflow-clip @min-[64rem]:flex-row">
       {/* LEFT STICKY HERO: narrower on a tablet so the board keeps room, wider on a large screen
           so the picture uses the height it has. */}
-      <aside className="flex w-full shrink-0 flex-col gap-3 border-b border-app-line bg-app-surface p-4 @min-[64rem]:w-[30%] @min-[64rem]:min-w-[260px] @min-[64rem]:max-w-[660px] @min-[64rem]:border-b-0 @min-[64rem]:border-r @min-[64rem]:overflow-y-auto @min-[80rem]:w-[40%] @min-[80rem]:min-w-[340px] min-[2400px]:max-w-[960px] custom-scrollbar">
-        <div className="relative flex items-center justify-center overflow-hidden rounded-xl border border-app-line bg-app-inset">
+      <aside className="flex w-full shrink-0 flex-col gap-3 border-b border-app-line bg-app-surface p-(--pw-inset) @min-[64rem]:w-[30%] @min-[64rem]:min-w-[260px] @min-[64rem]:max-w-[660px] @min-[64rem]:border-b-0 @min-[64rem]:border-r @min-[64rem]:overflow-y-auto @min-[80rem]:w-[40%] @min-[80rem]:min-w-[340px] min-[2400px]:max-w-[960px] custom-scrollbar">
+        <div className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-app-line bg-app-inset">
           <div className="relative inline-block max-w-full">
             <SessionImage
               src={uploadedMedia.previewUrl}
-              className="block max-h-[52vh] w-auto max-w-full @min-[64rem]:max-h-[calc(100vh-18rem)]"
+              className="block max-h-[52vh] w-auto max-w-full @min-[64rem]:max-h-[calc(100vh-19.5rem)]"
               alt={t('promptWizard.analysis.view.analyzedAlt')}
             />
             <ReferenceOverlay
@@ -625,7 +625,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
 
       {/* RIGHT CONTENT BOARD */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-app-surface">
-        <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-app-line bg-app-surface px-4 py-2.5 @min-[40rem]:px-6">
+        <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-app-line bg-app-surface px-(--pw-inset) py-2.5">
           <div
             role="tablist"
             aria-label={t('promptWizard.report.navigation')}
@@ -708,7 +708,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
           )}
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 @min-[40rem]:p-6 custom-scrollbar">
+        <div className="flex-1 overflow-y-auto p-(--pw-inset) custom-scrollbar">
           {activeTab === 'breakdown' && (
             <Suspense
               fallback={<ReportFallback label={t('promptWizard.report.loadingBreakdown')} />}
@@ -736,10 +736,10 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
           )}
 
           {activeTab === 'prompts' && (
-            <div className="space-y-4">
+            <div className="space-y-(--pw-gutter)">
               {/* Cards fill the board in columns of a readable width; a list keeps one. */}
               <div
-                className={`grid gap-6 ${
+                className={`grid gap-(--pw-gutter) ${
                   resultsLayout === 'grid'
                     ? 'grid-cols-[repeat(auto-fill,minmax(min(520px,100%),1fr))]'
                     : 'max-w-[1100px] grid-cols-1'
@@ -774,7 +774,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
               {/* Only prompts with a generated result can be compared; without any, one empty state
                   says so instead of a disabled card per prompt. */}
               {comparable.length ? (
-                <div className="grid grid-cols-1 gap-4 @min-[80rem]:grid-cols-2">
+                <div className="grid grid-cols-1 gap-(--pw-gutter) @min-[80rem]:grid-cols-2">
                   {comparable.map((prompt) => (
                     <CompareWithReference
                       key={prompt.id}

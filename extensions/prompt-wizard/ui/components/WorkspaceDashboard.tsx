@@ -75,7 +75,7 @@ export const WorkspaceDashboard: React.FC = () => {
       className={`relative min-h-full flex-1 overflow-y-auto custom-scrollbar ${isAnalyzing ? 'pointer-events-none opacity-60' : ''}`}
     >
       <div className="wizard-content">
-        <header className="border-b border-app-line pb-4">
+        <header className="border-b border-app-line pb-(--pw-gutter)">
           <div className="flex flex-col gap-4 @min-[80rem]:flex-row @min-[80rem]:items-center @min-[80rem]:justify-between">
             <div className="flex min-w-0 gap-4 @min-[40rem]:gap-5">
               <div className="studio-well wizard-project-icon">
@@ -173,7 +173,7 @@ export const WorkspaceDashboard: React.FC = () => {
         <ProjectChats workspaceId={activeWorkspace.id} />
 
         <section aria-labelledby="sessions-title" className="wizard-section">
-          <div className="mb-5 flex items-end justify-between gap-4">
+          <div className="mb-(--pw-gutter) flex items-end justify-between gap-4">
             <div>
               <h2 id="sessions-title" className="wizard-section-title">
                 {t('promptWizard.shell.sessions.title')}
@@ -198,7 +198,7 @@ export const WorkspaceDashboard: React.FC = () => {
               ]}
             />
           ) : (
-            <div className="grid gap-4 @min-[40rem]:grid-cols-2 @min-[80rem]:grid-cols-3">
+            <div className="grid gap-(--pw-gutter) @min-[40rem]:grid-cols-2 @min-[80rem]:grid-cols-3">
               {sessions.map((session) => {
                 const previewUrl = getPreview(session);
 
@@ -233,7 +233,7 @@ export const WorkspaceDashboard: React.FC = () => {
                         )}
                       </div>
 
-                      <div className="p-4">
+                      <div className="p-(--pw-inset)">
                         <h3
                           className="truncate font-semibold text-app-text"
                           data-tooltip={session.name}
