@@ -3,7 +3,7 @@
   display: grid;
   gap: var(--space-3, 12px);
   max-width: 720px;
-  padding: var(--space-6, 24px);
+  padding: var(--gutter, 12px);
   color: var(--wb-ink);
 }
 .hello-ext h2 {
@@ -21,7 +21,7 @@
   grid-template-columns: auto 1fr;
   gap: 4px 16px;
   margin: 0;
-  padding: var(--space-3, 12px);
+  padding: var(--panel-inset, 12px);
   border: 1px solid var(--wb-line);
   border-radius: var(--wb-radius);
   background: var(--wb-well);
