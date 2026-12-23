@@ -19,7 +19,7 @@ type StoredDispatch = NonNullable<Row['dispatch']> & {
 export type StoredRow = Omit<Row, 'dispatch'> & { dispatch: StoredDispatch | null };
 export type RecordOfRun = Omit<Run, 'rows'> & {
   rows: StoredRow[];
-  superseded?: string[];
+  agentSelection?: import('@cozy-extensions/sdk').RunSelection; paused?:boolean; resultId?:string; superseded?: string[];
   fixture?: string;
   composition?: string | null;
   repeats?: Record<string, string>;
@@ -174,6 +174,7 @@ export function storage(ctx: ExtensionServerContext) {
   }
   async function save(run: RecordOfRun, invalidate = true) {
     if (invalidate) {
+      delete run.resultId;
       run.composition = null;
       delete run.repeats;
       run.visualReview = { status: 'pending', acceptedAt: null };

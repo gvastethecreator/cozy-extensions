@@ -1,3 +1,8 @@
+import type { RunStep, RunSnapshot } from '@cozy-extensions/sdk';
+import { editorAction, stepState } from '../../shared/agentRun';
+import { createSpriteAtlasContract, requiresIdleAnchor } from '../shared/contract';
+import { prepareRow } from '../ui/handoff';
+import { imported } from './store';
 import { defineServer, defineTool, ToolError } from '@cozy-extensions/sdk';
 import { RECIPE_ID, buildSpec } from '../shared/workflow';
 import { check, hasAtlas, storage, view } from './store';
@@ -244,6 +249,83 @@ export default defineServer((ctx) => {
       return Response.json(await store.save(run, false));
     });
   }
+  runs.operate = async (input) => {
+    const { workspaceId, action, selection } = input;
+    const post = editorAction(handle, input);
+    check(
+      (await ctx.catalog.workspaces()).some((ws) => ws.id === workspaceId),
+      'Choose an available workspace.',
+    );
+    if (action === 'list')
+      return {
+        steps: [],
+        runs: (await store.list(workspaceId)).map((run) => ({
+          runId: run.id,
+          updatedAt: run.updatedAt,
+          status: run.status,
+        })),
+      };
+    const params = { ...input.settings, prompt: input.prompt };
+    let id = input.runId;
+    if (action === 'start') id = (await post('', params)).id;
+    if (id && action !== 'start') {
+      await post('reconcile');
+      if (action === 'attach') await post('import-row', { rowId: input.stepId, catalogImageId: input.imageId });
+    }
+    if (id && ['start', 'cancel', 'continue', 'retry'].includes(action)) {
+      await edit(async () => {
+        const run = await store.load(id!, workspaceId);
+        run.paused = action === 'cancel';
+        if (selection && !run.agentSelection) run.agentSelection = selection;
+        await store.save(run, false);
+      });
+    }
+    const saved = id ? await store.load(id, workspaceId) : null;
+    check(action === 'plan' || saved, 'Choose a saved run.');
+    const contract = saved?.contract ?? createSpriteAtlasContract(params);
+    const current = saved ? await jobs(saved) : [];
+    const steps = contract.rows.map((row) => {
+      const step: RunStep = {
+        id: row.id,
+        dependsOn: requiresIdleAnchor(contract, row.id) ? [contract.rows[0].id] : [],
+        images: 1,
+        state: 'pending',
+      };
+      const item = saved?.rows.find((r) => r.id === row.id);
+      return item ? stepState(step, item, imported(item), current) : step;
+    });
+    const snapshot: RunSnapshot = {
+      runId: id,
+      steps,
+      selection: saved?.agentSelection ?? selection,
+      paused: saved?.paused,
+      resultId: saved?.resultId,
+    };
+    if (!saved) return snapshot;
+    if (action === 'export') {
+      check(!input.format || input.format === 'png', 'Unsupported export format.');
+      check(
+        steps.every((step) => step.state === 'done'),
+        'Finish every step first.',
+      );
+      if (saved.resultId) return snapshot;
+      const { file, jobId } = await post('compose');
+      if (!file || !jobId)
+        return {
+          ...snapshot,
+          viewRequired: 'Open this run in Create to download the export. No completed job owns it.',
+        };
+      return { ...snapshot, output: { file, jobId } };
+    }
+    const next = steps.find((step) => step.state !== 'done');
+    if (next && (next.state === 'pending' || next.state === 'failed')) {
+      const row = saved.rows.find((r) => r.id === next.id)!;
+      const prompt = (await store.read(row.promptPath, 128 * 1024)).toString();
+      const handoff = prepareRow(view(saved), row.id, prompt, 1);
+      if (handoff) snapshot.handoff = { ...handoff, aspectRatio: '21:9' };
+    }
+    return snapshot;
+  };
   return {
     workflows: { [RECIPE_ID]: { buildSpec, runs } },
     tools: {
@@ -254,7 +336,15 @@ export default defineServer((ctx) => {
         check(offer && offer.jobId === jobId);
         const run = await store.load(offer.runId, offer.workspaceId);
         check(run.composition === file, 'Compose the updated atlas again.');
-        return ctx.outputs.capture({ file });
+        const captured = await ctx.outputs.capture({ file });
+        await edit(async () => {
+          const latest = await store.load(offer.runId, offer.workspaceId);
+          if (latest.composition === file) {
+            latest.resultId = captured.catalogId;
+            await store.save(latest, false);
+          }
+        });
+        return captured;
       }),
     },
     routes: {

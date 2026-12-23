@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.sprite-atlas",
   "kind": "code",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "studio": ">=0.3.0",
   "title": "Sprite Atlas",
   "description": "Plan and generate row strips, review individual cells and export a PNG atlas and JSON manifest.",
@@ -13,7 +13,7 @@
     }
   },
   "code": {
-    "studioApi": "^1.35.0",
+    "studioApi": "^1.41.0",
     "server": "server/index.js",
     "ui": {
       "entry": "ui/index.js",
@@ -74,7 +74,8 @@
           },
           "runs": {
             "paramsKey": "runId",
-            "queue": true
+            "queue": true,
+            "agent": { "captureTool": "atlas_capture" }
           },
           "parameters": "schemas/atlas.params.json",
           "references": {
