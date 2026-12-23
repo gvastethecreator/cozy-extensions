@@ -1,0 +1,12 @@
+{
+  "title": "Crear modelo 3D",
+  "empty": "Añade un objeto",
+  "picture": "Objeto para convertir en modelo 3D",
+  "format": "Formato",
+  "format.value": "GLB con textura",
+  "geometry": "Geometría",
+  "texture": "Textura",
+  "status.empty": "Mejor un solo objeto con fondo transparente. El prompt no se usa.",
+  "status.ready": "Las partes que la imagen no muestra son estimaciones.",
+  "status.running": "Creando el modelo y su vista previa…"
+}

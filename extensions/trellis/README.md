@@ -1,6 +1,6 @@
 # Make 3D model
 
-Use Studio with the ComfyUI model-output amendment and Extension API 1.28.0 or later. The workflow needs one Library image with a single object and a transparent background. Hidden surfaces are estimates. It saves a front preview and one textured GLB.
+Use Studio with the ComfyUI model-output amendment and Extension API 1.40.0 or later. The workflow needs one Library image with a single object and a transparent background. Hidden surfaces are estimates. It saves a front preview and one textured GLB.
 
 ## Set up ComfyUI
 

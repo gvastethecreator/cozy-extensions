@@ -1,0 +1,12 @@
+{
+  "title": "Make 3D model",
+  "empty": "Add one object",
+  "picture": "Object to turn into a 3D model",
+  "format": "Format",
+  "format.value": "GLB with texture",
+  "geometry": "Geometry",
+  "texture": "Texture",
+  "status.empty": "One object on a transparent background works best. The prompt is not used.",
+  "status.ready": "The parts that the picture hides are estimated.",
+  "status.running": "Creating the model and its preview…"
+}
