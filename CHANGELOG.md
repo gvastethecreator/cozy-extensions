@@ -15,3 +15,4 @@ What changes for the user in each extension version. Newest first.
 - **Prompt Wizard 0.2.1**: its own icon, one header in the side chat, and drop areas without dashed or accent outlines.
 - **Sprite Atlas 1.6.2** and **Animation Sequence 1.5.2**: the cards and the space around them have the same margins as Studio.
 - **Cutout 0.3.2**: the picture area starts at the same distance from the bars as the rest of Studio.
+- **Organizer 0.5.2**: the plan lines up with the title and the bars, and the gaps between cards match the Library.
