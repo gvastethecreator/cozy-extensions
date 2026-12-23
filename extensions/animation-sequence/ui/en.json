@@ -1,5 +1,5 @@
 {
-  "sheetLimit": "Some frames may use only {n} shared images. Put the most important sheet first.",
+  "sheetLimit": "Shared image limit for some frames: {n}. Put the most important sheet first.",
   "motionPreset": "Motion plan",
   "freeMotion": "Free",
   "motionView": "View",
@@ -140,7 +140,7 @@
   "qa_passed": "Checks passed",
   "blocked": "Blocked",
   "prompt_ready": "Pending",
-  "generated": "Generated",
+  "generated": "Ready",
   "anchor": "Keyframe",
   "recursive_inbetween": "In-between",
   "sequential_followup": "Follow-up",

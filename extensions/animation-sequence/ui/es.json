@@ -1,5 +1,5 @@
 {
-  "sheetLimit": "Algunos fotogramas podrán usar solo {n} imágenes compartidas. Poné primero la hoja más importante.",
+  "sheetLimit": "Límite de imágenes compartidas en algunos fotogramas: {n}. Poné primero la hoja más importante.",
   "motionPreset": "Plan de movimiento",
   "freeMotion": "Libre",
   "motionView": "Vista",
@@ -140,7 +140,7 @@
   "qa_passed": "Revisión superada",
   "blocked": "Bloqueado",
   "prompt_ready": "Pendiente",
-  "generated": "Generado",
+  "generated": "Listo",
   "anchor": "Clave",
   "recursive_inbetween": "Intermedio",
   "sequential_followup": "Continuación",
