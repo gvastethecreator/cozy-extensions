@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "en": [
+    "In Create, click Make 3D model.",
+    "Select your configured TRELLIS.2 provider for ComfyUI.",
+    "Add one picture of an isolated object.",
+    "Generate a model to inspect in the Library 3D view."
+  ],
+  "es": [
+    "En Crear, pulsa Crear modelo 3D.",
+    "Selecciona el proveedor de TRELLIS.2 configurado para ComfyUI.",
+    "Añade una imagen de un objeto aislado.",
+    "Genera el modelo para revisarlo en la vista 3D de la Biblioteca."
+  ]
+}

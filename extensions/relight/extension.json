@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.relight",
   "kind": "code",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "studio": ">=0.3.0",
   "title": "Relight",
   "description": "Place a key light and change the lighting in a picture while preserving the subject and framing.",

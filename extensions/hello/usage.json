@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "en": [
+    "Click Hello in the sidebar.",
+    "Read the current visit count.",
+    "Click Ask the server again to see the count increase."
+  ],
+  "es": [
+    "Pulsa Hola en la barra lateral.",
+    "Comprueba el contador de visitas.",
+    "Pulsa Preguntar otra vez al servidor para ver cómo aumenta el contador."
+  ]
+}

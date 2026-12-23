@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "en": [
+    "Open Settings → Providers to add a ComfyUI preset.",
+    "Choose a preset for your local ComfyUI server.",
+    "Check the size and licenses of any missing models before downloading."
+  ],
+  "es": [
+    "Abre Ajustes → Proveedores para añadir un ajuste de ComfyUI.",
+    "Elige un ajuste para tu servidor local de ComfyUI.",
+    "Revisa el tamaño y las licencias de los modelos que falten antes de descargarlos."
+  ]
+}

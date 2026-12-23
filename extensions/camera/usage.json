@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "en": [
+    "In Create, click Camera View.",
+    "Describe the subject without attaching an image.",
+    "Drag in the preview to change the camera angle.",
+    "Scroll over the preview to adjust zoom."
+  ],
+  "es": [
+    "En Crear, pulsa Vista de cámara.",
+    "Describe el sujeto sin adjuntar una imagen.",
+    "Arrastra en la vista previa para cambiar el ángulo de la cámara.",
+    "Mueve la rueda sobre la vista previa para ajustar el zoom."
+  ]
+}

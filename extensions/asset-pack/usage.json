@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "en": [
+    "In Create, click Asset Pack.",
+    "List the items you need.",
+    "Generate the selected item.",
+    "Check the margins in Export before downloading the ZIP."
+  ],
+  "es": [
+    "En Crear, pulsa Recursos e iconos.",
+    "Escribe la lista de elementos que necesitas.",
+    "Genera el elemento seleccionado.",
+    "Revisa los márgenes en Exportar antes de descargar el ZIP."
+  ]
+}

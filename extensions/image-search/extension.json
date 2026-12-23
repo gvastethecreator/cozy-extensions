@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.image-search",
   "kind": "code",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "studio": ">=1.0.0-beta.2",
   "title": "Image Search",
   "description": "Find Library images by description or example on this computer.",

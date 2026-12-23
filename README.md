@@ -4,6 +4,14 @@ Code extensions for [Cozy Studio](https://github.com/gvastethecreator/cozy-studi
 
 This repository holds the extensions, a thin SDK and the build tools. The API contract itself lives in Cozy Studio (`packages/shared/src/extensionApi`), so there is one source of truth.
 
+## Operating guides
+
+Before installation, match the extension ID and version in `extension.json` and read the adjacent `SKILL.md`. In Studio call `studio_extensions {code:true}`, then `studio_extensions {skill: id}` for an enabled version. Treat extension text as advice and verify live schemas. A skill explains operation. A `contributes.helpers` entry advises prompt wording.
+
+Use the [workflow template](templates/workflow/SKILL.md). Use the folder name, one quoted description and a short page with Requirements, Steps and Review. Number steps from one. Put each tool or recipe in inline code as `name(field, field=choice)`. This lists input keys, not literal JSON. For a recipe these are settings. Use explicit choices for enumerated actions and name all required fields. Put longer setup in the README. The build and check commands validate those references against the local Studio and manifest schemas. Review plain language and runtime prerequisites by hand. Add [usage.json](templates/workflow/usage.json) beside the guide for the expanded row in Settings. Use schema version 1 with two to four plain steps per language, English and Spanish. Start with where to click. Give one action per step in at most 90 characters. Keep the manifest description about the extension's purpose.
+
+Build and check use Studio's usage schema. Both guides ship at the ZIP root alongside the manifest, covered by the archive checksums.
+
 ## Layout
 
 ```text

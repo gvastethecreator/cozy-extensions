@@ -4,6 +4,29 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
+- **Camera View 1.0.4** — Bundles Three 0.188.0 and adds an agent guide and bilingual instructions.
+- **Character Sheet 1.0.4** — Adds an agent guide and English and Spanish steps in the extension details.
+- **Character Lab 1.3.3** — Adds an agent guide and English and Spanish steps in the extension details.
+- **Cinematic Storyboard 1.1.1** — Adds an agent guide and English and Spanish steps in the extension details.
+- **Remaster 1.1.1** — Adds an agent guide and English and Spanish steps in the extension details.
+- **Relight 1.0.2** — Adds an agent guide and English and Spanish steps in the extension details.
+- **Sprite Sheet 1.0.3** — Adds an agent guide and English and Spanish steps in the extension details.
+- **Timeline Frame 1.0.3** — Adds an agent guide and English and Spanish steps in the extension details.
+- **Visual Perception 1.1.2** — Adds an agent guide and English and Spanish steps in the extension details.
+- **Asset Pack 1.1.4** — Adds an agent guide and English and Spanish steps in the extension details.
+- **Parallax Backgrounds 1.1.3** — Adds an agent guide and English and Spanish steps in the extension details.
+- **TRELLIS.2 1.1.1** — Adds an agent guide and English and Spanish steps in the extension details.
+- **Animation Sequence 1.5.4** — Adds an agent guide and English and Spanish steps in the extension details.
+- **Sprite Atlas 1.6.4** — Adds an agent guide and English and Spanish steps in the extension details.
+- **Banners 1.0.3** — Adds an agent guide and English and Spanish steps in the extension details.
+- **ComfyUI Starters 1.3.3** — Adds an agent guide and English and Spanish steps in the extension details.
+- **Cutout 0.3.4** — Adds an agent guide and English and Spanish steps in the extension details.
+- **Sound 0.1.4** — Adds an agent guide and English and Spanish steps in the extension details.
+- **Image Search 0.1.1** — Adds an agent guide and English and Spanish steps in the extension details.
+- **Organizer 0.5.4** — Adds an agent guide and English and Spanish steps in the extension details.
+- **Prompt Wizard 0.2.4** — Adds an agent guide and English and Spanish steps in the extension details.
+- **Hello 0.1.2** — Adds an agent guide and English and Spanish steps in the extension details.
+
 - **Sound 0.1.1**: its own icon in the left bar. Needs Extension API 1.40.
 - **Visual Perception 1.1.1**: a different icon for each of its three workflows. Needs Extension API 1.40.
 - **Character Lab 1.3.1**: fields follow the order of the task (description, instructions, image, ratio), repeated hints are gone and the empty gap above the image is closed.

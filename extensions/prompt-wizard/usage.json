@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "en": [
+    "Click Prompt Wizard in the sidebar.",
+    "Select a project for the analysis.",
+    "Attach a picture to a session.",
+    "Check provider usage before requesting analysis."
+  ],
+  "es": [
+    "Pulsa Prompt Wizard en la barra lateral.",
+    "Elige un proyecto para el análisis.",
+    "Adjunta una imagen a una sesión.",
+    "Revisa el consumo del proveedor antes de pedir el análisis."
+  ]
+}

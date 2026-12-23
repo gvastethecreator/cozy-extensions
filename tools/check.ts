@@ -2,6 +2,7 @@
 // keeps this public repository free of local paths, email addresses and private keys.
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { checkSkill } from './skill';
 import { listExtensionFolders } from './build';
 import { REPO_ROOT, loadStudioContract, resolveStudioDir } from './studio';
 
@@ -101,6 +102,7 @@ for (const folder of [
     problems.push(`${folder}/extension.json: ${parsed.issues.join('; ')}`);
     continue;
   }
+  await checkSkill(path.join(REPO_ROOT, folder), parsed.manifest);
   const catalogPath = parsed.manifest.code?.runtime?.catalog;
   if (catalogPath) {
     // The same check Studio runs before it offers a download: pinned URLs, sizes and SHA-256.

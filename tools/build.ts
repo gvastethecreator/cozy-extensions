@@ -8,6 +8,7 @@ import { cp, mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import path from 'node:path';
+import { checkSkill } from './skill';
 import { REPO_ROOT, loadStudioContract, resolveStudioDir } from './studio';
 
 /** React comes from Studio's page; the host maps these specifiers to its own copy. */
@@ -66,6 +67,7 @@ export async function buildExtension(name: string) {
   const parsed = parseManifest(raw);
   if (!parsed.ok) throw new Error(`${name}/extension.json:\n  ${parsed.issues.join('\n  ')}`);
   const { manifest } = parsed;
+  await checkSkill(folder, manifest);
   const out = path.join(DIST_DIR, manifest.id);
   const buildId = `${manifest.version}+${Date.now().toString(36)}`;
   await rm(out, { recursive: true, force: true });
@@ -156,7 +158,9 @@ export async function buildExtension(name: string) {
     const { copyCutoutEngine } = await import('../extensions/cutout/build');
     await copyCutoutEngine(REPO_ROOT, out);
   }
-  await cp(path.join(folder, 'extension.json'), path.join(out, 'extension.json'));
+  for (const file of ['extension.json', 'SKILL.md', 'usage.json']) {
+    await cp(path.join(folder, file), path.join(out, file));
+  }
 
   // Every path the manifest names must exist in the build.
   const named = [

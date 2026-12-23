@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "en": [
+    "In Create, click Animation Sequence.",
+    "Choose a motion for your character.",
+    "Review the frame count before generating.",
+    "Play the loop before exporting it."
+  ],
+  "es": [
+    "En Crear, pulsa Secuencia de animación.",
+    "Elige un movimiento para el personaje.",
+    "Revisa la cantidad de fotogramas antes de generar.",
+    "Reproduce el ciclo antes de exportarlo."
+  ]
+}

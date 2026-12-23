@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "en": [
+    "In Create, click Visual Perception.",
+    "Add the source image.",
+    "Choose a depth, normals or segmentation map.",
+    "Generate the map to check its edges against the source."
+  ],
+  "es": [
+    "En Crear, pulsa Percepción visual.",
+    "Añade la imagen de origen.",
+    "Elige un mapa de profundidad, normales o segmentación.",
+    "Genera el mapa para comparar los bordes con el original."
+  ]
+}

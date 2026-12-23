@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "en": [
+    "Click Sound in the sidebar.",
+    "Choose a preset.",
+    "Preview the sound.",
+    "Export the WAV before closing the panel."
+  ],
+  "es": [
+    "Pulsa Sonido en la barra lateral.",
+    "Elige un ajuste de sonido.",
+    "Previsualiza el sonido.",
+    "Exporta el WAV antes de cerrar el panel."
+  ]
+}

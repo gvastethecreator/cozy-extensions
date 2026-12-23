@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.trellis",
   "kind": "code",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "studio": ">=0.3.0",
   "title": "TRELLIS.2",
   "description": "Turn one isolated object into a textured GLB with TRELLIS.2 in ComfyUI.",

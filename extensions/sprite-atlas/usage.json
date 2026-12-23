@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "en": [
+    "In Create, click Sprite Atlas.",
+    "Choose the grid for your game.",
+    "Generate or attach one strip per row.",
+    "Check the cell boundaries before exporting the PNG."
+  ],
+  "es": [
+    "En Crear, pulsa Atlas de sprites.",
+    "Elige la cuadrícula para el juego.",
+    "Genera o adjunta una tira por fila.",
+    "Revisa los límites de las celdas antes de exportar el PNG."
+  ]
+}
