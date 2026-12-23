@@ -25,7 +25,7 @@ packs/                release archives and both indexes (not committed)
 
 [Image Search](extensions/image-search/README.md) (v0.1.0, Extension API 1.39.0) adds search by description or example beside the Library search field. It uses a local CPU model and can reuse the previous index. Review file sizes and sources in the Library before the first download. Agents use the read-only `ranked` option of `studio_catalog`.
 
-[`extensions/cutout`](extensions/cutout/README.md) (v0.3.1, Extension API 1.32.0) removes backgrounds with a local WebGPU model downloaded on demand from Studio, or by flat color. It adds Remove background to Library images, a strip for several images and agent requests, Save to Library with confirmation, and PNG, Studio JSON and Aseprite JSON downloads. This repository pins `onnxruntime-web` 1.31.1 for the Cutout and depth builds. Model weights are excluded.
+[`extensions/cutout`](extensions/cutout/README.md) (v0.3.2, Extension API 1.32.0) removes backgrounds with a local WebGPU model downloaded on demand from Studio, or by flat color. It adds Remove background to Library images, a strip for several images and agent requests, Save to Library with confirmation, and PNG, Studio JSON and Aseprite JSON downloads. This repository pins `onnxruntime-web` 1.31.1 for the Cutout and depth builds. Model weights are excluded.
 
 `extensions/character-sheet` adds Character Sheet to Create and supports `studio_plan_generation` and `studio_generate` with `recipeId: "character"`. It uses Extension API 1.7.0 and needs only `workflows.contribute`. While enabled, it takes the place of the built-in workflow and reads the same saved settings. Turning it off restores the built-in workflow.
 

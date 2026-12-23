@@ -6,10 +6,10 @@
   position: relative;
   display: grid;
   grid-template-rows: minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--gutter, 12px);
   box-sizing: border-box;
   height: 100%;
-  padding: 14px 16px 16px;
+  padding: var(--gutter, 12px);
 }
 .cutout:has(> .cutout-bar) { grid-template-rows: auto minmax(0, 1fr); }
 .cutout-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -59,7 +59,7 @@
 }
 .cutout-file svg { flex: none; color: var(--wb-muted); }
 
-.cutout-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; min-height: 0; }
+.cutout-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--gutter, 12px); min-height: 0; }
 
 /* The stage never changes size: not with a result, not with more images. */
 .cutout-stage {
