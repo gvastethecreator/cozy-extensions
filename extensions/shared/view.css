@@ -1,7 +1,7 @@
 /* The shared view parts. Studio's customUI tokens only; every class starts with cv-. */
 .cv {
   --cv-gap: var(--space-3, 12px);
-  --cv-pad: var(--space-4, 16px);
+  --cv-pad: var(--panel-inset, 12px);
   --cv-ease: var(--motion-ease-out, cubic-bezier(0.16, 1, 0.3, 1));
   --cv-time: var(--motion-duration, 200ms);
   --cv-fast: var(--motion-duration-fast, 150ms);

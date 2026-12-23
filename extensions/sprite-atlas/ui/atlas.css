@@ -157,7 +157,6 @@ span.sa-motion { padding-left: 13px; }
 }
 @container atlas (max-width: 300px) {
   .sa-pair { grid-auto-flow: row; }
-  .sa-editor .cv-card { padding: 12px; }
   .sa-facts dd { font-size: var(--type-xs, 12px); }
   .cv-segments button { padding-inline: 4px; }
 }
@@ -168,7 +167,7 @@ span.sa-motion { padding-left: 13px; }
   grid-auto-flow: row;
   grid-template-columns: repeat(auto-fit, minmax(min(152px, 100%), 1fr));
 }
-.sa-editor .sa-viewer {flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(156px,20%);gap:14px}
+.sa-editor .sa-viewer {flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(156px,20%);gap:var(--cv-pad)}
 .sa-screen {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:0;background:var(--wb-well);border-radius:var(--wb-radius)}
 .sa-screen img {max-width:94%;max-height:78%;object-fit:contain}
 .sa-art {display:block;height:58px;max-width:100%;background-repeat:no-repeat;image-rendering:pixelated}
