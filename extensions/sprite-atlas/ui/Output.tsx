@@ -1,9 +1,9 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { uiComponents } from '@cozy-extensions/sdk/react';
 import { usePlayback } from '../../shared/usePlayback';
 import type { ExtensionUiHost } from '@cozy-extensions/sdk';
 import type { SpriteAtlasRunView as Run, SpriteAtlasRowView as Row } from '../shared/contract';
-import { EmptyState, Dot, Icon, IconAction, Notice, Row as Line, type Tone } from '../../shared/view';
+import { EmptyState, Dot, Icon, IconAction, Notice, Range, Row as Line, type Tone } from '../../shared/view';
 import { canReview } from './handoff';
 import type { Api } from './api';
 import { rowName } from './names';
@@ -213,17 +213,13 @@ function RowPlayer({
           disabled={row.frames < 2}
           onClick={() => seek((frame + row.frames - 1) % row.frames)}
         />
-        <input
-          type="range"
+        <Range
           min={1}
           max={row.frames}
           value={frame + 1}
           aria-label={t('scrub')}
           aria-valuetext={label}
           disabled={row.frames < 2}
-          style={
-            { '--cv-fill': (row.frames > 1 ? (100 * frame) / (row.frames - 1) : 0) + '%' } as CSSProperties
-          }
           onChange={(e) => seek(e.currentTarget.valueAsNumber - 1)}
         />
         <IconAction

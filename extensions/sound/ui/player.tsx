@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Icon, Row } from '../../shared/view';
+import { Icon, Range, Row } from '../../shared/view';
 import type { Clip } from './worker';
 import type { Recipe } from '../presets';
 
@@ -99,7 +99,7 @@ export function Player({ take, t, save, edit, editing }: {
       }}><Icon name="repeat" />{t('loop')}</button>
     </div>
     <Row label={t('volume')}>
-      <input type="range" aria-label={t('volume')} value={volume} onChange={e => {
+      <Range aria-label={t('volume')} value={volume} onChange={e => {
         const next = e.target.valueAsNumber;
         setVolume(next);
         if (gain.current) gain.current.gain.value = next / 100;

@@ -8,7 +8,7 @@ import { colorReader, saveFile } from './images';
 import { useHostModel, type HostModel } from './model';
 import { useQueue } from './queue';
 import { en, es } from './messages';
-import { Icon, IconAction, Info, Popover, Progress, Segments, viewCss, type ViewIcon } from '../../shared/view';
+import { Icon, IconAction, Info, Popover, Progress, Range, Segments, viewCss, type ViewIcon } from '../../shared/view';
 import { addressWorkspace, onAddressChange } from '../../shared/workspace';
 import css from './cutout.css' with { type: 'text' };
 
@@ -681,14 +681,12 @@ export default defineUi((host) => {
                         onClick={() => setPicking(!picking)}
                       />
                     </span>
-                    <input
-                      type="range"
+                    <Range
                       min={0}
                       max={255}
                       value={current.tolerance}
                       aria-label={t('tolerance')}
                       data-tooltip={t('toleranceTip')}
-                      style={{ '--cv-fill': `${(current.tolerance / 255) * 100}%` } as CSSProperties}
                       onChange={(event) => {
                         const tolerance = Number(event.target.value);
                         cutouts.patch(current.key, () => ({ tolerance }));

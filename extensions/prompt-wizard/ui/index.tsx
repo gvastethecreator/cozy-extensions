@@ -10,9 +10,10 @@ import type { WizardChatIntent } from '../shared/types/chat';
 import { useWorkspaceStore } from './store/workspaceStore';
 import { navigateWizard } from './store/navigation';
 import { SessionMode } from '../shared/types';
+import { controlsCss } from '../../shared/controls';
 import utilities from './theme.css' with { type: 'text' };
 import rules from './styles.css' with { type: 'text' };
-const css = utilities + rules;
+const css = utilities + controlsCss + rules;
 
 function Main({ active, handoff, link }: ExtensionViewProps) {
   const hydrating = useWorkspaceStore((s) => s.isHydrating);

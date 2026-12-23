@@ -1,7 +1,8 @@
-import { useState, useEffect, useRef, type CSSProperties } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { ExtensionUiHost } from '@cozy-extensions/sdk';
 import { uiComponents } from '@cozy-extensions/sdk/react';
 import { planIssue, type Plan } from '../shared/parallax';
+import { Range } from '../../shared/controls';
 import { draw, exportLayers, issue, readLayer, type Source } from './layers';
 
 type Photo = { id: string; thumbnailUrl: string | null; width: number | null; height: number | null };
@@ -260,12 +261,10 @@ export default function ExportLayers({
             <div className="pb-heading">
               <label className="pb-travel">
                 {t('position')}
-                <input
-                  type="range"
+                <Range
                   min="-100"
                   max="100"
                   value={position ?? 0}
-                  style={{ '--pb-progress': ((position ?? 0) + 100) / 2 + '%' } as CSSProperties}
                   onChange={(e) => pan(e.currentTarget.valueAsNumber)}
                 />
               </label>

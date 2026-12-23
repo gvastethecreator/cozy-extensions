@@ -28,6 +28,7 @@ import { RelightStage } from './RelightStage';
 import { closestPreset, matchesPreset } from './relightPictures';
 import { usePreview } from './usePreview';
 import { editRequest } from './edit';
+import { controlsCss, Switch } from '../../shared/controls';
 import css from './relight.css' with { type: 'text' };
 
 const swatches = [
@@ -227,7 +228,7 @@ export default defineUi((host) => {
 
     const stage = (
       <div className="rl-stage">
-        <style>{css}</style>
+        <style>{controlsCss + css}</style>
         <div className="rl-tools">
           <strong>
             <Glyph name="bulb" />
@@ -375,12 +376,7 @@ export default defineUi((host) => {
         </div>
         <label className="rl-between" title={t('guide.hint')}>
           {t('guide')}
-          <input
-            type="checkbox"
-            role="switch"
-            checked={light.guide}
-            onChange={(e) => patch({ guide: e.currentTarget.checked })}
-          />
+          <Switch checked={light.guide} onChange={(guide) => patch({ guide })} />
         </label>
         {saved && <span className="rl-muted">{t('saved')}</span>}
         <div className="rl-between" title={t('relief.hint')}>

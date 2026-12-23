@@ -1,4 +1,6 @@
 import React, { useId } from 'react';
+import { Switch as Toggle } from '../../../../shared/controls';
+
 interface LabelProps {
   label: string;
   icon?: React.ReactNode;
@@ -139,35 +141,6 @@ export const Textarea: React.FC<TextareaProps> = ({
   );
 };
 
-interface RangeProps extends React.InputHTMLAttributes<HTMLInputElement> {
-  label?: string;
-  icon?: React.ReactNode;
-  valueDisplay?: string | number;
-}
-
-export const Range: React.FC<RangeProps> = ({
-  label,
-  icon,
-  valueDisplay,
-  className = '',
-  id,
-  ...props
-}) => {
-  const generatedId = useId();
-  const fieldId = id ?? generatedId;
-  return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        {label && <Label label={label} icon={icon} htmlFor={fieldId} />}
-        {valueDisplay != null && (
-          <output className="font-mono text-app-muted">{valueDisplay}</output>
-        )}
-      </div>
-      <input id={fieldId} type="range" className={`w-full ${className}`} {...props} />
-    </div>
-  );
-};
-
 interface SwitchProps {
   label: string;
   icon?: React.ReactNode;
@@ -185,12 +158,7 @@ export const Switch: React.FC<SwitchProps> = ({ label, icon, checked, onChange, 
       </span>
       {description && <span className="mt-1 block text-app-muted">{description}</span>}
     </span>
-    <input
-      type="checkbox"
-      role="switch"
-      checked={checked}
-      onChange={(event) => onChange(event.target.checked)}
-    />
+    <Toggle checked={checked} onChange={onChange} />
   </label>
 );
 

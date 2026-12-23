@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { uiComponents } from '@cozy-extensions/sdk/react';
 import type { ExtensionUiHost } from '@cozy-extensions/sdk';
 import type {
@@ -8,7 +8,7 @@ import type {
 import { NumberInput } from './Controls';
 import { accepted } from './handoff';
 import type { Api } from './api';
-import { Dot, IconAction } from '../../shared/view';
+import { Dot, IconAction, Range } from '../../shared/view';
 import { FRAME_TONES } from './names';
 import { MotionReview, type MotionProps } from './MotionPlan';
 
@@ -128,14 +128,12 @@ export function Preview({
             play(!playing);
           }}
         />
-        <input
-          type="range"
+        <Range
           min={1}
           max={count}
           value={index + 1}
           aria-label={t('scrub')}
           aria-valuetext={frame(index)}
-          style={{ '--cv-fill': (100 * index) / Math.max(1, count - 1) + '%' } as CSSProperties}
           onChange={(e) => {
             play(false);
             seek(e.currentTarget.valueAsNumber - 1);

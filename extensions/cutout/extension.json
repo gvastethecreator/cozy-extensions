@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.cutout",
   "kind": "code",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "studio": ">=1.0.0-beta.2",
   "title": "Cutout",
   "description": "Removes the background of your images on this computer.",

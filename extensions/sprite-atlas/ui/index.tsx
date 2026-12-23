@@ -27,6 +27,7 @@ import {
   Icon,
   IconAction,
   Notice,
+  Range,
   Row as Line,
   ViewHeader,
   viewCss,
@@ -532,9 +533,8 @@ export default defineUi((host) => {
                       play(!playing);
                     }}
                   />
-                  <input
+                  <Range
                     aria-label="FPS"
-                    type="range"
                     min={1}
                     max={24}
                     value={speed}

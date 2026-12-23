@@ -287,47 +287,6 @@
     cursor: pointer;
   }
 
-  .wizard-toggle input {
-    appearance: none;
-    width: 32px;
-    height: 18px;
-    flex-shrink: 0;
-    border: 1px solid var(--wb-control-border);
-    border-radius: 100px;
-    background: var(--wba-control-albedo);
-    cursor: pointer;
-  }
-
-  .wizard-toggle input::before {
-    content: '';
-    display: block;
-    width: 12px;
-    height: 12px;
-    margin: 2px;
-    border-radius: 50%;
-    background: var(--wb-muted);
-  }
-
-  .wizard-toggle input:checked {
-    border-color: var(--wb-accent);
-    background: var(--wb-accent-fill);
-  }
-
-  .wizard-toggle input:checked::before {
-    transform: translateX(14px);
-    background: var(--wb-on-fill);
-  }
-
-  @media (forced-colors: active) {
-    .wizard-toggle input {
-      appearance: auto;
-    }
-
-    .wizard-toggle input::before {
-      content: none;
-    }
-  }
-
   .wizard-uploader {
     display: grid;
     min-height: 96px;
@@ -384,7 +343,7 @@
     font-weight: 600;
   }
 
-  :is(input[type='checkbox'], input[type='range']) {
+  input[type='checkbox'] {
     accent-color: var(--wb-accent);
   }
 

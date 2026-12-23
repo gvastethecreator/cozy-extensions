@@ -16,45 +16,7 @@
 .camera-controls [data-axis=elevation], .camera-stage [data-axis=elevation] { --axis: var(--wb-danger); }
 .camera-controls [data-axis=distance], .camera-stage [data-axis=distance] { --axis: var(--wb-warning); }
 .camera-measure, .camera-readout span { color: var(--axis); font-variant-numeric: tabular-nums; }
-.camera-controls input {
-  appearance: none;
-  width: 100%;
-  height: 28px;
-  grid-column: 1 / -1;
-  background: transparent;
-  cursor: pointer;
-  --camera-thumb: linear-gradient(var(--slider-thumb-adornment-bg) 0 0) center /
-    var(--slider-thumb-adornment-width) var(--slider-thumb-adornment-height) no-repeat var(--background);
-}
-.camera-controls input::-webkit-slider-runnable-track {
-  height: var(--slider-track-size);
-  border-radius: 999px;
-  background: linear-gradient(to right, var(--signal) var(--progress), var(--track) var(--progress));
-  box-shadow: var(--well-shadow);
-}
-.camera-controls input::-webkit-slider-thumb {
-  appearance: none;
-  width: var(--slider-thumb-width);
-  height: var(--slider-thumb-height);
-  margin-top: calc((var(--slider-track-size) - var(--slider-thumb-height)) / 2);
-  border: var(--slider-thumb-border-width) solid var(--control-edge);
-  border-radius: var(--slider-thumb-radius);
-  background: var(--camera-thumb);
-}
-.camera-controls input::-moz-range-track {
-  height: var(--slider-track-size);
-  border-radius: 999px;
-  background: linear-gradient(to right, var(--signal) var(--progress), var(--track) var(--progress));
-  box-shadow: var(--well-shadow);
-}
-.camera-controls input::-moz-range-thumb {
-  width: var(--slider-thumb-width);
-  height: var(--slider-thumb-height);
-  border: var(--slider-thumb-border-width) solid var(--control-edge);
-  border-radius: var(--slider-thumb-radius);
-  background: var(--camera-thumb);
-}
-.camera-controls input:focus-visible { outline: 2px solid var(--wb-accent-ink); outline-offset: 2px; }
+.camera-controls input { grid-column: 1 / -1; }
 .camera-controls button { justify-self: start; }
 .camera-controls details {
   padding: 12px;

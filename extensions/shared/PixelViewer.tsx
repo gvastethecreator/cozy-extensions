@@ -1,9 +1,9 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import type { ExtensionUiHost } from '@cozy-extensions/sdk';
 import type { PixelInput, PixelPreview } from './pixel';
 import type { SourceCheck } from './pixelSource';
 import { usePlayback } from './usePlayback';
-import { IconAction, Segments } from './view';
+import { IconAction, Range, Segments } from './view';
 
 /** One short line about the source, with the reason in a tooltip. It advises and never blocks. */
 export function SourceLine({ check, t }: { check: SourceCheck; t: ExtensionUiHost['t'] }) {
@@ -113,14 +113,12 @@ export function PixelViewer({
             label={t('previous')}
             onClick={() => setFrame((frame + count - 1) % count)}
           />
-          <input
-            type="range"
+          <Range
             min={1}
             max={count}
             value={frame + 1}
             aria-label={label}
             aria-valuetext={label}
-            style={{ '--cv-fill': (100 * frame) / (count - 1) + '%' } as CSSProperties}
             onChange={(e) => setFrame(e.target.valueAsNumber - 1)}
           />
           <IconAction icon="right" label={t('next')} onClick={() => setFrame((frame + 1) % count)} />

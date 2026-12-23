@@ -1,9 +1,11 @@
 // The parts every Cozy view shares: a header that says what the view is and how it is doing, rows,
 // notices with their fix and empty states. A view adds `viewCss` to its own <style>.
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import viewCss from './view.css' with { type: 'text' };
+import { controlsCss } from './controls';
+import css from './view.css' with { type: 'text' };
 
-export { viewCss };
+export { Range, Switch } from './controls';
+export const viewCss = controlsCss + css;
 
 // Paths from Tabler Icons (MIT), the set Studio draws with.
 const LINES = {
@@ -300,31 +302,6 @@ export function Progress({ label, done, total }: { label: string; done: number; 
     >
       <span style={{ width: Math.min(100, (100 * done) / (total || 1)) + '%' }} />
     </div>
-  );
-}
-
-/** An on or off choice that is saved at once. Name it with `label` or a surrounding <label>. */
-export function Switch({
-  checked,
-  label,
-  disabled,
-  onChange,
-}: {
-  checked: boolean;
-  label: string;
-  disabled?: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <input
-      type="checkbox"
-      role="switch"
-      className="cv-switch"
-      aria-label={label}
-      checked={checked}
-      disabled={disabled}
-      onChange={(event) => onChange(event.currentTarget.checked)}
-    />
   );
 }
 

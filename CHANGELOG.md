@@ -19,3 +19,4 @@ What changes for the user in each extension version. Newest first.
 - **Sound 0.1.2**: the controls and the result fill the view with the same margins as the rest of Studio, and the buttons have the tone of the other buttons.
 - **Prompt Wizard 0.2.2**: one distance between the bars, the panels and the content in every view. The row of tools no longer looks like a second bar, and in a narrow window the report scrolls with its picture.
 - **Asset Pack 1.1.3**, **Character Lab 1.3.2** and **ComfyUI 1.3.2**: the panels have the same padding as the panels of Studio.
+- **Animation Sequence 1.5.3**, **Banners 1.0.2**, **Camera View 1.0.3**, **Cutout 0.3.3**, **Organizer 0.5.3**, **Parallax Backgrounds 1.1.2**, **Prompt Wizard 0.2.3**, **Relight 1.0.1**, **Sound 0.1.3** and **Sprite Atlas 1.6.3**: sliders and switches are small flat shapes, the same as Studio's, and as easy to grab as before.

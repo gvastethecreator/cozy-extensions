@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import ExportLayers from './ExportLayers';
 import { defineUi, type ExtensionWorkflowViewProps } from '@cozy-extensions/sdk';
 import { createComponents, uiComponents } from '@cozy-extensions/sdk/react';
@@ -6,6 +6,7 @@ import schema from '../schemas/parallax.params.json';
 import { axes, outputIssue, parallax, planIssue, type Layer, type Plan } from '../shared/parallax';
 import en from '../shared/en.json';
 import es from '../shared/es.json';
+import { controlsCss, Range } from '../../shared/controls';
 import css from './parallax.css' with { type: 'text' };
 import { Diagram } from './Diagram';
 
@@ -28,15 +29,14 @@ function downloadPlan(plan: Plan, scene: string, aspect: string) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-function Range({ label, value, min = 0, max = 1, onChange }: {
+function Share({ label, value, min = 0, max = 1, onChange }: {
   label: string; value: number; min?: number; max?: number; onChange: (n: number) => void;
 }) {
   return (
     <label className="pb-range">
       <span>{label}</span><span>{percent(value)}%</span>
-      <input type="range" aria-label={label} aria-valuetext={percent(value) + '%'}
+      <Range aria-label={label} aria-valuetext={percent(value) + '%'}
         min={percent(min)} max={percent(max)} value={percent(value)}
-        style={{ '--pb-progress': (value - min) * 100 / (max - min) + '%' } as CSSProperties}
         onChange={(event) => onChange(event.currentTarget.valueAsNumber / 100)} />
     </label>
   );
@@ -89,7 +89,7 @@ export default defineUi((host) => {
             placeholder={t('placeholder')} onChange={(e) => edit({ brief: e.currentTarget.value })} />
         </label>
         <div className="pb-axes">
-          {axes.map((key) => <Range key={key} label={t(key)} value={layer[key]} onChange={(n) => edit({ [key]: n })} />)}
+          {axes.map((key) => <Share key={key} label={t(key)} value={layer[key]} onChange={(n) => edit({ [key]: n })} />)}
           <p>{t('limit')}</p>
         </div>
         <label className="pb-check">
@@ -106,11 +106,11 @@ export default defineUi((host) => {
         </div>
         <details>
           <summary>{t('view')}</summary>
-          <Range label={t('horizon')} value={plan.horizon_y} onChange={(horizon_y) => update({ horizon_y })} />
+          <Share label={t('horizon')} value={plan.horizon_y} onChange={(horizon_y) => update({ horizon_y })} />
           <strong>{t('safe')}</strong>
           <p>{t('safeHelp')}</p>
           {(['x', 'y', 'width', 'height'] as const).map((key) => (
-            <Range key={key} label={t(key === 'x' ? 'left' : key === 'y' ? 'top' : key)} value={zone[key]}
+            <Share key={key} label={t(key === 'x' ? 'left' : key === 'y' ? 'top' : key)} value={zone[key]}
               min={key === 'width' || key === 'height' ? 0.01 : 0}
               onChange={(value) => update({ focal_safe_zone: { ...zone, [key]: value } })} />
           ))}
@@ -127,7 +127,7 @@ export default defineUi((host) => {
 
     return (
       <Layout controls={controls} editorLabel={t('editor')}>
-        <style>{css}</style>
+        <style>{controlsCss + css}</style>
         <div className="pb-editor">
           {exporting && workspaceId ? <ExportLayers host={host} plan={plan} workspace={workspaceId}
             key={workspaceId + ':' + layers.length} choose={(selected) => update({ selected })} /> : <>

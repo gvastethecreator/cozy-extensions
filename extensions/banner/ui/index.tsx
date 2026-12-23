@@ -16,6 +16,7 @@ import {
 } from '../shared/banner';
 import { workflow } from '../shared/workflow';
 import { render, imageRoute } from './render';
+import { controlsCss, Range } from '../../shared/controls';
 import css from './banner.css' with { type: 'text' };
 import en from './en.json';
 import es from './es.json';
@@ -766,8 +767,7 @@ export default defineUi((host) => {
           <span className="bn-spacer" />
           <label className="bn-row">
             {t('gap')}
-            <input
-              type="range"
+            <Range
               min={0}
               max={40}
               step={2}
@@ -793,7 +793,7 @@ export default defineUi((host) => {
     );
     return (
       <>
-        <style>{css}</style>
+        <style>{controlsCss + css}</style>
         <Layout
           title="Banners"
           stage={stage}

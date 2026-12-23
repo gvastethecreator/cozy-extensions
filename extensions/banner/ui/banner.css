@@ -142,7 +142,6 @@
 }
 .bn-dock input {
   width: 96px;
-  accent-color: var(--wb-accent);
 }
 .bn-well {
   flex: 1;

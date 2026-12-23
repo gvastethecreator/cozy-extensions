@@ -201,30 +201,6 @@
   width: 4px;
   color: var(--wb-muted);
 }
-.rl-rail input[role='switch'] {
-  appearance: none;
-  cursor: pointer;
-  width: 32px;
-  height: 18px;
-  padding: 3px;
-  border-radius: 12px;
-  background: var(--wb-line);
-}
-.rl-rail input[role='switch']::after {
-  display: block;
-  content: '';
-  border-radius: 50%;
-  height: 12px;
-  width: 12px;
-  background: var(--wb-ink);
-}
-.rl-rail input[role='switch']:checked {
-  background: var(--wb-ink);
-}
-.rl-rail input[role='switch']:checked::after {
-  background: var(--wb-panel);
-  translate: 14px;
-}
 .rl-rail :focus-visible,
 .rl-dock :focus-visible,
 .rl-stage :focus-visible {
@@ -232,9 +208,6 @@
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion='reduced']) .rl-rail input[role='switch']::after {
-    transition: translate 120ms ease;
-  }
   :root:not([data-motion='reduced']) .rl-marker {
     transition: scale 140ms ease;
   }

@@ -7,6 +7,7 @@ import { camera, cameraHostParams, createCameraRecipeParams } from '../shared/ca
 import { parseAspectRatio, useCameraViewport } from './useCameraViewport';
 import en from './en.json';
 import es from './es.json';
+import { controlsCss, Range } from '../../shared/controls';
 import css from './camera.css' with { type: 'text' };
 
 const { azimuth, elevation, distance } = schema.properties;
@@ -112,11 +113,10 @@ export default defineUi((host) => {
         </details>
         {references > 0 && <p className="camera-warning">{t('imagesIgnored')}</p>}
         {axes.map(({ key, label, hint, unit, set }) => (
-          <label key={key} data-axis={key}
-            style={{ '--progress': ((pose[key] - ranges[key].min) / (ranges[key].max - ranges[key].min)) * 100 + '%' } as React.CSSProperties}>
+          <label key={key} data-axis={key}>
             <span data-tooltip={hint}>{label}</span>
             <span className="camera-measure">{pose[key]}{unit}</span>
-            <input type="range" aria-label={label} aria-valuetext={pose[key] + unit}
+            <Range aria-label={label} aria-valuetext={pose[key] + unit}
               {...ranges[key]} step={1} value={pose[key]} onChange={(e) => set(e.currentTarget.valueAsNumber)} />
           </label>
         ))}
@@ -143,7 +143,7 @@ export default defineUi((host) => {
         onReset={reset}
         stage={
           <div className="camera-stage" ref={mountRef} role="group" aria-label={t('stage')}>
-            <style>{css}</style>
+            <style>{controlsCss + css}</style>
             <div className="camera-readout" aria-hidden="true">
               <strong>{t('orbitAndZoom')}</strong>
               {axes.map(({ key, label, unit }) => (

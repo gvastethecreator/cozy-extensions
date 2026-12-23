@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react';
+import { Range } from '../../shared/controls';
 import type { Plan } from '../shared/parallax';
 
 type Translate = (key: string) => string;
@@ -59,11 +60,9 @@ export function Diagram({ plan, aspectRatio, t }: { plan: Plan; aspectRatio: str
         <button type="button" aria-pressed={!!playing} onClick={() => play(!playing)}>{t(playing ? 'pause' : 'play')}</button>
       </div>
       <div className="pb-pan">
-        <label>X<input type="range" min={-100} max={100} value={x}
-          style={{ '--pb-progress': (x + 100) / 2 + '%' } as CSSProperties} aria-label={t('position') + ' X'}
+        <label>X<Range min={-100} max={100} value={x} aria-label={t('position') + ' X'}
           onChange={(e) => { play(null); pan(e.currentTarget.valueAsNumber); }} /></label>
-        <label>Y<input type="range" min={-100} max={100} value={y}
-          style={{ '--pb-progress': (y + 100) / 2 + '%' } as CSSProperties} aria-label={t('position') + ' Y'}
+        <label>Y<Range min={-100} max={100} value={y} aria-label={t('position') + ' Y'}
           onChange={(e) => { play(null); tilt(e.currentTarget.valueAsNumber); }} /></label>
       </div>
       <p className="pb-note">{t('motion')} {t('diagramHint')}</p>
