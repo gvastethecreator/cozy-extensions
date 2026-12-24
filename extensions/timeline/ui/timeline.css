@@ -18,6 +18,7 @@
   width: 100%;
   min-height: 0;
   overflow: auto;
+  container: tl-stage / size;
 }
 .tl-area {
   flex: 1;
@@ -92,6 +93,20 @@
 .tl-empty button { cursor: pointer; max-width: 100%; white-space: normal; flex: none; }
 .tl-empty button:first-child { display: grid; gap: 4px; padding: 8px; }
 .tl-empty strong { font-size: 1.2em; color: var(--wb-ink); }
+/* A short area has room for both actions when it drops the frame ratio. */
+@container (max-height: 240px) {
+  .tl-canvas:has(> .tl-empty) {
+    min-width: 100%;
+    height: 100%;
+  }
+  .tl-empty {
+    gap: 4px;
+    padding: 4px;
+  }
+  .tl-empty button:first-child {
+    padding: 4px;
+  }
+}
 .tl-toolbar, .tl-toolbar [role=alert] {
   display: flex;
   align-items: center;
@@ -144,6 +159,8 @@
   background: var(--wb-accent-fill);
   color: var(--wb-on-fill);
 }
+/* Each choice is as wide as its words, so a long one stays on its line. */
+.tl-camera .dock-text-choice button { flex: 0 0 auto; white-space: nowrap; }
 .tl-none { text-align: center; padding: 12px; }
 .tl-stage :focus-visible {
   outline: 2px solid var(--wb-accent-ink);
@@ -152,4 +169,37 @@
 @media (prefers-reduced-motion: no-preference) {
   .tl-strip button { transition: border-color 160ms ease-out, translate 160ms ease-out; }
   .tl-strip button:hover { translate: 0 -2px; }
+}
+/* Narrow Create leaves a short stage: the picture, its facts and the film strip each keep their
+   own place, so nothing covers the picture and the strip stays in view. */
+@container tl-stage (max-height: 340px) {
+  .tl-area { min-height: 96px; }
+  .tl-canvas:has(> .tl-image) {
+    min-width: 100%;
+    height: 100%;
+    --tl-facts: 44px;
+  }
+  .tl-canvas > .tl-image { height: calc(100% - var(--tl-facts)); }
+  .tl-canvas > .tl-direction {
+    top: calc(50% - var(--tl-facts) / 2);
+    width: 40px;
+    padding: 10px;
+  }
+  .tl-canvas > .tl-number {
+    top: auto;
+    bottom: 4px;
+    left: 8px;
+    translate: none;
+    justify-content: flex-start;
+    align-content: center;
+    gap: 0 8px;
+    min-height: 36px;
+    max-width: calc(100% - 136px);
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .tl-canvas > .tl-replace { right: 8px; bottom: 4px; background: var(--secondary); }
+  .tl-strip { padding: 4px max(6px, calc(50% - 48px)) 8px; }
+  .tl-strip button { flex-basis: 96px; }
 }

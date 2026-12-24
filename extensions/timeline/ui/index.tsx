@@ -204,8 +204,10 @@ export default defineUi((host) => {
           </Group>
           <Group>
             <span className="dock-name" tabIndex={0} data-tooltip={t('camera.' + cameraMode + 'Hint')}>{t('camera')}</span>
-            <TextChoice label={t('camera')} value={cameraMode} choices={options(['locked', 'dynamic'])}
-              onChange={(value) => setParams(derive({ cameraMode: value }))} />
+            <div className="tl-camera">
+              <TextChoice label={t('camera')} value={cameraMode} choices={options(['locked', 'dynamic'])}
+                onChange={(value) => setParams(derive({ cameraMode: value }))} />
+            </div>
           </Group>
           <Group>
             <Button type="button" variant={neighbor && onion ? 'default' : 'secondary'} aria-pressed={!!neighbor && onion}
