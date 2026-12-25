@@ -31,20 +31,20 @@ packs/                release archives and both indexes (not committed)
 
 `extensions/hello` is a small sample: one route, one agent tool and one view.
 
-[Image Search](extensions/image-search/README.md) (v0.1.0, Extension API 1.39.0) adds search by description or example beside the Library search field. It uses a local CPU model and can reuse the previous index. Review file sizes and sources in the Library before the first download. Agents use the read-only `ranked` option of `studio_catalog`.
+[Image Search](extensions/image-search/README.md) (v0.1.1, Extension API 1.39.0) adds search by description or example beside the Library search field. It uses a local CPU model and can reuse the previous index. Review file sizes and sources in the Library before the first download. Agents use the read-only `ranked` option of `studio_catalog`.
 
-[`extensions/cutout`](extensions/cutout/README.md) (v0.3.3, Extension API 1.32.0) removes backgrounds with a local WebGPU model downloaded on demand from Studio, or by flat color. It adds Remove background to Library images, a strip for several images and agent requests, Save to Library with confirmation, and PNG, Studio JSON and Aseprite JSON downloads. This repository pins `onnxruntime-web` 1.31.1 for the Cutout and depth builds. Model weights are excluded.
+[`extensions/cutout`](extensions/cutout/README.md) (v0.3.4, Extension API 1.32.0) removes backgrounds with a local WebGPU model downloaded on demand from Studio, or by flat color. It adds Remove background to Library images, a strip for several images and agent requests, Save to Library with confirmation, and PNG, Studio JSON and Aseprite JSON downloads. This repository pins `onnxruntime-web` 1.31.1 for the Cutout and depth builds. Model weights are excluded.
 
-`extensions/character-sheet` adds Character Sheet to Create and supports `studio_plan_generation` and `studio_generate` with `recipeId: "character"`. It uses Extension API 1.7.0 and needs only `workflows.contribute`. While enabled, it takes the place of the built-in workflow and reads the same saved settings. Turning it off restores the built-in workflow.
+`extensions/character-sheet` adds Character Sheet to Create and supports `studio_plan_generation` and `studio_generate` with `recipeId: "character"`. It uses Extension API 1.33.0 and needs only `workflows.contribute`. It reads the settings that an earlier Studio saved for the same recipe id.
 
-Four more Create workflows are available on demand with Extension API 1.8.0. Each uses only `workflows.contribute`, keeps the built-in recipe id and accepts the same saved controls. Character Sheet is the only default offer.
+Four more Create workflows are available on demand. Sprite Sheet and Camera View require Extension API 1.24.0, Cinematic Storyboard 1.33.0 and Remaster 1.38.0. Each uses only `workflows.contribute` and accepts the controls that an earlier Studio saved for the same recipe id. On first run, Studio offers Character Sheet, Sprite Sheet, Remaster, Camera View, Timeline Frame, Visual Perception and Relight.
 
 | Extension | Recipe id | In Create |
 | --- | --- | --- |
 | `extensions/sprite-sheet` | `spritesheet` | Choose **From prompt** or attach a source. Edit each cell, set dividers and choose a sheet fill. Transparent output takes precedence over that fill. |
 | `extensions/remaster` | `remaster` | Attach a source to set the aspect ratio. A fidelity of 50 or higher restores it. Lower values reinterpret the source. |
 | `extensions/cinematic` | `cinematic` | Select 3, 6 or 9 scenes and choose a shot for each. The grid follows the sheet aspect ratio. Removing the first reference leaves other references in place. |
-| `extensions/camera` | `camera` | Describe a subject and set the camera orbit, elevation and zoom. Drag or scroll the 3D preview, or use the sliders with a keyboard, even without WebGL. Use New view to change the angle of an existing image. |
+| `extensions/camera` | `camera` | Describe a subject and set the camera orbit, elevation and zoom. Drag or scroll the 3D preview, or use the sliders with a keyboard, even without WebGL. |
 
 Camera View requires `three` and `@types/three` 0.188.0 installed in the Studio checkout at build time. Its UI includes Three.js, with the MIT license in `assets/THREE-LICENSE.txt`.
 
@@ -53,7 +53,7 @@ Two more workflows are available on demand. Each generation covers one selected 
 | Extension | Recipe id | In Create |
 | --- | --- | --- |
 | `extensions/asset-pack` | `asset-pack` | Plan icons or props with shared framing. Select Library images in the current workspace, check margins and export the set as a ZIP. |
-| `extensions/parallax` | `parallax-backgrounds` | Plan full-size layers, review the seams and export a stack with a composite and scrolling GIF. The built-in Parallax 2.5D tool remains available for splitting an existing image. |
+| `extensions/parallax` | `parallax-backgrounds` | Plan full-size layers, review the seams and export a stack with a composite and scrolling GIF. |
 
 For agents, `recipeParams.selected` counts from zero in both workflows. In Asset Pack it picks one entry from `subjects`. Leave that list empty to use the main prompt for a single asset. In Parallax Backgrounds the main prompt describes the whole scene. Layer zero is opaque. Set `outputBackground: "transparent"` for every layer above it. The downloaded plan includes the scene prompt and layer settings.
 
@@ -70,7 +70,7 @@ Choose **Export from Library**. Select each layer from back to front and assign 
 
 ### Animation Sequence
 
-The official, on-demand Animation Sequence workflow (Extension API 1.14) uses the built-in recipe ID, `animation-sequence`. When you enable it, Studio checks the installation and copies eligible sequences into extension storage after making a backup. An unresolved reference or a conflict leaves the built-in workflow in charge. Existing jobs keep their original owner. If you disable the extension, the built-in workflow resumes from its own records.
+The official, on-demand Animation Sequence workflow (Extension API 1.41.0) uses the recipe id `animation-sequence`. When you enable it, Studio checks the installation, makes a backup and copies the sequences that an earlier Studio saved into extension storage. If a sequence cannot be copied, Studio keeps the originals, says what to fix and leaves the extension off. Existing jobs keep their original owner. Disabling the extension keeps its sequences for the next time you enable it.
 
 - Plan 2–48 frames in order or by filling the gaps between keyframes. The initial plan has eight frames at 12 fps. Choose a frame to generate or correct. Studio shows the references, prompt, provider and variant count for approval on each request. For a correction, the current frame is the first input. You can also attach a PNG, JPEG or WebP from the current workspace.
 - Free keeps your draft settings. Choose Walk, Run, Idle, Jump, Strike or Visual effect for a fixed pose plan. For example, draw Walk in order 1, 6, 4, 2, 3, 5 and play frames 1 through 6 at 6 fps. The first pose anchors identity. Available neighbouring poses guide transitions. Body mechanics come from text. Check the real motion and edges by eye. These marks reset when an image changes or the view closes. The file check only verifies technical properties.
@@ -83,7 +83,7 @@ Permissions are `workflows.contribute`, `workflows.runs`, `storage`, `catalog.re
 
 ### Convert a copy to pixel art
 
-In Sprite Atlas 1.3, select up to 32 images from a single Library workspace and open Sprite Atlas from the selection menu. Choose one sheet and enter its grid. You can also start from a row in a composed atlas, or from all the completed frames of Animation Sequence 1.3. The step is optional and local. It never changes the original files, generates new artwork or saves a copy to the Library.
+In Sprite Atlas, select up to 32 images from a single Library workspace and open Sprite Atlas from the selection menu. Choose one sheet and enter its grid. You can also start from a row in a composed atlas, or from all the completed frames of an Animation Sequence. The step is optional and local. It never changes the original files, generates new artwork or saves a copy to the Library.
 
 Use a regular grid without gaps or margins, with a single state in reading order. Choose the target cell at the same aspect ratio and a limit of 2–256 colors. Animation and effects require a pivot measured from the upper left of the original cell, which starts at the middle of the lower edge, whole frames per second (1–60) and a loop choice. For stills or variants, the pivot is optional. Tile edges and variable frame durations need a different workflow.
 
@@ -97,7 +97,7 @@ The grid allows 1–64 cells per side and up to 256 cells total. Target cells ar
 
 ### Character Lab
 
-The on-demand Character Lab workflow (`cozy.character-lab`, Extension API 1.16) needs only `workflows.contribute`. Open the Lab or go straight to poses, sprites, scenes, variants or transformations. Each workspace keeps a shared subject and up to four images. Each mode remembers its own prompt and controls. Transformations require a source image. Video and analysis actions stay unavailable.
+The on-demand Character Lab workflow (`cozy.character-lab`, Extension API 1.33.0) needs only `workflows.contribute`. Open the Lab or go straight to poses, sprites, scenes, variants or transformations. Each workspace keeps a shared subject and up to four images. Each mode remembers its own prompt and controls. Transformations require a source image. Video and analysis actions stay unavailable.
 
 Review a single action or up to eight distinct actions in Studio. A group requests one image per action before wildcard expansion. Changing the source, references, workspace, provider or mode cancels the review. For MCP, use `studio_generate` with recipe `character-lab`, an available `recipeParams.actionId` such as `poses:front` and the complete prompt. The first image supplies the character identity. Further images supply references or the other characters in a group pose.
 
@@ -105,7 +105,7 @@ The package includes individual WebP previews for actions and options in `extens
 
 ### Sprite Atlas
 
-The official Sprite Atlas workflow (`cozy.sprite-atlas`, Extension API 1.15) is available on demand. Studio checks its source and backs up eligible runs before copying them to extension storage. A missing reference or an export outside a run can prevent the transfer. The built-in workflow keeps its own records when you disable the extension.
+The official Sprite Atlas workflow (`cozy.sprite-atlas`, Extension API 1.41.0) is available on demand. When you enable it, Studio checks its source and backs up the runs that an earlier Studio saved before copying them to extension storage. A missing reference or an export outside a run can prevent the copy. Studio then keeps the originals and leaves the extension off.
 
 Choose a preset and cell size. Generate a strip through Studio's review or attach an image from the same workspace. Start animation rows with an idle strip. The first usable variant fills a row. Sync recovers jobs from that run. Studio preserves the original PNG, JPEG or WebP bytes before the extension normalizes the strip. Only uniform padding above and below the artwork can be removed. Slots keep their left-to-right order.
 
@@ -119,16 +119,16 @@ The extension requires `workflows.contribute`, `workflows.runs`, `storage`, `cat
 
 ### Asset Pack export
 
-Asset Pack 1.1.3 requires Studio Extension API 1.40. Its permissions are `workflows.contribute`, `catalog.read`, `images.process` and `storage` (required by the image API). Choose **Export from Library** in the editor, select up to 24 images in order and choose one thumbnail as the platform icon. Review the measured pixels, set the background color, then prepare and download the ZIP. Export runs locally and leaves the Library unchanged.
+Asset Pack 1.1.4 requires Extension API 1.40.0. Its permissions are `workflows.contribute`, `catalog.read`, `images.process` and `storage` (required by the image API). Choose **Export from Library** in the editor, select up to 24 images in order and choose one thumbnail as the platform icon. Review the measured pixels, set the background color, then prepare and download the ZIP. Export runs locally and leaves the Library unchanged.
 
 - Static PNG, JPEG and WebP sources can have up to 4,194,304 pixels and 32 MiB each. The ZIP is limited to 64 MiB. A changed or missing source requires a fresh selection.
 - Each square PNG uses the chosen cell size. A visible subject surrounded by transparent pixels can be fitted to the 2–4 px margin and checked for 1–95% coverage. `pack.json` records the pivot, geometry and checks. Contact sheets show the set over checkerboard, black and white.
 - Each ZIP includes an opaque Play icon at 512 px, PWA `any` icons at 192 and 512 px, and one ICO containing 16, 24, 32, 48 and 256 px images. For an isolated icon, it also includes PWA `maskable` icons inside the 80% safe circle and Android foreground and background layers at 432 px with a 264 px safe circle (66 of 108 dp). Opaque or edge-touching sources keep their full frame and skip those mask exports.
 - With Organize access, `assetpack_prepare` accepts `workspaceId` and ordered `imageIds`. Open **Export from Library** and choose **Load agent selection** with an empty selection within five minutes. The latest proposal for that workspace lasts only while the extension server stays open. The user reviews and downloads the files.
 
-`extensions/timeline` adds Timeline Frame on demand with Extension API 1.9.0. It requests `workflows.contribute` and `catalog.read` to show the workspace’s frame history. Select a previous frame in the film strip or use the arrow keys. Studio keeps the first frame as an identity and style reference. **Start** returns to that frame. The built-in view resumes when the extension is off.
+`extensions/timeline` adds Timeline Frame on demand with Extension API 1.24.0. It requests `workflows.contribute` and `catalog.read` to show the workspace’s frame history. Select a previous frame in the film strip or use the arrow keys. Studio keeps the first frame as an identity and style reference. **Start** returns to that frame.
 
-`extensions/visual-perception` 1.1.1 requires Extension API 1.40 and pixel access for mask review. For registered maps, use Visual Perception. Studio checks the provider’s `perception_maps` capability and owns any recommended draft settings. The first of up to four references is the input. Select a map type to inspect the RGB instructions. For **Segmentation → Points and boxes**, click a point or drag a box. With the image focused, move with the arrow keys (Shift for one unit), press Enter to mark a point or each corner of a box, and Escape to cancel.
+`extensions/visual-perception` 1.1.2 requires Extension API 1.40.0 and pixel access for mask review. For registered maps, use Visual Perception. Studio checks the provider’s `perception_maps` capability and owns any recommended draft settings. The first of up to four references is the input. Select a map type to inspect the RGB instructions. For **Segmentation → Points and boxes**, click a point or drag a box. With the image focused, move with the arrow keys (Shift for one unit), press Enter to mark a point or each corner of a box, and Escape to cancel.
 
 For an approximate guide, select **Relative depth** or **Object mask**. Pick a point inside the object, review the highlight over the original and confirm before saving the full-size binary PNG. Choosing a new point clears the review.
 
@@ -136,13 +136,13 @@ Agents can request `relative-depth` (warm near, cool far, no metric scale) or `o
 
 Agents use `visual-perception` with `mode` set to `normals`, `depth`, `segmentation` or `shader_sheet`. For `segmentationVariant: "geometric"`, use the editor’s **Copy JSON** output as the string `annotationsJson`. Coordinates range from 0 to 1000, in `[y, x]` or `[ymin, xmin, ymax, xmax]` order. Use up to 32 marks and labels of up to 80 characters. Studio limits the entire serialized directive object to 16,000 characters. If long labels, escaped characters or the target focus exceed it, shorten the text or use fewer marks before retrying.
 
-Agents can inspect the controls with `studio_recipes`, then use the recipe id with `studio_plan_generation` or `studio_generate`. Run `bun test extensions/sprite-sheet extensions/remaster extensions/cinematic extensions/camera extensions/timeline` for the workflow definitions. The card images come from Studio's `assets/workflow-cards`.
+Agents can inspect the controls with `studio_recipes`, then use the recipe id with `studio_plan_generation` or `studio_generate`. Run `bun test extensions/sprite-sheet extensions/remaster extensions/cinematic extensions/camera extensions/timeline` for the workflow definitions. Each extension ships its card image under its own `assets/`.
 
 [Prompt Wizard](extensions/prompt-wizard/docs/PRD.md) analyzes Library images, keeps projects and chats, and turns references into editable prompts. It needs Studio API 1.42 or later in the 1.x series and a Studio build that allows the `wizard_` prefix. See the [agent guide](extensions/prompt-wizard/docs/agents.md) for MCP and WebMCP.
 
 `extensions/organizer` is Organizer. It opens with a plan already made for the untidy images of the current workspace: one card per collection, with its name, images and tags. Rename a collection, leave a card or an image out, then tidy them all with one button. Nothing changes before that button, and one click undoes the run. It adds the `organizer_*` agent tools and a Library action.
 
-Organizer 0.5.3 needs Extension API 1.32.0. An older Studio keeps the version it has. Existing plans and settings survive the update, and no permission is new. A plan made by Organizer itself always fits one run that can be undone: words that only one image has do not become tags. If a run fails before its first change, the plan returns to the review with its edits. If it fails later, finish the rest or undo what was written. New collections get their name in Studio's language, and a collection that exists under its name in the other language is reused.
+Organizer 0.5.4 needs Extension API 1.32.0. An older Studio keeps the version it has. Existing plans and settings survive the update. Updating from 0.1.0 requires approval for `runtime` and `wildcards.read`. A plan made by Organizer itself always fits one run that can be undone: words that only one image has do not become tags. If a run fails before its first change, the plan returns to the review with its edits. If it fails later, finish the rest or undo what was written. New collections get their name in Studio's language, and a collection that exists under its name in the other language is reused.
 
 In **Plan settings**, choose the workspace, add guidance, let the local model look at the images, or switch on **Use my lists**. With lists on, words of the selected wildcard lists can become tags. Workspace tags come first. Literal list phrases fill any remaining slots up to 200 tags, with spaces converted to hyphens. Templates and nested references are excluded. List tags that are new to the workspace count toward **New tags per image**; at zero, no list is read.
 
@@ -156,7 +156,7 @@ Each variant generated one 1024 × 1024 image in a local test. The minimum VRAM 
 
 Create → provider menu → **ComfyUI models** lists these presets. One button there adds the provider, downloads its files after the user's click and selects it when it is ready.
 
-Version 1.3.2 needs Extension API 1.6.0. In Settings → Extensions it shows each detected install with its state and one button: Start, Open for Comfy Desktop, or Stop for a server Studio started. The first start of an install asks for permission. Studio continues that start after Allow; Studio 1.0.0-beta.1 needs a second click on Start. Memory (`default`, `lowvram` or `cpu`) and the idle time are saved as soon as they change, and starts from Create and the ComfyUI status use them too. Revoking the grant cancels a pending start and prevents future starts. A running server stays available until stopped, idle or the extension is disabled. Studio stops only the servers it started.
+Version 1.3.3 needs Extension API 1.6.0. In Settings → Extensions it shows each detected install with its state and one button: Start, Open for Comfy Desktop, or Stop for a server Studio started. The first start of an install asks for permission. Studio continues that start after Allow; Studio 1.0.0-beta.1 needs a second click on Start. Memory (`default`, `lowvram` or `cpu`) and the idle time are saved as soon as they change, and starts from Create and the ComfyUI status use them too. Revoking the grant cancels a pending start and prevents future starts. A running server stays available until stopped, idle or the extension is disabled. Studio stops only the servers it started.
 
 A failed start says why: `exited`, `no_answer`, `program` (its program could not run), `other_running`, `python_not_found`, `path_refused`, `desktop_not_found` or `start_failed`. The reason has a fixed text, so no local path or log line reaches the view or an agent.
 
@@ -182,7 +182,7 @@ bun run pack           # write ZIPs and both release indexes to packs/
 
 1. Run `bun run build`.
 2. Start Studio with `STUDIO_EXTENSION_SOURCES` pointing at this repository's `dist` folder.
-3. In Studio, open Settings → Extensions → Code extensions and turn the extension on. A dev folder always shows the trust dialog the first time.
+3. In Studio, open Settings → Extensions and turn the extension on. A dev folder always shows the trust dialog the first time.
 4. After a change, run `bun run build` again and select **Reload** on the extension. Studio runs the new build without asking again; installed releases, unlike dev folders, are pinned to their files.
 
 ## Writing an extension
@@ -195,7 +195,7 @@ bun run pack           # write ZIPs and both release indexes to packs/
 - **Workflows.** A Create workflow (API 1.3.0) is declared in `code.contributes.workflows` with the `workflows.contribute` permission: its recipe id (`<extensionId>/<name>`), labels, tasks, a params JSON Schema, the reference limit and `mcp` (`generate` or `ui-only`). Studio lists and checks it without starting a process. For agents, the server registers `workflows: { [recipeId]: defineWorkflow({ buildSpec }) }`: `buildSpec` is pure and answers only the task, prompt, directives, quality texts and one role per reference; Studio refuses any other field and picks the provider, model and output. Start from `templates/workflow`.
 - **Create view.** From API 1.3.1 the UI registers `workflows: { [recipeId]: { View, buildSpec } }`, with the same `buildSpec` as the server from one shared file. The view gets `params`, `setParams`, `prompt`, `setPrompt`, the reference count, `isGenerating`, `generateBlock`, `generate()`, `workspaceId`, `providerId` and `language`, and draws with `createComponents(host)` (`Layout`, `Results`) and `uiComponents(host).ControlDropdown`; put each explanation in the dropdown's `tooltip`. From API 1.3.2 the picker lists every workflow of an enabled extension: `category` picks its group (`create`, `character`, `story`, `animation` or `game-assets`), `icon` one of Studio's icon keys (such as `image`, `user` or `movie`) and `card` a 4:3 image under `assets/`. Without a card the picker shows the icon. `requires` names the provider features the workflow needs (`multi_reference`, `precise_edit`, `exact_layout`, `perception_maps`) and `minInputImages`; Studio then offers it only on providers that have them.
 
-- **Provider presets.** From API 1.4.0 an extension with the `providers.presets` permission lists ComfyUI workflows in `code.contributes.providerPresets` (an id, a `presets/<id>.cozy-provider.json` file and en/es labels) and pins their model files in `code.contributes.modelSets` (`models/catalog.json`: name, ComfyUI models folder, Hugging Face URL, size, sha256, license and whether it allows commercial use). A preset file is a `.cozy-provider.json` without `id`, plus a `preset` block (id, version, task, profile, minimum VRAM, license) and `modelFiles`: for each loader input, its models folder and the accepted file names in order of preference. Studio offers each preset under Settings → Providers → From preset, checks the user's ComfyUI for the files and writes the listed name into the loader. An extension made only of presets needs no `server` or `ui`. `bun run check` runs Studio's preset and catalog parsers.
+- **Provider presets.** From API 1.4.0 an extension with the `providers.presets` permission lists ComfyUI workflows in `code.contributes.providerPresets` (an id, a `presets/<id>.cozy-provider.json` file and en/es labels) and pins their model files in `code.contributes.modelSets` (`models/catalog.json`: name, ComfyUI models folder, Hugging Face URL, size, sha256, license and whether it allows commercial use). A preset file is a `.cozy-provider.json` without `id`, plus a `preset` block (id, version, task, profile, minimum VRAM, license) and `modelFiles`: for each loader input, its models folder and the accepted file names in order of preference. Studio offers each preset under **ComfyUI models**, in Create's provider menu and in Settings → Providers, checks the user's ComfyUI for the files and writes the listed name into the loader. An extension made only of presets needs no `server` or `ui`. `bun run check` runs Studio's preset and catalog parsers.
 
 ## Releases
 
