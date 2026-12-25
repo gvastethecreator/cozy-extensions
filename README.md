@@ -31,6 +31,8 @@ packs/                release archives and both indexes (not committed)
 
 `extensions/hello` is a small sample: one route, one agent tool and one view.
 
+Studio offers only the extensions listed in the catalog, `index-api-1.38.json`. Asset Pack, Banners, Parallax Backgrounds, Sound and TRELLIS.2 are here as source code only and are not released. To run one, build it and follow [Try an extension in Studio](#try-an-extension-in-studio).
+
 [Image Search](extensions/image-search/README.md) (v0.1.1, Extension API 1.39.0) adds search by description or example beside the Library search field. It uses a local CPU model and can reuse the previous index. Review file sizes and sources in the Library before the first download. Agents use the read-only `ranked` option of `studio_catalog`.
 
 [`extensions/cutout`](extensions/cutout/README.md) (v0.3.4, Extension API 1.32.0) removes backgrounds with a local WebGPU model downloaded on demand from Studio, or by flat color. It adds Remove background to Library images, a strip for several images and agent requests, Save to Library with confirmation, and PNG, Studio JSON and Aseprite JSON downloads. This repository pins `onnxruntime-web` 1.31.1 for the Cutout and depth builds. Model weights are excluded.
@@ -48,7 +50,7 @@ Four more Create workflows are available on demand. Sprite Sheet and Camera View
 
 Camera View requires `three` and `@types/three` 0.188.0 installed in the Studio checkout at build time. Its UI includes Three.js, with the MIT license in `assets/THREE-LICENSE.txt`.
 
-Two more workflows are available on demand. Each generation covers one selected item, so you can review the result before starting the next one. Asset Pack requires Extension API 1.40.0 and Parallax Backgrounds 1.11.0. Both request `workflows.contribute`, `catalog.read`, `images.process` and `storage`.
+Asset Pack and Parallax Backgrounds are source code only, not in the catalog. Each generation covers one selected item, so you can review the result before starting the next one. Asset Pack requires Extension API 1.40.0 and Parallax Backgrounds 1.11.0. Both request `workflows.contribute`, `catalog.read`, `images.process` and `storage`.
 
 | Extension | Recipe id | In Create |
 | --- | --- | --- |
