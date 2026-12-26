@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.camera",
   "kind": "code",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "studio": ">=0.3.0",
   "title": "Camera View",
   "description": "Compose a subject from a described camera angle with orbit, elevation and zoom.",
@@ -19,9 +19,7 @@
       "entry": "ui/index.js",
       "mode": "module"
     },
-    "permissions": [
-      "workflows.contribute"
-    ],
+    "permissions": ["workflows.contribute"],
     "contributes": {
       "workflows": [
         {
@@ -44,14 +42,10 @@
           "card": "assets/camera.webp",
           "tasks": {
             "default": "image_generate",
-            "supported": [
-              "image_generate"
-            ]
+            "supported": ["image_generate"]
           },
           "requires": {
-            "features": [
-              "multi_reference"
-            ]
+            "features": ["multi_reference"]
           },
           "parameters": "schemas/camera.params.json",
           "references": {
