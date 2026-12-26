@@ -137,7 +137,7 @@ describe('Organizer plan lifecycle & concurrency', () => {
       // Every prompt has words that no other prompt has, as real prompts do.
       images: Array.from({ length: 40 }, (_, i) => ({
         id: `img-${i}`,
-        prompt: `alpha${i} bravo${i} delta${i} ${subjects[i % subjects.length]} lantern`,
+        prompt: `alpha${i} bravo${i} delta${i} ${subjects[i % subjects.length]} lantern árbol café`,
       })),
       organize: async (input) => {
         if (failNext) {
@@ -150,6 +150,7 @@ describe('Organizer plan lifecycle & concurrency', () => {
     });
     const plan = await suggestPlan(context, { mode: 'full', draft: true, locale: 'es' });
     expect(plan.groups.map((group) => group.collection)).toContain('Entornos y mundos');
+    expect(plan.newTags).toEqual(expect.arrayContaining(['árbol', 'café']));
     expect(store.list(10)).toEqual([]);
 
     await confirmPlan(context, plan.id);

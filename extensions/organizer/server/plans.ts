@@ -878,6 +878,9 @@ const isStopWord = (word: string) =>
 /** Words of one prompt that may become tags, before the ones that no other image has go. */
 const MAX_TEXT_CANDIDATES = 12;
 
+const tagWords = (text: string) =>
+  (text.match(/\p{L}[\p{L}\p{M}\p{N}_-]*/gu) ?? []).filter((word) => word.length >= 3 && word.length <= 21);
+
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 interface KnownTag {
@@ -890,7 +893,10 @@ const lookup = (tags: readonly string[]): KnownTag[] =>
     .filter((tag) => tag.length >= 3)
     .map((tag) => ({
       tag,
-      pattern: new RegExp(`\\b${escapeRegExp(tag).replace(/[-_]/g, '[\\s_-]')}\\b`, 'i'),
+      pattern: new RegExp(
+        `(?<![\\p{L}\\p{M}\\p{N}_])${escapeRegExp(tag).replace(/[-_]/g, '[\\s_-]')}(?![\\p{L}\\p{M}\\p{N}_])`,
+        'iu',
+      ),
     }));
 
 /**
@@ -908,7 +914,7 @@ function ownCandidateTags(
   const add = (tag: string | null) => {
     if (tag && !tags.includes(tag)) tags.push(tag);
   };
-  const lower = text.toLowerCase();
+  const lower = text.toLowerCase().normalize('NFC');
   for (const { tag, pattern } of existing) {
     if (tags.length >= 2) break;
     if (pattern.test(lower)) add(tag);
@@ -920,7 +926,7 @@ function ownCandidateTags(
     if (pattern.test(lower)) add(tag);
   }
   const counts = new Map<string, number>();
-  for (const word of lower.match(/[a-z][a-z0-9_-]{2,20}/g) ?? [])
+  for (const word of tagWords(lower))
     if (!isStopWord(word)) counts.set(word, (counts.get(word) ?? 0) + 1);
   for (const [word] of [...counts.entries()].sort((a, b) => b[1] - a[1])) {
     if (tags.length >= MAX_TEXT_CANDIDATES) break;
@@ -955,7 +961,7 @@ export function planScope(input: Input) {
 
 /** The words of the user's guidance that can become tags. */
 const guidanceTerms = (guidance: string | null) =>
-  (guidance?.toLowerCase().match(/[a-z][a-z0-9_-]{2,20}/g) ?? []).filter((term) => !isStopWord(term));
+  tagWords((guidance ?? '').toLowerCase().normalize('NFC')).filter((term) => !isStopWord(term));
 
 /** Image results from each image's own prompt and existing tags (the free text heuristic). */
 function textResults(
