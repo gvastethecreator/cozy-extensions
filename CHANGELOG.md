@@ -4,6 +4,7 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
+- **Cinematic Storyboard 1.1.2** — Gives agents matching row and column counts for a three-shot board.
 - **Character Sheet 1.0.5** — Uses the layout name shown in Create.
 - **Timeline Frame 1.0.5** — Names the Before and After controls and the interval used for generation.
 - **Parallax Backgrounds 1.1.4** — Lists layer requirements and the time to load an agent selection.
