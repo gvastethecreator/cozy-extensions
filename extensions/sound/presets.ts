@@ -12,24 +12,21 @@ const words: Record<Preset, string[]> = {
 };
 
 export function match(text: string) {
-  let preset: Preset | undefined;
-  let reason = '';
+  const tokens = text.toLowerCase().normalize('NFC').match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  const reason = tokens.find(word => presets.some(key => words[key].includes(word))) ?? '';
+  const preset = presets.find(key => words[key].includes(reason));
+  const effect = preset !== 'wind' && preset !== 'rain' && preset !== 'notes';
   let pitch = 0;
   let seconds = 0.8;
   const ignored: string[] = [];
-  for (const word of text
-    .toLowerCase()
-    .normalize('NFC')
-    .match(/[\p{L}\p{M}\p{N}]+/gu) ?? []) {
-    const found = presets.find((key) => words[key].includes(word));
-    if (found && !preset) {
-      preset = found;
-      reason = word;
-    } else if (['bright', 'high', 'aguda', 'agudo', 'brillante'].includes(word)) pitch = 3;
+  for (const word of tokens) {
+    if (preset && words[preset].includes(word)) continue;
+    if (!effect) ignored.push(word);
+    else if (['bright', 'high', 'aguda', 'agudo', 'brillante'].includes(word)) pitch = 3;
     else if (['low', 'deep', 'grave'].includes(word)) pitch = -5;
     else if (['short', 'corta', 'corto'].includes(word)) seconds = 0.35;
     else if (['long', 'larga', 'largo'].includes(word)) seconds = 1.6;
-    else if (!found || found !== preset) ignored.push(word);
+    else ignored.push(word);
   }
   return { preset, reason, pitch, seconds, ignored };
 }

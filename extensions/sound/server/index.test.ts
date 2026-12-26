@@ -15,6 +15,10 @@ test('one workspace-scoped picture can suggest a sound, and only a live view rec
   const result = await (await get('id=fixture.image&workspace=a')).json() as typeof image;
   expect(match(result.tags.join(' ')).preset).toBe('coin');
   expect(match('moneda aguda corta')).toEqual({ ...match('short bright coin'), reason: 'moneda' });
+  expect(match('short bright coin')).toMatchObject({ pitch: 3, seconds: 0.35, ignored: [] });
+  expect(match('short bright wind').ignored).toEqual(['short', 'bright']);
+  expect(match('lluvia larga grave').ignored).toEqual(['larga', 'grave']);
+  expect(match('notes high long').ignored).toEqual(['high', 'long']);
   expect(match('distant bell').ignored).toEqual(['distant','bell']);
   expect(match('').preset).toBeUndefined();
 
