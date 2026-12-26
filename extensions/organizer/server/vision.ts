@@ -142,7 +142,9 @@ export function visionSchema(vocabulary: VisionVocabulary) {
         maxItems: SEEN_WORDS,
       },
       collection: { enum: vocabulary.collections },
-      ...(picks ? { tags: { type: 'array', items: { enum: vocabulary.tags }, maxItems: MAX_PICKED } } : {}),
+      ...(picks
+        ? { tags: { type: 'array', items: { enum: vocabulary.tags }, maxItems: MAX_PICKED } }
+        : {}),
     },
     required: picks ? ['sheet', 'seen', 'collection', 'tags'] : ['sheet', 'seen', 'collection'],
     additionalProperties: false,
@@ -179,13 +181,22 @@ const PART_WORDS = new Set(
 function vagueWord(tag: string) {
   const words = tag.split('-').map(singular);
   const last = words.at(-1)!;
-  return words.every((word) => COLOR_WORDS.has(word)) || PART_WORDS.has(last) || EMPTY_WORDS.has(last);
+  return (
+    words.every((word) => COLOR_WORDS.has(word)) || PART_WORDS.has(last) || EMPTY_WORDS.has(last)
+  );
 }
 
 /** A tag whose every word is in the collection's name (character in Characters & Portraits) adds nothing. */
 function repeatsCollection(tag: string, collection: string | null) {
   if (!collection) return false;
-  const words = new Set(collection.toLowerCase().normalize('NFC').split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean).map(singular));
+  const words = new Set(
+    collection
+      .toLowerCase()
+      .normalize('NFC')
+      .split(/[^\p{L}\p{M}\p{N}]+/u)
+      .filter(Boolean)
+      .map(singular),
+  );
   return tag
     .toLowerCase()
     .split('-')
@@ -245,13 +256,16 @@ export function cleanAnswer(
   const taken = new Set<string>();
   const take = (tag: string, list: string[], max: number) => {
     const key = tagKey(tag);
-    if (taken.has(key) || has.has(key) || list.length >= max || repeatsCollection(tag, collection)) return;
+    if (taken.has(key) || has.has(key) || list.length >= max || repeatsCollection(tag, collection))
+      return;
     taken.add(key);
     list.push(tag);
   };
   const newTags: string[] = [];
   const room = () => MAX_TAGS - tags.length - newTags.length;
-  const picked = strings(body.tags).slice(0, MAX_PICKED).map((raw) => known.get(tagKey(raw)));
+  const picked = strings(body.tags)
+    .slice(0, MAX_PICKED)
+    .map((raw) => known.get(tagKey(raw)));
   // Give explicitly picked list words priority over guesses, within the same new-tag budget.
   for (const tag of picked)
     if (tag && vocabulary.listTags.has(tag) && room() > 0) take(tag, newTags, newTagLimit);
@@ -280,7 +294,7 @@ function pngGrey(png: Uint8Array): number[] | null {
   const channels = ({ 0: 1, 2: 3, 4: 2, 6: 4 } as Record<number, number>)[png[25]!];
   if (png[24] !== 8 || !channels || png[28] !== 0) return null;
   const parts: Uint8Array[] = [];
-  for (let at = 8; at + 8 <= png.length; ) {
+  for (let at = 8; at + 8 <= png.length;) {
     const length = view.getUint32(at);
     if (String.fromCharCode(...png.subarray(at + 4, at + 8)) === 'IDAT')
       parts.push(png.subarray(at + 8, at + 8 + length));
@@ -322,11 +336,16 @@ function pngGrey(png: Uint8Array): number[] | null {
 async function nearlyEmpty(bytes: Uint8Array) {
   if (typeof Bun.Image !== 'function') return false;
   try {
-    const png = await new Bun.Image(bytes).resize(32, 32, { fit: 'inside' }).png({ compressionLevel: 0 }).bytes();
+    const png = await new Bun.Image(bytes)
+      .resize(32, 32, { fit: 'inside' })
+      .png({ compressionLevel: 0 })
+      .bytes();
     const grey = pngGrey(png);
     if (!grey?.length) return false;
     const mean = grey.reduce((sum, value) => sum + value, 0) / grey.length;
-    const spread = Math.sqrt(grey.reduce((sum, value) => sum + (value - mean) ** 2, 0) / grey.length);
+    const spread = Math.sqrt(
+      grey.reduce((sum, value) => sum + (value - mean) ** 2, 0) / grey.length,
+    );
     return spread < EMPTY_SPREAD;
   } catch {
     return false;
@@ -418,7 +437,9 @@ export async function lookAtImages(input: LookInput): Promise<{
       body: JSON.stringify({
         temperature: 0,
         max_tokens: maxTokens,
-        ...(schema ? { response_format: { type: 'json_schema', json_schema: { name: 'tags', schema } } } : {}),
+        ...(schema
+          ? { response_format: { type: 'json_schema', json_schema: { name: 'tags', schema } } }
+          : {}),
         messages: [
           { role: 'system', content: SYSTEM },
           { role: 'user', content },
@@ -464,7 +485,9 @@ export async function lookAtImages(input: LookInput): Promise<{
         [
           {
             type: 'image_url',
-            image_url: { url: `data:${copy.mimeType};base64,${Buffer.from(copy.bytes).toString('base64')}` },
+            image_url: {
+              url: `data:${copy.mimeType};base64,${Buffer.from(copy.bytes).toString('base64')}`,
+            },
           },
           { type: 'text', text: question(image, vocabulary, guidance) },
         ],

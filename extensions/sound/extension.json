@@ -6,10 +6,12 @@
   "studio": ">=0.3.0",
   "title": "Sound",
   "description": "Make sound effects and loops, edit PCM audio and download a WAV.",
-  "labels": { "es": {
-    "title": "Sonido",
-    "description": "Crea efectos y bucles, edita audio PCM y descarga un WAV."
-  } },
+  "labels": {
+    "es": {
+      "title": "Sonido",
+      "description": "Crea efectos y bucles, edita audio PCM y descarga un WAV."
+    }
+  },
   "code": {
     "studioApi": "^1.40.0",
     "server": "server/index.js",

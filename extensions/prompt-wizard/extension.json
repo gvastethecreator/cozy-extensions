@@ -141,35 +141,17 @@
       "viewActions": [
         {
           "id": "chat",
-          "placements": [
-            "header",
-            "create",
-            "image",
-            "viewer",
-            "selection",
-            "page"
-          ],
+          "placements": ["header", "create", "image", "viewer", "selection", "page"],
           "target": "dock",
           "labels": {
             "en": "Wizard Chat",
             "es": "Chat de Wizard"
           },
-          "intents": [
-            "ask",
-            "prompts",
-            "variations",
-            "video"
-          ]
+          "intents": ["ask", "prompts", "variations", "video"]
         },
         {
           "id": "analyze",
-          "placements": [
-            "image",
-            "viewer",
-            "selection",
-            "reference",
-            "drop"
-          ],
+          "placements": ["image", "viewer", "selection", "reference", "drop"],
           "target": "main",
           "labels": {
             "en": "Analyze in Prompt Wizard",
