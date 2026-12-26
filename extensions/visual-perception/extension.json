@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.visual-perception",
   "kind": "code",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "studio": ">=0.3.0",
   "title": "Visual Perception",
   "description": "Extract pixel-aligned normals, depth, masks and G-buffer maps.",
@@ -19,10 +19,7 @@
       "entry": "ui/index.js",
       "mode": "module"
     },
-    "permissions": [
-      "workflows.contribute",
-      "workflows.pixels"
-    ],
+    "permissions": ["workflows.contribute", "workflows.pixels"],
     "contributes": {
       "workflows": [
         {
@@ -45,15 +42,10 @@
           "card": "assets/visual-perception.webp",
           "tasks": {
             "default": "image_edit",
-            "supported": [
-              "image_edit",
-              "image_generate"
-            ]
+            "supported": ["image_edit", "image_generate"]
           },
           "requires": {
-            "features": [
-              "perception_maps"
-            ]
+            "features": ["perception_maps"]
           },
           "parameters": "schemas/perception.params.json",
           "references": {
@@ -84,14 +76,10 @@
           "card": "assets/segmentation-card.webp",
           "tasks": {
             "default": "image_edit",
-            "supported": [
-              "image_edit"
-            ]
+            "supported": ["image_edit"]
           },
           "requires": {
-            "features": [
-              "precise_edit"
-            ],
+            "features": ["precise_edit"],
             "minInputImages": 1
           },
           "parameters": "schemas/object-mask.params.json",
@@ -129,14 +117,10 @@
           "card": "assets/depth-card.webp",
           "tasks": {
             "default": "image_edit",
-            "supported": [
-              "image_edit"
-            ]
+            "supported": ["image_edit"]
           },
           "requires": {
-            "features": [
-              "precise_edit"
-            ],
+            "features": ["precise_edit"],
             "minInputImages": 1
           },
           "parameters": "schemas/relative-depth.params.json",

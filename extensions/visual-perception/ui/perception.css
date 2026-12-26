@@ -41,7 +41,7 @@
 }
 .vp-preview figure > img {
   width: 100%;
-  height: min(38vh, 390px);
+  height: min(38vh, 390px, 60cqh);
   border-radius: var(--wb-radius);
   background: var(--wb-well);
   object-fit: contain;
@@ -57,7 +57,7 @@
   font-size: 12px;
 }
 .vp-row, .vp-palette { flex-wrap: wrap; }
-.vp-canvas { display: grid; width: 100%; height: 100%; overflow-y: auto; padding: 12px; }
+.vp-canvas { container-type: size; display: grid; width: 100%; height: 100%; overflow-y: auto; padding: 12px; }
 .vp-annotator { align-content: center; gap: 12px; padding: 12px; }
 .vp-palette { gap: 6px; padding: 4px; }
 .vp-palette button, .vp-dot {
