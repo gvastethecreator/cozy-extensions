@@ -144,6 +144,11 @@ describe('Organizer plan lifecycle & concurrency', () => {
       locale: 'es',
     });
     expect(plan.newTags).toEqual(['océano', '東京タワー']);
+    const plurals = await suggestPlan(
+      createContext({ images: [{ id: 'img-2', prompt: 'retratos de knights y autorretratos' }] }),
+      { mode: 'selection', imageIds: ['img-2'], guidance: 'retrato knight autorre' },
+    );
+    expect(plurals.newTags).toEqual(['retrato', 'knight']);
     expect(plan.groups.map((group) => group.collection)).toEqual(['']);
   });
 

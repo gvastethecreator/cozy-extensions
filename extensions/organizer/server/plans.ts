@@ -972,7 +972,11 @@ function ownCandidateTags(
     if (tags.length >= 2) break;
     if (pattern.test(lower)) add(tag);
   }
-  for (const { tag, pattern } of guidance) if (pattern.test(lower)) add(tag);
+  if (guidance.length) {
+    const words = new Set((lower.match(/[\p{L}\p{M}\p{N}_]+/gu) ?? []).map(singular));
+    for (const { tag, pattern } of guidance)
+      if (pattern.test(lower) || words.has(singular(tag))) add(tag);
+  }
   const own = tags.length;
   for (const { tag, pattern } of lists) {
     if (tags.length - own >= listLimit) break;
