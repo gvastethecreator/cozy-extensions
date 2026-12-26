@@ -330,9 +330,15 @@ export default defineUi((host) => {
         if (!message || message.workspaceId !== workspaceId) return;
         try {
           if (event.type.endsWith('.updated')) {
-            await writes.current;
+            const pendingWrites = writes.current;
+            await pendingWrites;
+            if (message.revision <= revision.current || pendingWrites !== writes.current) return;
             const next = await readBanner(workspaceId);
-            if (!controller.signal.aborted && next.revision > revision.current) {
+            if (
+              !controller.signal.aborted &&
+              pendingWrites === writes.current &&
+              next.revision > revision.current
+            ) {
               history.current = [];
               setClean(false);
               setDone(false);

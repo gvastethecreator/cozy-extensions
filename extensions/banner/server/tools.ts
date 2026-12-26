@@ -29,10 +29,6 @@ export function agentTools(
     string,
     { token: string; revision: number; finish: (png: Buffer | null) => void }
   >();
-  function publish(workspaceId: string, draft: BannerDraft) {
-    ctx.events.emit('updated', { workspaceId, revision: draft.revision });
-    return draft;
-  }
   const tools = {
     banner_read: defineTool(async (input) =>
       read(await drafts.workspace(parse(scope, input).workspaceId)),
@@ -49,13 +45,10 @@ export function agentTools(
           throw new ToolError('missing', 'Use images from this workspace.', 404);
         delete c.receipt;
       }
-      return publish(
-        workspaceId,
-        await drafts.update(workspaceId, (old) => {
-          current(old, draft.revision);
-          return draft;
-        }),
-      );
+      return drafts.update(workspaceId, (old) => {
+        current(old, draft.revision);
+        return draft;
+      });
     }),
     banner_prepare: defineTool(async (input) => {
       const { workspaceId, revision, cell } = parse(prepare, input);
@@ -68,7 +61,6 @@ export function agentTools(
         target.receipt = { requestId, state: 'running', jobId: null };
         return { ...old };
       });
-      publish(workspaceId, draft);
       return {
         revision: draft.revision,
         requestId,

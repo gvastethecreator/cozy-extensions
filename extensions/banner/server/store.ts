@@ -28,6 +28,7 @@ export function store(ctx: ExtensionServerContext) {
         tmp = file + '-' + crypto.randomUUID();
       await writeFile(tmp, JSON.stringify(saved), { flag: 'wx' });
       await rename(tmp, file);
+      ctx.events.emit('updated', { workspaceId, revision: saved.revision });
       return saved;
     });
     tail = operation.then(
