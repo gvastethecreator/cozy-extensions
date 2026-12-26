@@ -116,12 +116,7 @@ interface WorkspaceState {
 
   loadData: () => Promise<Workspace[]>;
   createWorkspace: (name?: string, description?: string, color?: string) => Promise<string>;
-  updateWorkspaceMetadata: (
-    id: string,
-    name: string,
-    description: string,
-    color: string,
-  ) => Promise<void>;
+  updateWorkspaceMetadata: (workspace: Workspace, name: string) => Promise<void>;
   deleteWorkspace: (id: string) => Promise<void>;
   mergeWorkspaces: (targetId: string, sourceId: string) => Promise<void>;
 
@@ -259,19 +254,16 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       return saved.id;
     }),
 
-  updateWorkspaceMetadata: async (id, name, description, color) =>
+  updateWorkspaceMetadata: async (workspace, name) =>
     serializeWorkspaceMutation(async () => {
-      const ws = get().workspaces.find((w) => w.id === id);
-      if (!ws) return;
+      // Keep the revision the editor saw, even after another tab refreshes our store.
       const saved = await callLibrary<Workspace>('workspace.save', {
-        ...projectMeta(ws),
+        ...projectMeta(workspace),
         name,
-        description,
-        color,
         updatedAt: Date.now(),
       });
       set((state) => ({
-        workspaces: state.workspaces.map((w) => (w.id === id ? withViews(saved) : w)),
+        workspaces: state.workspaces.map((w) => (w.id === workspace.id ? withViews(saved) : w)),
       }));
     }),
 

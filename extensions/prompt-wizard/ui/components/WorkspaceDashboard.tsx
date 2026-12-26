@@ -1,7 +1,7 @@
 import { navigateWizard, readWizardNavigation } from '../store/navigation';
 import React, { useEffect, useRef, useState } from 'react';
 import { useT } from '../i18n';
-import { type Session } from '../../shared/types';
+import { type Session, type Workspace } from '../../shared/types';
 import { IconCheck, IconClock, IconCode, IconEdit, IconLoader, IconPlus, IconTrash } from './Icons';
 import { useAppStore } from '../contexts/AppContext';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -19,30 +19,35 @@ export const WorkspaceDashboard: React.FC = () => {
     useAppStore();
 
   const sessions = activeWorkspace?.sessions || [];
-  const [isEditingTitle, setIsEditingTitle] = useState(false);
+  const [editing, setEditing] = useState<Workspace | null>(null);
+  const [saveError, setSaveError] = useState('');
+  const editRef = useRef<HTMLButtonElement>(null);
+  const saving = useRef(false);
   const [titleValue, setTitleValue] = useState('');
   const [isDeletingWorkspace, setIsDeletingWorkspace] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!activeWorkspace) return;
-    setTitleValue(activeWorkspace.name);
+    setEditing(null);
+    setSaveError('');
     const isFresh = Date.now() - activeWorkspace.createdAt < 3000;
     if (
       isFresh &&
       activeWorkspace.sessions.length === 1 &&
       activeWorkspace.sessions[0].results.length === 0
     ) {
-      setIsEditingTitle(true);
+      setTitleValue(activeWorkspace.name);
+      setEditing(activeWorkspace);
     }
   }, [activeWorkspace?.id]);
 
   useEffect(() => {
-    if (isEditingTitle) {
+    if (editing) {
       inputRef.current?.focus();
       inputRef.current?.select();
     }
-  }, [isEditingTitle]);
+  }, [editing]);
 
   const handleSelectSession = (session: Session) => {
     if (isAnalyzing) return;
@@ -52,16 +57,22 @@ export const WorkspaceDashboard: React.FC = () => {
     runViewTransition(openSession);
   };
 
-  const handleSaveTitle = () => {
-    if (activeWorkspace && titleValue.trim() && titleValue.trim() !== activeWorkspace.name) {
-      void updateWorkspaceMetadata(
-        activeWorkspace.id,
-        titleValue.trim(),
-        activeWorkspace.description,
-        activeWorkspace.color,
-      );
+  const handleSaveTitle = async () => {
+    if (!editing || saving.current) return;
+    const name = titleValue.trim();
+    if (name && name !== editing.name) {
+      saving.current = true;
+      try {
+        await updateWorkspaceMetadata(editing, name);
+      } catch (error) {
+        setSaveError(error instanceof Error ? error.message : t('promptWizard.client.offline'));
+        return;
+      } finally {
+        saving.current = false;
+      }
     }
-    setIsEditingTitle(false);
+    setEditing(null);
+    setSaveError('');
   };
 
   const getPreview = (session: Session) =>
@@ -95,17 +106,19 @@ export const WorkspaceDashboard: React.FC = () => {
 
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-start gap-2">
-                  {isEditingTitle ? (
+                  {editing ? (
                     <input
                       ref={inputRef}
                       value={titleValue}
                       onChange={(event) => setTitleValue(event.target.value)}
                       onBlur={handleSaveTitle}
                       onKeyDown={(event) => {
-                        if (event.key === 'Enter') handleSaveTitle();
+                        if (event.key === 'Enter') editRef.current?.focus();
                         if (event.key === 'Escape') {
-                          setTitleValue(activeWorkspace.name);
-                          setIsEditingTitle(false);
+                          event.stopPropagation();
+                          setEditing(null);
+                          setSaveError('');
+                          requestAnimationFrame(() => editRef.current?.focus());
                         }
                       }}
                       aria-label={t('promptWizard.shell.project.nameLabel')}
@@ -118,7 +131,12 @@ export const WorkspaceDashboard: React.FC = () => {
                   )}
                   <button
                     type="button"
-                    onClick={() => setIsEditingTitle(true)}
+                    ref={editRef}
+                    onClick={() => {
+                      if (editing) return;
+                      setTitleValue(activeWorkspace.name);
+                      setEditing(activeWorkspace);
+                    }}
                     aria-label={t('promptWizard.shell.project.editName')}
                     className="studio-ghost-control"
                   >
@@ -126,6 +144,7 @@ export const WorkspaceDashboard: React.FC = () => {
                   </button>
                 </div>
 
+                {saveError && <p role="alert">{saveError}</p>}
                 <p className="mt-3 max-w-3xl text-sm leading-6 text-app-muted @min-[40rem]:text-base">
                   {activeWorkspace.description ||
                     t('promptWizard.shell.project.defaultDescription')}

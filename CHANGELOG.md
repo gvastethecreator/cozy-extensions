@@ -4,7 +4,7 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
-- **Prompt Wizard 0.2.6** — Screen readers announce the position and name of each recent Library image and read the welcome title once.
+- **Prompt Wizard 0.2.6** — Screen readers announce the position and name of each recent Library image and read the welcome title once. Renaming a project respects changes made in another tab and returns keyboard focus to Edit.
 - **Organizer 0.5.8** — Matches singular and plural guidance such as “knight” and “knights” without matching fragments. Keeps changes to different plan settings when two tabs save at once.
 - **Sound 0.1.5** — Recognizes accented preset names even when the accent is typed separately.
 - **Prompt Wizard 0.2.5** — Keeps words intact when matching styles and naming video prompt downloads across languages.
