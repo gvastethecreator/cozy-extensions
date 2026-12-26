@@ -43,7 +43,7 @@
   "g3": "Mitad",
   "g4": "Centro",
   "loading": "Cargando…",
-  "saveFailed": "No se guardó el borrador. Recarga para ver la última versión guardada.",
+  "saveFailed": "No se guardó el borrador. Recarga para ver la versión guardada. Usa Deshacer para recuperar tus cambios.",
   "retry": "Reintentar",
   "reload": "Recargar",
   "missing": "Elige otra imagen",

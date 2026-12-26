@@ -188,6 +188,7 @@ export default defineUi((host) => {
 
     const [draft, setDraft] = useState(blankBanner);
     const history = useRef<BannerDraft[]>([]);
+    const recovery = useRef<BannerDraft | null>(null);
     const current = useRef(draft);
     const revision = useRef(0);
     const writes = useRef(Promise.resolve());
@@ -209,7 +210,8 @@ export default defineUi((host) => {
         (data) => {
           if (!active) return;
           current.current = data;
-          history.current = [];
+          history.current = recovery.current ? [recovery.current] : [];
+          recovery.current = null;
           revision.current = data.revision;
           writes.current = Promise.resolve();
           setDraft(data);
@@ -265,7 +267,10 @@ export default defineUi((host) => {
         const saved = await saveBanner(workspaceId, { ...next, revision: revision.current });
         revision.current = saved.revision;
       });
-      void writes.current.catch(() => setStatus('saveFailed'));
+      void writes.current.catch(() => {
+        recovery.current = current.current;
+        setStatus('saveFailed');
+      });
     }
     function change(changes: Partial<BannerCell>, index = selected) {
       if ('imageId' in changes && !changes.receipt) changes = { ...changes, receipt: undefined };
@@ -353,7 +358,8 @@ export default defineUi((host) => {
             );
           }
         } catch {
-          if (!controller.signal.aborted && event.type.endsWith('.updated')) setStatus('error');
+          if (!controller.signal.aborted && !recovery.current && event.type.endsWith('.updated'))
+            setStatus('error');
         }
       });
       return () => {

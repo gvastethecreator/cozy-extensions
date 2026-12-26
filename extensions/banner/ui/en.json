@@ -43,7 +43,7 @@
   "g3": "Halves",
   "g4": "Center",
   "loading": "Loading…",
-  "saveFailed": "Draft not saved. Reload to see the last saved version.",
+  "saveFailed": "Draft not saved. Reload to see the saved version. Use Undo to restore your edits.",
   "retry": "Retry",
   "reload": "Reload",
   "missing": "Choose another image",
