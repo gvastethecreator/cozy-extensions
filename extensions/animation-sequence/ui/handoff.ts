@@ -34,13 +34,21 @@ export function references(
   return { required, images, attached, missing };
 }
 
+// Review and dispatch must agree even before the frame's references exist.
+export function frameInput(run: Run, frame: Frame, text: string) {
+  return text === frame.prompt
+    ? { prompt: run.contract.prompt, params: { composeFrame: true } }
+    : { prompt: text, params: { prompt: run.contract.prompt } };
+}
+
 export function prepareHandoff(run: Run, frame: Frame, prompt: string, correctionMode: boolean) {
   const { contract } = run;
+  const input = frameInput(run, frame, prompt);
   const refs = references(run.framePlan, frame, run.frames, correctionMode);
   if (!prompt.trim() || refs.missing.length) return null;
   return {
     runId: run.id,
-    prompt: prompt === frame.prompt ? contract.prompt : prompt,
+    prompt: input.prompt,
     // A reopened run keeps its own background even if the current draft is different.
     outputBackground: contract.background === 'transparent' ? 'transparent' : 'workflow',
     referenceImageIds: refs.images,
@@ -54,7 +62,7 @@ export function prepareHandoff(run: Run, frame: Frame, prompt: string, correctio
         motionPreset: contract.motionPreset,
         motionView: contract.motionView,
       }),
-      ...(prompt === frame.prompt ? { composeFrame: true } : { prompt: contract.prompt }),
+      ...input.params,
       identityAnchor: contract.identityAnchor,
       ...(!contract.motionFromPrompt && { motionDriver: contract.motionDriver }),
       frameCount: contract.frameCount,

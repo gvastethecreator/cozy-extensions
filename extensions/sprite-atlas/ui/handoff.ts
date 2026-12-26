@@ -13,6 +13,13 @@ export function identityAnchor(run: Run, rowId: string) {
   return source?.hasStrip && source.sourceSha256 === sha256 ? source.catalogImageId || false : false;
 }
 
+// A later row can be reviewed before its identity anchor is ready.
+export function rowInput(run: Run, row: Run['rows'][number], text: string) {
+  const base = run.basePrompt || run.title;
+  const composeRow = run.basePrompt !== undefined && text === createRowPrompt(run.id, run.contract, row, base);
+  return { prompt: composeRow ? base : text, composeRow };
+}
+
 export function prepareRow(run: Run, rowId: string, prompt: string, variants: number) {
   const row = run.rows.find((r) => r.id === rowId);
   const anchor = identityAnchor(run, rowId);
@@ -20,17 +27,16 @@ export function prepareRow(run: Run, rowId: string, prompt: string, variants: nu
   // A prepared run owns its matte even if the next draft uses a different one.
   const alpha = run.contract.transparent && run.contract.backgroundRemoval !== 'chroma';
   const outputBackground: 'transparent' | 'workflow' = alpha ? 'transparent' : 'workflow';
-  const base = run.basePrompt || run.title;
-  const composeRow = run.basePrompt !== undefined && prompt === createRowPrompt(run.id, run.contract, row, base);
+  const input = rowInput(run, row, prompt);
   return {
     runId: run.id,
     outputBackground,
-    prompt: composeRow ? base : prompt,
+    prompt: input.prompt,
     variants,
     referenceImageIds: anchor ? [anchor] : [],
     params: {
       ...createSpriteAtlasContractParams(run.contract),
-      ...(composeRow && { composeRow: true }),
+      ...(input.composeRow && { composeRow: true }),
       runId: run.id,
       rowId,
       runItemId: rowId,

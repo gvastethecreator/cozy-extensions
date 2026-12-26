@@ -5,7 +5,7 @@ import {
   type AnimationSequenceRunView,
 } from '../shared/contract';
 import { buildSpec, RECIPE_ID, selectFrame } from '../shared/workflow';
-import { prepareHandoff } from './handoff';
+import { frameInput, prepareHandoff } from './handoff';
 
 test('restores a valid selection and sends only earlier references with a fresh dispatch per handoff', async () => {
   const contract = createAnimationSequenceContract({
@@ -46,6 +46,9 @@ test('restores a valid selection and sends only earlier references with a fresh 
     })),
   };
   const middle = { ...frame, referenceFrameIds: [...frame.referenceFrameIds, framePlan.frames[1].id] };
+  const reviewed = frameInput(run, middle, middle.prompt);
+  expect(reviewed.prompt).toBe(contract.prompt);
+  expect(prepareHandoff(run, middle, middle.prompt, false)?.prompt).toBe(reviewed.prompt);
   const initial = prepareHandoff(run, middle, 'Motion', false)!;
   expect(initial.referenceImageIds).toEqual(['image-0', 'image-4']);
   expect(initial.variants).toBe(3);

@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import {
+  createRowPrompt,
   createSpriteAtlasContract,
   createSpriteAtlasContractParams,
   motionInstruction,
@@ -7,7 +8,7 @@ import {
   type SpriteAtlasRunView,
 } from '../shared/contract';
 import { atlasForOutput, buildSpec, RECIPE_ID } from '../shared/workflow';
-import { canCompose, canReview, prepareRow } from './handoff';
+import { canCompose, canReview, prepareRow, rowInput } from './handoff';
 
 test('uses the saved contract and live idle anchor, and keeps fixture review separate', async () => {
   const contract = createSpriteAtlasContract({
@@ -51,6 +52,12 @@ test('uses the saved contract and live idle anchor, and keeps fixture review sep
   };
   expect(canCompose(run)).toBe(true);
   expect(canReview(run)).toBe(false);
+  const planned = { ...run, basePrompt: 'Robot' };
+  const row = run.rows.find((item) => item.id === 'run')!;
+  const saved = createRowPrompt(run.id, contract, row, planned.basePrompt);
+  const reviewed = rowInput(planned, row, saved);
+  expect(reviewed.prompt).toBe('Robot');
+  expect(prepareRow(planned, row.id, saved, 2)?.prompt).toBe(reviewed.prompt);
   const request = prepareRow(run, 'run', 'One strip', 2)!;
   expect(request.referenceImageIds).toEqual(['image-idle']);
   expect(request.outputBackground).toBe('transparent');

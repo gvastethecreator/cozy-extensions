@@ -11,7 +11,7 @@ import {
   type SpriteAtlasComposeResult,
 } from '../shared/contract';
 import { atlasApi } from './api';
-import { canCompose, prepareRow, identityAnchor } from './handoff';
+import { canCompose, prepareRow, identityAnchor, rowInput } from './handoff';
 import { Background, DraftSettings, DraftPreview } from './Draft';
 import { Rows, RowEditor } from './Rows';
 import { Output } from './Output';
@@ -274,7 +274,7 @@ export default defineUi((host) => {
             const anchor = identityAnchor(active, r.id);
             items.push({
               id: r.id,
-              prompt: response.prompt,
+              prompt: rowInput(active, r, response.prompt).prompt,
               variants,
               referenceImageIds: anchor ? [anchor] : [],
             });

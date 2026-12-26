@@ -12,7 +12,7 @@ import {
 } from '../shared/contract';
 import { buildSpec, selectFrame } from '../shared/workflow';
 import { sequenceApi, type ExportResult } from './api';
-import { prepareHandoff, references } from './handoff';
+import { frameInput, prepareHandoff, references } from './handoff';
 import { usePrompt, useRuns } from '../../shared/useRuns';
 import { Settings } from './Controls';
 import { WebMExport } from './WebMExport';
@@ -313,7 +313,7 @@ export default defineUi((host) => {
             const item = selectFrame(plan, key);
             items.push({
               id: key,
-              prompt: response.prompt,
+              prompt: frameInput(active, item, response.prompt).prompt,
               variants: contract.variantsPerFrame,
               referenceImageIds: references(plan, item, active.frames, false).images,
             });

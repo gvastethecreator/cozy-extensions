@@ -4,8 +4,9 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
-- **Animation Sequence 1.5.8** — Keep prompt, identity and motion choices across frames, retries and corrections. New choices starts a separate sequence.
-- **Sprite Atlas 1.6.8** — Keep prompt and style choices across rows and retries. New choices starts a separate atlas. Both updates need permission to read wildcard lists when preparing a run.
+- **Animation Sequence 1.5.8** — Keep prompt, identity and motion choices across frames, retries and corrections. Use New choices to start a separate sequence.
+- **Sprite Atlas 1.6.8** — Keep prompt and style choices across rows and retries. Use New choices to start a separate atlas. Both updates need permission to read wildcard lists when preparing a run.
+- **Run review** — Full sequences and atlases can start after confirmation. Review and dispatch now use the same prompt for each step.
 - **Sprite Sheet 1.0.5** — Use wildcards in visible cells.
 - **Asset Pack 1.1.6** — Every combination counts the selected subject and reuses the prompt when the list is empty.
 - **Parallax Backgrounds 1.1.5** — Type `@` in the selected layer brief.
