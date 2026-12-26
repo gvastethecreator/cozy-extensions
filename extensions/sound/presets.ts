@@ -17,7 +17,7 @@ export function match(text: string) {
   let pitch = 0;
   let seconds = 0.8;
   const ignored: string[] = [];
-  for (const word of text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []) {
+  for (const word of text.toLowerCase().normalize('NFC').match(/[\p{L}\p{M}\p{N}]+/gu) ?? []) {
     const found = presets.find(key => words[key].includes(word));
     if (found && !preset) { preset = found; reason = word; }
     else if (['bright', 'high', 'aguda', 'agudo', 'brillante'].includes(word)) pitch = 3;
