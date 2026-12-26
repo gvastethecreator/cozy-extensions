@@ -223,7 +223,10 @@ export default defineServer((ctx) => {
           await atlas.qa(run);
           break;
         case 'visual-review':
-          check(hasAtlas(run));
+          check(
+            hasAtlas(run) && input.compositionId === view(run).compositionId,
+            'The atlas changed. Review the current composition before accepting it.',
+          );
           run.visualReview = { status: 'accepted', acceptedAt: new Date().toISOString() };
           break;
         case 'compose-fixture':

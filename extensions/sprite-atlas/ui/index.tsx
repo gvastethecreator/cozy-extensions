@@ -712,7 +712,7 @@ export default defineUi((host) => {
                   run={active}
                   row={row}
                   busy={blocked}
-                  review={() => mutate(() => api.action(id, 'visual-review'), 'reviewed')}
+                  review={() => mutate(() => api.review(active), 'reviewed')}
                   download={(kind) =>
                     void perform(async () => {
                       await api.download(active, kind);
