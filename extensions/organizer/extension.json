@@ -5,11 +5,11 @@
   "version": "0.5.8",
   "studio": ">=1.0.0-beta.2",
   "title": "Organizer",
-  "description": "Tidies loose images into collections with one click, and undoes it with another.",
+  "description": "Preview collections and tags, review the images and apply or undo the plan.",
   "labels": {
     "es": {
       "title": "Organizador",
-      "description": "Ordena las imágenes sueltas en colecciones con un clic, y lo deshace con otro."
+      "description": "Previsualiza colecciones y etiquetas, revisa las imágenes y aplica o deshaz el plan."
     }
   },
   "code": {
