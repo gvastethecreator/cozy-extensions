@@ -21,6 +21,7 @@ export function useOrderedRun(id: string) {
   return {
     step,
     error,
+    clearError: () => fail(''),
     stopping,
     stop: () => {
       controller.current?.abort();

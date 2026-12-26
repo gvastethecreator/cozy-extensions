@@ -172,6 +172,7 @@ export default defineUi((host) => {
       void perform(async () => {
         const result = await api.compose(id);
         if (!current() || result.run.id !== id) return null;
+        queue.clearError();
         update(result.run);
         saveOffer(result);
         return result.jobId && props.captureOutput ? 'composedNotice' : 'downloadOnly';
