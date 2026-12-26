@@ -10,6 +10,7 @@ import {
   type OrganizerLocale,
   type OrganizerPlanGroup,
 } from '../shared/plan';
+import suggestSchema from '../schemas/suggest_plan.json' with { type: 'json' };
 import type { OrganizerSettings } from '../shared/settings';
 import {
   MAX_CATALOG_TAGS,
@@ -983,24 +984,23 @@ function ownCandidateTags(
 
 /** The scope of an in-app plan, validated. */
 export function planScope(input: Input) {
-  const imageIds = Array.isArray(input.imageIds) ? idList(input.imageIds, 'imageIds', true) : [];
+  const imageIds = input.imageIds === undefined ? [] : idList(input.imageIds, 'imageIds', true);
   if (imageIds.length > MAX_ORGANIZER_IMAGES)
     throw fail(
       'too_many_images',
       `An organizer plan can cover up to ${MAX_ORGANIZER_IMAGES} images; this one has ${imageIds.length}. Narrow the scope.`,
     );
-  const mode: OrganizerPlan['mode'] =
-    input.mode === 'unorganized' || input.mode === 'full' || input.mode === 'selection'
-      ? input.mode
-      : imageIds.length
-        ? 'selection'
-        : 'unorganized';
+  const mode =
+    input.mode === undefined ? (imageIds.length ? 'selection' : 'unorganized') : input.mode;
+  if (mode !== 'unorganized' && mode !== 'full' && mode !== 'selection')
+    throw invalid('Choose a valid plan mode.');
+  if (mode === 'selection' && !imageIds.length) throw invalid('Select at least one image.');
+  if (mode !== 'selection' && imageIds.length) throw invalid('Use selection mode with imageIds.');
   return {
     mode,
     imageIds,
-    workspaceIds: Array.isArray(input.workspaceIds)
-      ? idList(input.workspaceIds, 'workspaceIds', true)
-      : [],
+    workspaceIds:
+      input.workspaceIds === undefined ? [] : idList(input.workspaceIds, 'workspaceIds', true),
     guidance: optionalString(input.guidance, 'guidance', 500),
   };
 }
@@ -1180,6 +1180,11 @@ export async function suggestPlan(
   input: Input,
   source: 'ui' | 'agent' = 'ui',
 ): Promise<OrganizerPlan> {
+  if (
+    source === 'agent' &&
+    Object.keys(input).some((key) => !Object.hasOwn(suggestSchema.properties, key))
+  )
+    throw invalid('Check the arguments against the tool schema.');
   const scope = planScope(input);
   const look = input.look === true || input.lookAtImages === true;
   if (look) {
@@ -1195,7 +1200,7 @@ export async function suggestPlan(
     }
     const found = await queryCatalog(context.catalog, {
       workspaceIds: scope.workspaceIds.length ? scope.workspaceIds : undefined,
-      imageIds: scope.mode === 'selection' && scope.imageIds.length ? scope.imageIds : undefined,
+      imageIds: scope.mode === 'selection' ? scope.imageIds : undefined,
       unorganizedOnly: scope.mode === 'unorganized',
     });
     if (found.images.length === 0) throw fail('no_images', 'No images matched this scope.');

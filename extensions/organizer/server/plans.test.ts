@@ -100,9 +100,12 @@ function createContext(
 describe('Organizer plan lifecycle & concurrency', () => {
   it('rejects concurrent look-at-images suggestPlan calls before the first await', async () => {
     const context = createContext({ runtimeStatusDelayMs: 30 });
+    await expect(
+      suggestPlan(context, { mode: 'selection', imageIds: [] }, 'agent'),
+    ).rejects.toMatchObject({ code: 'invalid_request' });
     const first = suggestPlan(context, { look: true, mode: 'full' }, 'ui');
     const second = expect(
-      suggestPlan(context, { look: true, mode: 'full' }, 'agent'),
+      suggestPlan(context, { lookAtImages: true, mode: 'full' }, 'agent'),
     ).rejects.toMatchObject({ code: 'busy' });
     const plan = await first;
     await second;
