@@ -10,6 +10,7 @@ import { parseAnalysisProviderId } from '../../shared/domain/analysis/providers'
 import { normalizeVisualAnalysisOutput } from '../../shared/domain/analysis/validation';
 import { buildVisualAnalysisRequest } from '../../shared/services/ai/analysisRequest';
 import { applyAnalysisResult } from '../../shared/domain/analysis/applyResult';
+import { findClosestAspectRatio } from '../../shared/domain/integrations/cozy';
 import { createDefaultSession } from '../../shared/domain/session/createDefaultSession';
 import type { VideoTargetSettings } from '../../shared/types/ai';
 import { MediaType } from '../../shared/types/core';
@@ -180,6 +181,7 @@ export async function runWizardTool(
             type: MediaType.IMAGE,
             width: image.width,
             height: image.height,
+            aspectRatio: findClosestAspectRatio(image.width, image.height),
           },
           measured: null,
           updatedAt: now,
@@ -211,6 +213,7 @@ export async function runWizardTool(
       const image = await sessionImage(catalog, session);
       const preferences = await library.readSettings();
       const inspector = (session.inspectorState ?? {}) as Record_;
+      const media = isRecord(session.media) ? session.media : {};
       const pick = <T>(own: unknown, fallback: unknown, guard: (v: unknown) => boolean) =>
         (guard(own) ? own : fallback) as T | undefined;
       const isString = (v: unknown) => typeof v === 'string';
@@ -236,7 +239,9 @@ export async function runWizardTool(
           enableHighFidelity: isBool(input.enableHighFidelity)
             ? (input.enableHighFidelity as boolean)
             : preferences?.enableHighFidelity !== false,
-          aspectRatio: isString(input.aspectRatio) ? (input.aspectRatio as string) : undefined,
+          aspectRatio:
+            pick<string>(input.aspectRatio, media.aspectRatio, isString) ??
+            findClosestAspectRatio(image.width, image.height),
           preset: pick(input.preset, inspector.preset, isString),
           selectedVariants: pick(input.selectedVariants, inspector.selectedVariants, isArray),
           generateTechnicalReport: pick(

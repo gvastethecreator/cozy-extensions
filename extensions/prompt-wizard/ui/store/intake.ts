@@ -2,7 +2,7 @@ import { t } from '../i18n';
 import { getCatalogImageDetail } from '../images';
 import { sessionNameFor } from '../../shared/domain/session/createDefaultSession';
 import { MediaType, SessionMode, type UploadedMedia } from '../../shared/types';
-import { findClosestAspectRatio } from '../utils/imageUtils';
+import { findClosestAspectRatio } from '../../shared/domain/integrations/cozy';
 import { mediaFromFile } from '../utils/mediaFromFile';
 import { runViewTransition } from '../utils/viewTransition';
 import { measureSessionImage } from './index';

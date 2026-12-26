@@ -70,6 +70,37 @@ export interface CozyGenerationLink {
   readonly lastError?: { readonly code: CozyErrorCode };
 }
 
+const ASPECT_RATIO_LIST: { label: (typeof COZY_ASPECT_RATIOS)[number]; value: number }[] = [
+  { label: '1:1', value: 1 / 1 },
+  { label: '4:3', value: 4 / 3 },
+  { label: '3:4', value: 3 / 4 },
+  { label: '16:9', value: 16 / 9 },
+  { label: '9:16', value: 9 / 16 },
+  { label: '21:9', value: 21 / 9 },
+  { label: '3:2', value: 3 / 2 },
+  { label: '2:3', value: 2 / 3 },
+  { label: '5:4', value: 5 / 4 },
+  { label: '4:5', value: 4 / 5 },
+];
+
+/** Keep the same standard proportions for image intake and agent attachments. */
+export function findClosestAspectRatio(width?: number, height?: number) {
+  if (!width || !height) return undefined;
+  const ratio = width / height;
+  let closest = ASPECT_RATIO_LIST[0];
+  let minDiff = Math.abs(ratio - closest.value);
+
+  for (let i = 1; i < ASPECT_RATIO_LIST.length; i++) {
+    const diff = Math.abs(ratio - ASPECT_RATIO_LIST[i].value);
+    if (diff < minDiff) {
+      minDiff = diff;
+      closest = ASPECT_RATIO_LIST[i];
+    }
+  }
+
+  return closest.label;
+}
+
 export function parseCozyGenerationLink(value: unknown): CozyGenerationLink {
   const link = value as CozyGenerationLink;
   if (

@@ -1,6 +1,6 @@
 import { t } from '../i18n';
 import { MediaType, type UploadedMedia } from '../../shared/types';
-import { findClosestAspectRatio } from './imageUtils';
+import { findClosestAspectRatio } from '../../shared/domain/integrations/cozy';
 
 /** The 2560 px client-side limit (AGENTS.md), for `MediaUploader` and the Library intake. */
 const MAX_DIMENSION = 2560;

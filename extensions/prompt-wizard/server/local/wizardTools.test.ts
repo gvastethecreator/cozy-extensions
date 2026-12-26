@@ -14,7 +14,7 @@ import { openLibrary, type LocalLibrary } from './library';
 import { runWizardTool, type WizardToolName } from './wizardTools';
 
 const PNG =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf1kAAAAASUVORK5CYII=';
+  'iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAYAAAA7KqwyAAAAIklEQVR4AaXBAQEAAAiAIPP/5+qDMPsIJJJIIokkkkgiiQ4oRwQO8GmtKwAAAABJRU5ErkJggg==';
 const PNG_SHA = createHash('sha256').update(Buffer.from(PNG, 'base64')).digest('hex');
 const libraries: LocalLibrary[] = [];
 const directories: string[] = [];
@@ -23,7 +23,7 @@ const directories: string[] = [];
 const catalog: CozyCatalogAccess = {
   readImage: async (id) =>
     id === 'cat-1'
-      ? { mimeType: 'image/png', width: 1, height: 1, bytes: Buffer.from(PNG, 'base64') }
+      ? { mimeType: 'image/png', width: 16, height: 9, bytes: Buffer.from(PNG, 'base64') }
       : null,
   readImageSource: async () => null,
   analysisCopy: async (image) => image,
@@ -140,8 +140,9 @@ describe('Prompt Wizard MCP tools', () => {
       catalogImageId: 'cat-1',
       mimeType: 'image/png',
       type: 'IMAGE',
-      width: 1,
-      height: 1,
+      width: 16,
+      height: 9,
+      aspectRatio: '16:9',
     });
     expect(JSON.stringify(project)).not.toContain(PNG);
 
@@ -165,6 +166,7 @@ describe('Prompt Wizard MCP tools', () => {
     // The server read the bytes from the catalog by id.
     expect(composed.imageSha256).toBe(PNG_SHA);
     expect(composed.request.image.base64).toBe(PNG);
+    expect(composed.request.systemInstruction).toContain('Input aspect ratio: 16:9');
     const save = (from: Composed, report: unknown) =>
       call(library, 'wizard_save_report', {
         ...ids,
