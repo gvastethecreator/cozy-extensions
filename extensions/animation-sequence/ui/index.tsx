@@ -87,7 +87,7 @@ export default defineUi((host) => {
     const frame = active?.frames.find((f) => f.id === selected.id);
     const text = usePrompt(api, active?.id ?? '', selected.id);
     const [working, setWorking] = useState(false);
-    const [result, report] = useState<{ message: string; error?: boolean } | null>(null);
+    const [result, report] = useState<{ key: string; error?: boolean } | null>(null);
     const [attachment, attach] = useState('');
     const [output, offer] = useState<ExportResult | null>(null);
     const [pixel, convert] = useState('');
@@ -156,10 +156,10 @@ export default defineUi((host) => {
       setWorking(true);
       report(null);
       try {
-        const message = await action();
-        if (scope.current && message) report({ message });
+        const key = await action();
+        if (scope.current && key) report({ key });
       } catch {
-        if (scope.current) report({ message: t(failure), error: true });
+        if (scope.current) report({ key: failure, error: true });
       } finally {
         lock.current = false;
         if (scope.current) setWorking(false);
@@ -174,7 +174,7 @@ export default defineUi((host) => {
         if (!scope.current || latest.current.runId !== params.runId) return null;
         update(run);
         select(run.id, run.framePlan.frames[0].id);
-        return t('created');
+        return 'created';
       }, 'createFailed');
     }
     function submit(correction: boolean) {
@@ -185,7 +185,7 @@ export default defineUi((host) => {
       void perform(async () => {
         const accepted = await request(handoff);
         if (accepted && scope.current) void fetchActive();
-        return t(accepted ? 'sent' : 'dismissed');
+        return accepted ? 'sent' : 'dismissed';
       }, 'submitFailed');
     }
     function mutate(action: () => Promise<Run>, success: string) {
@@ -195,18 +195,18 @@ export default defineUi((host) => {
           update(run);
           attach('');
         }
-        return t(success);
+        return success;
       }, 'updateFailed');
     }
     async function save(result: ExportResult) {
-      if (!scope.current || !props.captureOutput || !result.jobId) return t('downloadOnly');
+      if (!scope.current || !props.captureOutput || !result.jobId) return 'downloadOnly';
       const response = await props.captureOutput({
         runId: result.run.id,
         jobId: result.jobId,
         file: result.file,
       });
       if (response) offer(null);
-      return t(response ? 'captured' : 'notSaved');
+      return response ? 'captured' : 'notSaved';
     }
     function encode(run: Run) {
       void perform(async () => {
@@ -215,7 +215,7 @@ export default defineUi((host) => {
         update(result.run);
         offer(result);
         watch(true);
-        return result.jobId && props.captureOutput ? t('visualReview') : t('downloadOnly');
+        return result.jobId && props.captureOutput ? 'visualReview' : 'downloadOnly';
       }, 'exportFailed');
     }
 
@@ -660,7 +660,7 @@ export default defineUi((host) => {
             }
           >
             <div className="cv as-editor">
-              {result && <Notice tone={result.error ? 'error' : 'note'}>{result.message}</Notice>}
+              {result && <Notice tone={result.error ? 'error' : 'note'}>{t(result.key)}</Notice>}
               {unavailable && !active ? (
                 <EmptyState
                   icon={<Icon name="alert" size={22} />}
