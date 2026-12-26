@@ -488,6 +488,7 @@ export default defineUi((host) => {
     if (status !== 'ready')
       return (
         <div className="bn-row" role="status">
+          <style>{css}</style>
           {t(`${status}`)}
           {status !== 'loading' && (
             <button

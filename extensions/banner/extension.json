@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.banner",
   "kind": "code",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "studio": ">=0.3.0",
   "title": "Banners",
   "description": "Arrange three images and text on a grid and export a PNG.",
