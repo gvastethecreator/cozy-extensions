@@ -81,6 +81,9 @@ describe('camera recipe', () => {
     expect(transform.directives[1].value).toContain('30 degrees (HIGH ANGLE');
     expect(transform.directives[2].value).toContain('140%');
     expect(guidance.directives[0].value).toBe(getCameraGeometryConstraints(80, 30));
+    const saved = cameraHostParams({ azimuth: 0, elevation: 0, distance: 100 });
+    const edited = await camera.buildSpec({ ...input, params: { ...saved, ...input.params } });
+    expect(edited.directives).toEqual(spec.directives);
     expect(() => camera.buildSpec({ ...input, prompt: '' })).toThrow('Describe the subject');
     expect(() => camera.buildSpec({ ...input, references: [{ id: 'example.source' }] })).toThrow('takes no images');
   });

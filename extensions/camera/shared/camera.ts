@@ -51,11 +51,7 @@ export const camera = defineWorkflow({
       elevation: Number(params.elevation),
       distance: Number(params.distance),
     });
-    const { azimuth, elevation, distance } = pose;
-    const hPos = params.hPos || pose.hPos;
-    const vPos = params.vPos || pose.vPos;
-    const framing = params.framing || pose.framing;
-    const geometryConstraints = String(params.geometryConstraints || pose.geometryConstraints);
+    const { azimuth, elevation, distance, hPos, vPos, framing, geometryConstraints } = pose;
     const sections = [
       {
         title: 'Objective',
