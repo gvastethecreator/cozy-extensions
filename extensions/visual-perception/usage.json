@@ -3,13 +3,13 @@
   "en": [
     "In Create, click Visual Perception.",
     "Add the source image.",
-    "Choose a depth, normals or segmentation map.",
+    "Choose a map. Object mask and Relative depth are separate workflows.",
     "Generate the map to check its edges against the source."
   ],
   "es": [
     "En Crear, pulsa Percepción visual.",
     "Añade la imagen de origen.",
-    "Elige un mapa de profundidad, normales o segmentación.",
+    "Elige un mapa. Máscara de objeto y Profundidad relativa son flujos aparte.",
     "Genera el mapa para comparar los bordes con el original."
   ]
 }

@@ -4,6 +4,7 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
+- **Visual Perception 1.1.4** — Distinguishes the grayscale depth example from the requested color map and explains the two other workflows.
 - **Camera View 1.0.6** — Asks you to remove unsupported references before generation.
 - **Relight 1.0.4** — Names supported providers and explains what the light guide sends without promising a price.
 - **Sprite Sheet 1.0.4** — Explains how to start a sheet without a reference.
