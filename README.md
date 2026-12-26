@@ -142,7 +142,7 @@ Agents use `visual-perception` with `mode` set to `normals`, `depth`, `segmentat
 
 Agents can inspect the controls with `studio_recipes`, then use the recipe id with `studio_plan_generation` or `studio_generate`. Run `bun test extensions/sprite-sheet extensions/remaster extensions/cinematic extensions/camera extensions/timeline` for the workflow definitions. Each extension ships its card image under its own `assets/`.
 
-[Prompt Wizard](extensions/prompt-wizard/docs/PRD.md) analyzes Library images, keeps projects and chats, and turns references into editable prompts. It needs Studio API 1.42 or later in the 1.x series and a Studio build that allows the `wizard_` prefix. See the [agent guide](extensions/prompt-wizard/docs/agents.md) for MCP and WebMCP.
+Prompt Wizard analyzes Library images, keeps projects and chats, and turns references into editable prompts. It needs Studio API 1.42 or later in the 1.x series and a Studio build that allows the `wizard_` prefix. See the [agent guide](extensions/prompt-wizard/docs/agents.md) for MCP and WebMCP.
 
 `extensions/organizer` is Organizer. It opens with a plan already made for the untidy images of the current workspace: one card per collection, with its name, images and tags. Rename a collection, leave a card or an image out, then tidy them all with one button. Nothing changes before that button, and one click undoes the run. It adds the `organizer_*` agent tools and a Library action.
 
