@@ -80,7 +80,14 @@ test('source roles, fill and transparency agree with the chosen action', async (
   const front = compile('poses:front', 0);
   expect(front.prompt).toContain('Show the character in a full-body shot from the front');
   expect(front.prompt).not.toContain('Preserve Original');
-  expect((await buildSpec(front)).task).toBe('image_generate');
+  const direct = await buildSpec({ ...front, prompt: 'Keep $& and {{notes}}' });
+  expect(direct.prompt).toBe('Keep $& and {{notes}}');
+  expect(direct.directives.sections[0].directives).toContainEqual({
+    label: 'Instructions', value: front.prompt,
+  });
+  const reviewed = await buildSpec(front);
+  expect(reviewed.task).toBe('image_generate');
+  expect(reviewed.directives.sections[0].directives.map(({ label }) => label)).not.toContain('Instructions');
   expect((await buildSpec(compile('poses:front', 1))).task).toBe('image_edit');
   expect(compile('poses:expressions', 1).prompt).not.toContain('Expression: Happy');
   const pixel = compile('special:pixel_art_portrait', 1);
