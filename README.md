@@ -39,7 +39,7 @@ Studio offers only the extensions listed in the catalog, `index-api-1.38.json`. 
 
 `extensions/character-sheet` adds Character Sheet to Create and supports `studio_plan_generation` and `studio_generate` with `recipeId: "character"`. It uses Extension API 1.33.0 and needs only `workflows.contribute`. It reads the settings that an earlier Studio saved for the same recipe id.
 
-Four more Create workflows are available on demand. Sprite Sheet and Camera View require Extension API 1.24.0, Cinematic Storyboard 1.33.0 and Remaster 1.38.0. Each uses only `workflows.contribute` and accepts the controls that an earlier Studio saved for the same recipe id. On first run, Studio offers Character Sheet, Sprite Sheet, Remaster, Camera View, Timeline Frame, Visual Perception and Relight.
+Four more Create workflows are available on demand. Sprite Sheet requires Extension API 1.43.0, Camera View 1.24.0, Cinematic Storyboard 1.33.0 and Remaster 1.38.0. Each uses only `workflows.contribute` and accepts the controls that an earlier Studio saved for the same recipe id. On first run, Studio offers Character Sheet, Sprite Sheet, Remaster, Camera View, Timeline Frame, Visual Perception and Relight.
 
 | Extension | Recipe id | In Create |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ Four more Create workflows are available on demand. Sprite Sheet and Camera View
 
 Camera View requires `three` and `@types/three` 0.188.0 installed in the Studio checkout at build time. Its UI includes Three.js, with the MIT license in `assets/THREE-LICENSE.txt`.
 
-Asset Pack and Parallax Backgrounds are source code only, not in the catalog. Each generation covers one selected item, so you can review the result before starting the next one. Asset Pack requires Extension API 1.40.0 and Parallax Backgrounds 1.11.0. Both request `workflows.contribute`, `catalog.read`, `images.process` and `storage`.
+Asset Pack and Parallax Backgrounds are source code only, not in the catalog. Each generation covers one selected item, so you can review the result before starting the next one. Both require Extension API 1.43.0. Both request `workflows.contribute`, `catalog.read`, `images.process` and `storage`.
 
 | Extension | Recipe id | In Create |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Choose **Export from Library**. Select each layer from back to front and assign 
 
 ### Animation Sequence
 
-The official, on-demand Animation Sequence workflow (Extension API 1.41.0) uses the recipe id `animation-sequence`. When you enable it, Studio checks the installation, makes a backup and copies the sequences that an earlier Studio saved into extension storage. If a sequence cannot be copied, Studio keeps the originals, says what to fix and leaves the extension off. Existing jobs keep their original owner. Disabling the extension keeps its sequences for the next time you enable it.
+The official, on-demand Animation Sequence workflow (Extension API 1.43.0) uses the recipe id `animation-sequence`. When you enable it, Studio checks the installation, makes a backup and copies the sequences that an earlier Studio saved into extension storage. If a sequence cannot be copied, Studio keeps the originals, says what to fix and leaves the extension off. Existing jobs keep their original owner. Disabling the extension keeps its sequences for the next time you enable it.
 
 - Plan 2–48 frames in order or by filling the gaps between keyframes. The initial plan has eight frames at 12 fps. Choose a frame to generate or correct. Studio shows the references, prompt, provider and variant count for approval on each request. For a correction, the current frame is the first input. You can also attach a PNG, JPEG or WebP from the current workspace.
 - Free keeps your draft settings. Choose Walk, Run, Idle, Jump, Strike or Visual effect for a fixed pose plan. For example, draw Walk in order 1, 6, 4, 2, 3, 5 and play frames 1 through 6 at 6 fps. The first pose anchors identity. Available neighbouring poses guide transitions. Body mechanics come from text. Check the real motion and edges by eye. These marks reset when an image changes or the view closes. The file check only verifies technical properties.
@@ -99,7 +99,7 @@ The grid allows 1–64 cells per side and up to 256 cells total. Target cells ar
 
 ### Character Lab
 
-The on-demand Character Lab workflow (`cozy.character-lab`, Extension API 1.33.0) needs only `workflows.contribute`. Open the Lab or go straight to poses, sprites, scenes, variants or transformations. Each workspace keeps a shared subject and up to four images. Each mode remembers its own prompt and controls. Transformations require a source image. Video and analysis actions stay unavailable.
+The on-demand Character Lab workflow (`cozy.character-lab`, Extension API 1.43.0) needs only `workflows.contribute`. Open the Lab or go straight to poses, sprites, scenes, variants or transformations. Each workspace keeps a shared subject and up to four images. Each mode remembers its own prompt and controls. Transformations require a source image. Video and analysis actions stay unavailable.
 
 Review a single action or up to eight distinct actions in Studio. A group requests one image per action before wildcard expansion. Changing the source, references, workspace, provider or mode cancels the review. For MCP, use `studio_generate` with recipe `character-lab`, an available `recipeParams.actionId` such as `poses:front` and the complete prompt. The first image supplies the character identity. Further images supply references or the other characters in a group pose.
 
@@ -107,7 +107,7 @@ The package includes individual WebP previews for actions and options in `extens
 
 ### Sprite Atlas
 
-The official Sprite Atlas workflow (`cozy.sprite-atlas`, Extension API 1.41.0) is available on demand. When you enable it, Studio checks its source and backs up the runs that an earlier Studio saved before copying them to extension storage. A missing reference or an export outside a run can prevent the copy. Studio then keeps the originals and leaves the extension off.
+The official Sprite Atlas workflow (`cozy.sprite-atlas`, Extension API 1.43.0) is available on demand. When you enable it, Studio checks its source and backs up the runs that an earlier Studio saved before copying them to extension storage. A missing reference or an export outside a run can prevent the copy. Studio then keeps the originals and leaves the extension off.
 
 Choose a preset and cell size. Generate a strip through Studio's review or attach an image from the same workspace. Start animation rows with an idle strip. The first usable variant fills a row. Sync recovers jobs from that run. Studio preserves the original PNG, JPEG or WebP bytes before the extension normalizes the strip. Only uniform padding above and below the artwork can be removed. Slots keep their left-to-right order.
 
@@ -121,7 +121,7 @@ The extension requires `workflows.contribute`, `workflows.runs`, `storage`, `cat
 
 ### Asset Pack export
 
-Asset Pack 1.1.4 requires Extension API 1.40.0. Its permissions are `workflows.contribute`, `catalog.read`, `images.process` and `storage` (required by the image API). Choose **Export from Library** in the editor, select up to 24 images in order and choose one thumbnail as the platform icon. Review the measured pixels, set the background color, then prepare and download the ZIP. Export runs locally and leaves the Library unchanged.
+Asset Pack 1.1.6 requires Extension API 1.43.0. Its permissions are `workflows.contribute`, `catalog.read`, `images.process` and `storage` (required by the image API). Choose **Export from Library** in the editor, select up to 24 images in order and choose one thumbnail as the platform icon. Review the measured pixels, set the background color, then prepare and download the ZIP. Export runs locally and leaves the Library unchanged.
 
 - Static PNG, JPEG and WebP sources can have up to 4,194,304 pixels and 32 MiB each. The ZIP is limited to 64 MiB. A changed or missing source requires a fresh selection.
 - Each square PNG uses the chosen cell size. A visible subject surrounded by transparent pixels can be fitted to the 2–4 px margin and checked for 1–95% coverage. `pack.json` records the pivot, geometry and checks. Contact sheets show the set over checkerboard, black and white.
@@ -132,7 +132,7 @@ Asset Pack 1.1.4 requires Extension API 1.40.0. Its permissions are `workflows.c
 
 [`extensions/relight`](extensions/relight/README.md) (v1.0.2, Extension API 1.37.0) adds Relight to Create. Attach a picture as the first image, choose a preset or place the key light, and set its color, softness and intensity. Relight asks the provider to change only the lighting, so it needs one that supports precise edits. The optional **Relief** preview reads depth on your computer with a model of about 99 MB, downloaded only when you ask for it. It requests `workflows.contribute`, `workflows.pixels` and `runtime`. Agents use the recipe id `relight`.
 
-`extensions/visual-perception` 1.1.2 requires Extension API 1.40.0 and pixel access for mask review. For registered maps, use Visual Perception. Studio checks the provider’s `perception_maps` capability and owns any recommended draft settings. The first of up to four references is the input. Select a map type to inspect the RGB instructions. For **Segmentation → Points and boxes**, click a point or drag a box. With the image focused, move with the arrow keys (Shift for one unit), press Enter to mark a point or each corner of a box, and Escape to cancel.
+`extensions/visual-perception` 1.1.5 requires Extension API 1.43.0 and pixel access for mask review. For registered maps, use Visual Perception. Studio checks the provider’s `perception_maps` capability and owns any recommended draft settings. The first of up to four references is the input. Select a map type to inspect the RGB instructions. For **Segmentation → Points and boxes**, click a point or drag a box. With the image focused, move with the arrow keys (Shift for one unit), press Enter to mark a point or each corner of a box, and Escape to cancel.
 
 For an approximate guide, select **Relative depth** or **Object mask**. Pick a point inside the object, review the highlight over the original and confirm before saving the full-size binary PNG. Choosing a new point clears the review.
 
@@ -190,6 +190,9 @@ bun run pack           # write ZIPs and both release indexes to packs/
 4. After a change, run `bun run build` again and select **Reload** on the extension. Studio runs the new build without asking again; installed releases, unlike dev folders, are pinned to their files.
 
 ## Writing an extension
+
+- **Wildcard instructions.** Require `code.studioApi: "^1.43.0"` and list model text under `code.contributes.workflows[].instructionFields`. Examples include `identityAnchor`, `subjects[selected]`, `layers[selected].brief`, `cellPrompts[grid*]` and `annotationsJson:json[*].label`. Keep IDs, options and filenames out. When inputs vary by action, set `conditionalInstructions: true` and return the active subset as `instructionFields` in the proposal. An empty subset leaves only the prompt and exclusions.
+- **Review and generation.** Pass the base prompt and controls separately. Keep `buildSpec` pure. Studio can ask for a proposal before calling the server builder with resolved inputs. Compose copies from those inputs. A repeated value in two independent fields counts twice. Every combination allows up to 16 jobs. Use `uiComponents(host).InstructionEditor` with `label`, `placeholder`, `rows` (2 or 3), `value` and `onChange` for the same menu and chips as Create. Compact plain fields work too.
 
 - **Manifest.** `extension.json` has `kind: "code"`, an id `publisher.name`, the Studio and API version ranges, the permissions, the tools with their JSON Schemas, and the rail item. `title` and `description` are English; `labels.es` holds the same two texts in Spanish, and Studio shows them when its interface is in Spanish. Studio validates it with the same parser `bun run check` uses.
 - **Server.** The default export of `server/index.ts` is `defineServer((ctx) => ({ routes, tools, start, stop }))`. `routes.fetch` answers `/api/ext/<id>/*`. `ctx` is the only door to Studio: storage, settings, the Library, events and logs, each behind a permission.

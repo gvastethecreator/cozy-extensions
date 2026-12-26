@@ -4,6 +4,14 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
+- **Animation Sequence 1.5.7** — Pick identity and motion once per frame. Type `@` to choose a list.
+- **Sprite Atlas 1.6.7** — Choose a custom style with `@` and keep that choice throughout the row.
+- **Sprite Sheet 1.0.5** — Use wildcards in visible cells.
+- **Asset Pack 1.1.6** — Every combination counts the selected subject and reuses the prompt when the list is empty.
+- **Parallax Backgrounds 1.1.5** — Type `@` in the selected layer brief.
+- **Visual Perception 1.1.5** — Use wildcards in focus text and annotation labels.
+- **Character Lab 1.3.5** — Direct agent requests can vary active character instructions without repeating the choices in a reviewed prompt.
+
 - **Sound 0.1.6** — Keeps the playback timer readable without sending live announcements on every tick.
 - **TRELLIS.2 1.1.2** — Specifies the source image and transparent background for a 3D model.
 - **ComfyUI Starters 1.3.4** — Clarifies that the presets do not include model downloads.
