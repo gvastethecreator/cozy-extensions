@@ -4,6 +4,7 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
+- **Asset Pack 1.1.5** — Explains transparent padding and where to find contact sheets.
 - **Sprite Atlas 1.6.6** — Clarifies preset rows and separate PNG and JSON downloads.
 - **Animation Sequence 1.5.6** — Explains preset timing and when to download a GIF in Create.
 - **Cutout 0.3.5** — Closes the add and download menus when keyboard focus leaves.
