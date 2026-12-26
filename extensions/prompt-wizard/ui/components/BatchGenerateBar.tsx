@@ -15,6 +15,7 @@ import {
   describeBatchFailure,
   receiptsOf,
   retryReceipts,
+  sessionSourceReference,
   useCozyStore,
   useSessionProvider,
   type BatchBlocker,
@@ -162,9 +163,12 @@ export function BatchGenerateBar() {
         : { items: [], names: {}, empty: [] },
     [session, count, providerId],
   );
-  const signature = JSON.stringify(
-    items.map((item) => [item.key, item.prompt, item.count, item.providerId]),
-  );
+  const signature = JSON.stringify([
+    items,
+    sessionSourceReference(session),
+    provider?.neonModel,
+    provider?.googleImageModel,
+  ]);
   const plan = planned?.signature === signature ? planned.plan : null;
   const stale = planned !== null && planned.signature !== signature;
 

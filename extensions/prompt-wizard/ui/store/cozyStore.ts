@@ -382,15 +382,17 @@ function providerFor(
 }
 
 /** The analyzed image goes as reference unless the session says no. */
+export function sessionSourceReference(session?: Session) {
+  return session?.useSourceReference === false ? undefined : session?.media?.catalogImageId;
+}
+
 function buildRequests(
   items: readonly BatchGenerationItem[],
   studio: Extract<CozyStudioState, { phase: 'ready' }>,
   workspaceId: string,
 ) {
   return items.map((item): Omit<CozyGenerateRequest, 'requestId'> => {
-    const session = findSession(item.sessionId);
-    const source =
-      session?.useSourceReference === false ? undefined : session?.media?.catalogImageId;
+    const source = sessionSourceReference(findSession(item.sessionId));
     const referenceIds = [...new Set([...(source ? [source] : []), ...(item.referenceIds ?? [])])];
     const provider = providerFor(item, studio);
     return {
