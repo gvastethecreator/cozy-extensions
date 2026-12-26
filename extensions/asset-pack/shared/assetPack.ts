@@ -31,11 +31,15 @@ export function framing(pack: Pack) {
   };
 }
 
+export function selectedSubject({ subjects, selected }: Pack, prompt: string) {
+  return subjects.length ? subjects[selected]?.trim() : selected === 0 ? prompt.trim() : '';
+}
+
 export const assetPack = defineWorkflow({
   buildSpec({ params, prompt, negativePrompt, outputBackground, references }) {
     const pack = params as unknown as Pack;
-    const { size, margin, subjects, selected } = pack;
-    const name = subjects.length ? subjects[selected]?.trim() : selected === 0 ? prompt.trim() : '';
+    const { size, margin } = pack;
+    const name = selectedSubject(pack, prompt);
     if (!name) throw new Error('Name the selected item or choose another item in the list.');
     const { pivot, inner, diameter, bottom } = framing(pack);
     const transparent = outputBackground === 'transparent';

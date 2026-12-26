@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { defineUi, type ExtensionWorkflowViewProps } from '@cozy-extensions/sdk';
 import { createComponents, uiComponents } from '@cozy-extensions/sdk/react';
 import schema from '../schemas/asset-pack.params.json';
-import { assetPack, framing, RECIPE_ID, type Pack } from '../shared/assetPack';
+import { assetPack, framing, RECIPE_ID, selectedSubject, type Pack } from '../shared/assetPack';
 import ExportPanel from './ExportPanel';
 import en from './en.json';
 import es from './es.json';
@@ -36,7 +36,7 @@ export default defineUi((host) => {
     const inputs = useRef<(HTMLInputElement | null)[]>([]);
     const nextFocus = useRef<number | null>(null);
     const addButton = useRef<HTMLDivElement>(null);
-    const name = subjects.length ? subjects[selected]?.trim() || t('untitled') : prompt.trim() || t('prompt');
+    const name = selectedSubject(pack, prompt) || t(subjects.length ? 'untitled' : 'prompt');
     const inset = 100 * margin / size;
     const anchor = bottom ? 100 : 50;
     // Every symbol, including its stroke, fits a radius of 44 in the 100-unit cell.
@@ -187,5 +187,14 @@ export default defineUi((host) => {
       </Layout>
     );
   }
-  return { workflows: { [RECIPE_ID]: { View, buildSpec: assetPack.buildSpec } } };
+  return {
+    workflows: {
+      [RECIPE_ID]: {
+        View,
+        buildSpec: assetPack.buildSpec,
+        generationIssue: ({ params, prompt }) =>
+          selectedSubject(params as unknown as Pack, prompt) ? null : t('untitled'),
+      },
+    },
+  };
 });

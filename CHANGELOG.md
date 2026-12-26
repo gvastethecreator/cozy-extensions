@@ -4,6 +4,7 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
+- **Asset Pack 1.1.7** — Create asks for a name before you generate a blank item.
 - **Sprite Sheet 1.0.6** — Auto asks for a reference or From prompt before confirmation. Choosing a style or view leaves the other setting alone.
 - **Animation Sequence 1.5.8** — Keep prompt, identity and motion choices across frames, retries and corrections. Use New choices to start a separate sequence.
 - **Sprite Atlas 1.6.8** — Keep prompt and style choices across rows and retries. Use New choices to start a separate atlas. Both updates need permission to read wildcard lists when preparing a run.
