@@ -64,7 +64,7 @@ export const relightEs: Record<keyof RelightMessages, string> = {
   'relight.relief.failed': 'Sin relieve · Reintentar',
   'relight.guide': 'Guía de luz',
   'relight.guide.hint':
-    'Envía esta vista previa como segunda imagen, para que el resultado siga su luz. No cuesta más.',
+    'Envía la vista previa de la luz como segunda imagen en la misma solicitud.',
   'relight.likeness.chatgptHint':
     'ChatGPT puede redibujar detalles o mover el encuadre. Compara con el original antes de quedártelo.',
   'relight.versions': 'Versiones',

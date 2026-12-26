@@ -62,7 +62,7 @@ export const relightEn = {
   'relight.relief.failed': 'No relief · Retry',
   'relight.guide': 'Light guide',
   'relight.guide.hint':
-    'Sends this preview as a second picture, so the result follows its light. It does not cost more.',
+    'Sends the lighting preview as a second image in the same request.',
   'relight.likeness.chatgptHint':
     'ChatGPT can redraw details or move the framing. Compare with the original before you keep it.',
   'relight.versions': 'Versions',

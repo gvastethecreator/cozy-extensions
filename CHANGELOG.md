@@ -4,6 +4,7 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
+- **Relight 1.0.4** — Names supported providers and explains what the light guide sends without promising a price.
 - **Sprite Sheet 1.0.4** — Explains how to start a sheet without a reference.
 - **Cinematic Storyboard 1.1.2** — Gives agents matching row and column counts for a three-shot board.
 - **Character Sheet 1.0.5** — Uses the layout name shown in Create.
