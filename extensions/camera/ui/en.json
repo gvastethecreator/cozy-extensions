@@ -13,7 +13,7 @@
   "position": "Position",
   "angle": "Angle",
   "framing": "Framing",
-  "imagesIgnored": "Camera View ignores attached images.",
+  "imagesIgnored": "Remove attached images to use Camera View.",
   "side": "Where the camera looks from",
   "side.front": "Front",
   "side.frontRight": "Front right",

@@ -16,7 +16,7 @@
   "position": "Posición",
   "angle": "Ángulo",
   "framing": "Encuadre",
-  "imagesIgnored": "Vista de cámara ignora las imágenes adjuntas.",
+  "imagesIgnored": "Quita las imágenes adjuntas para usar Vista de cámara.",
   "side": "Desde dónde mira la cámara",
   "side.front": "Frente",
   "side.frontRight": "Frente derecha",
