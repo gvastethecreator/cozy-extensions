@@ -164,6 +164,7 @@ export const promptsEn = {
   'promptWizard.archive.deleteHint': 'Remove this prompt from the shelf. This cannot be undone.',
   'promptWizard.batch.region': 'Generate several images',
   'promptWizard.batch.each': 'Images of each',
+  'promptWizard.batch.settings': 'The batch uses these settings instead of each card’s.',
   'promptWizard.batch.provider': 'Image provider',
   'promptWizard.batch.plan': 'Check the plan',
   'promptWizard.batch.planning': 'Checking…',

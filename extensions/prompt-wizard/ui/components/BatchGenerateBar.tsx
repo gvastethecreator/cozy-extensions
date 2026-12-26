@@ -396,6 +396,9 @@ export function BatchGenerateBar() {
           </Button>
         )}
       </div>
+      {(items.length > 0 || providers.length > 0) && (
+        <p className="mt-1 text-xs text-app-muted">{t('promptWizard.batch.settings')}</p>
+      )}
     </section>
   );
 }

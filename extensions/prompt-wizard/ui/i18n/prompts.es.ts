@@ -167,6 +167,7 @@ export const promptsEs: ModuleDictionary<typeof promptsEn> = {
   'promptWizard.archive.deleteHint': 'Quita este prompt del estante. No se puede deshacer.',
   'promptWizard.batch.region': 'Generar varias imágenes',
   'promptWizard.batch.each': 'Imágenes de cada uno',
+  'promptWizard.batch.settings': 'El lote usa estos ajustes en lugar de los de cada tarjeta.',
   'promptWizard.batch.provider': 'Proveedor de imagen',
   'promptWizard.batch.plan': 'Ver el plan',
   'promptWizard.batch.planning': 'Comprobando…',
