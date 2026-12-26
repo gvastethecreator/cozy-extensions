@@ -40,6 +40,7 @@
   "opaque": "Fondo opaco",
   "needOpaque": "Desactiva «Quitar fondo» en Opciones para generar la base.",
   "needAlpha": "Activa «Quitar fondo» en Opciones para generar esta capa. Si no aparece, elige un modelo con salida transparente.",
+  "checkLayer": "Revisa el plan de capas",
   "needScene": "Describe primero la escena en el prompt principal.",
   "missingLayer": "Elige una capa existente.",
   "outside": "Mantén la zona libre dentro del encuadre.",

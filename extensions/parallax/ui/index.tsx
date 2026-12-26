@@ -3,7 +3,7 @@ import ExportLayers from './ExportLayers';
 import { defineUi, type ExtensionWorkflowViewProps } from '@cozy-extensions/sdk';
 import { createComponents, uiComponents } from '@cozy-extensions/sdk/react';
 import schema from '../schemas/parallax.params.json';
-import { axes, outputIssue, parallax, planIssue, type Layer, type Plan } from '../shared/parallax';
+import { axes, layerIssue, parallax, planIssue, type Layer, type Plan } from '../shared/parallax';
 import en from '../shared/en.json';
 import es from '../shared/es.json';
 import { controlsCss, Range } from '../../shared/controls';
@@ -56,7 +56,7 @@ export default defineUi((host) => {
     const { layers, selected, focal_safe_zone: zone } = plan;
     const layer = layers[selected];
     const error = planIssue(plan);
-    const issue = error || outputIssue(selected, outputBackground === 'transparent') || (!prompt.trim() && 'needScene');
+    const issue = layerIssue(plan, prompt, outputBackground === 'transparent');
     const update = (change: Partial<Plan>) => setParams({ ...plan, ...change });
     function edit(change: Partial<Layer>) {
       update({ layers: layers.map((item, i) => i === selected ? { ...item, ...change } : item) });
@@ -159,5 +159,14 @@ export default defineUi((host) => {
     );
   }
 
-  return { workflows: { 'parallax-backgrounds': { View, buildSpec: parallax.buildSpec } } };
+  return {
+    workflows: {
+      'parallax-backgrounds': {
+        View,
+        buildSpec: parallax.buildSpec,
+        generationIssue: ({ params, prompt, outputBackground }) =>
+          layerIssue(params as Plan, prompt, outputBackground === 'transparent') ? t('checkLayer') : null,
+      },
+    },
+  };
 });

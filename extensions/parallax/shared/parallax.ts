@@ -36,6 +36,10 @@ export function outputIssue(selected: number, transparent: boolean) {
   return null;
 }
 
+export function layerIssue(plan: Plan, prompt: string, transparent: boolean) {
+  return planIssue(plan) || outputIssue(plan.selected, transparent) || (prompt.trim() ? null : 'needScene');
+}
+
 const purpose: Record<string, string> = {
   sky: 'Sky, atmosphere and distant color gradients.',
   far: 'Distant landmarks with low contrast and atmospheric perspective.',
@@ -53,9 +57,8 @@ export const parallax = defineWorkflow({
   buildSpec({ prompt, negativePrompt, params, references, outputBackground }) {
     const plan = params as Plan;
     const { layers, selected, horizon_y, focal_safe_zone: zone } = plan;
-    const issue = planIssue(plan) || outputIssue(selected, outputBackground === 'transparent');
+    const issue = layerIssue(plan, prompt, outputBackground === 'transparent');
     if (issue) throw new Error(en[issue]);
-    if (!prompt.trim()) throw new Error(en.needScene);
     const layer = layers[selected];
     const alpha = selected > 0;
     const sections = [

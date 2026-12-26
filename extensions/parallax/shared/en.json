@@ -40,6 +40,7 @@
   "opaque": "Opaque base",
   "needOpaque": "Turn off “Remove background” in Options for the base layer.",
   "needAlpha": "Turn on “Remove background” in Options for this overlay. If the switch is missing, choose a model with transparent output.",
+  "checkLayer": "Check the layer plan",
   "needScene": "Describe the scene in the main prompt first.",
   "missingLayer": "Choose an existing layer.",
   "outside": "Keep the quiet zone inside the frame.",
