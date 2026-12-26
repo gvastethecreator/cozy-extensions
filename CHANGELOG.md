@@ -4,6 +4,7 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
+- **Parallax Backgrounds 1.1.4** — Lists layer requirements and the time to load an agent selection.
 - **Asset Pack 1.1.5** — Explains transparent padding and where to find contact sheets.
 - **Sprite Atlas 1.6.6** — Clarifies preset rows and separate PNG and JSON downloads.
 - **Animation Sequence 1.5.6** — Explains preset timing and when to download a GIF in Create.

@@ -15,7 +15,7 @@ Describe one scene and keep a shared horizon. Check `studio_providers()` for a r
 2. Start with an opaque back layer. Generate one layer at a time from back to front. Keep the foreground clear around the subject and use transparent overlays. Set outputBackground to transparent for overlays.
 3. For open choices or paid credits preview `studio_plan_generation(workspaceId, providerId, model, task=image_generate, recipeId, recipeParams, prompt, referenceIds, count, tags, collection, outputBackground)` with one output and the target workspace. Review usage, filing and any warnings.
 4. A direct request for exactly these images is consent. Obtain required provider approval IDs as in the Studio generation guide. Send the authorized inputs to `studio_generate(workspaceId, providerId, model, task=image_generate, recipeId, recipeParams, prompt, referenceIds, count, tags, collection, outputBackground, requestId)` with a new requestId starting with batch-. This uses provider resources. Confirm paid credits separately. After a timeout repeat with the same requestId and identical input. Check `studio_batch(batchId)` before any retry.
-5. Offer `parallax_prepare(workspaceId, imageIds)` with one Library image per layer in back-to-front order. This free proposal leaves review and ZIP download to the user.
+5. Offer `parallax_prepare(workspaceId, imageIds)` with 2–16 Library images, one per layer in back-to-front order. Use different static PNG, JPEG or WebP images from one workspace, each up to 4,194,304 pixels. Load the proposal in Export within five minutes. This free proposal leaves review and ZIP download to the user.
 
 ## Review
 
