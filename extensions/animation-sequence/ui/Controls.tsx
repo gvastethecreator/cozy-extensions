@@ -191,14 +191,11 @@ export function Settings({
                 {picker('method', ANIMATION_SEQUENCE_METHODS)}
                 {picker('continuity', ANIMATION_SEQUENCE_CONTINUITY)}
               </div>
-              {(['pinEdges', 'styleLock'] as const).map((key) => (
-                <Check
-                  key={key}
-                  label={t(key)}
-                  checked={contract[key]}
-                  onChange={(on) => patch(key, on)}
-                />
-              ))}
+              <Check
+                label={t('styleLock')}
+                checked={contract.styleLock}
+                onChange={(on) => patch('styleLock', on)}
+              />
             </>
           )}
           {props.outputBackground === 'transparent' ? (

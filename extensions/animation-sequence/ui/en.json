@@ -45,7 +45,6 @@
   "strict": "Strict",
   "variants": "Variants per frame",
   "cyclic": "Loop sequence",
-  "pinEdges": "Pin edges",
   "styleLock": "Lock style",
   "background": "Export background",
   "solid": "Solid color",

@@ -45,7 +45,6 @@
   "strict": "Estricta",
   "variants": "Variantes por fotograma",
   "cyclic": "Cerrar el ciclo",
-  "pinEdges": "Fijar extremos",
   "styleLock": "Mantener el estilo",
   "background": "Fondo de exportación",
   "solid": "Color sólido",
