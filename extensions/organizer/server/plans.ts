@@ -844,49 +844,58 @@ interface Topic {
   pattern: RegExp;
 }
 
+const wholeWord = (source: string) =>
+  new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])(?:${source})(?![\\p{L}\\p{M}\\p{N}_])`, 'iu');
+
 const TOPIC_CLUSTERS: Topic[] = [
   {
     names: { en: 'Characters & portraits', es: 'Personajes y retratos' },
     tag: 'character',
     hint: 'people and creatures, alone or in sheets',
-    pattern:
-      /\b(character|portrait|face|hero|villain|knight|mage|warrior|avatar|person|girl|boy|man|woman|creature|monster|mascot|turnaround|sheet|expression)\b/i,
+    pattern: wholeWord(
+      'character|portrait|face|hero|villain|knight|mage|warrior|avatar|person|girl|boy|man|woman|creature|monster|mascot|turnaround|sheet|expression',
+    ),
   },
   {
     names: { en: 'Environments & worlds', es: 'Entornos y mundos' },
     tag: 'environment',
     hint: 'places, buildings and landscapes',
-    pattern:
-      /\b(landscape|environment|forest|city|street|room|interior|exterior|sky|mountain|dungeon|castle|temple|ocean|architecture|building|scene|backdrop|background)\b/i,
+    pattern: wholeWord(
+      'landscape|environment|forest|city|street|room|interior|exterior|sky|mountain|dungeon|castle|temple|ocean|architecture|building|scene|backdrop|background',
+    ),
   },
   {
     names: { en: 'Graphics & posters', es: 'Gráficos y carteles' },
     earlier: ['Graphics & Layouts'],
     tag: 'graphic',
     hint: 'posters, ornamental frames, logos and interface screens',
-    pattern:
-      /\b(poster|logo|frame|border|emblem|icon|ui|interface|hud|menu|badge|banner|typography|layout|flyer)\b/i,
+    pattern: wholeWord(
+      'poster|logo|frame|border|emblem|icon|ui|interface|hud|menu|badge|banner|typography|layout|flyer',
+    ),
   },
   {
     names: { en: 'Items & props', es: 'Objetos' },
     tag: 'props',
     hint: 'objects, weapons, tools and vehicles, alone or in sheets',
-    pattern:
-      /\b(item|prop|sword|weapon|shield|potion|artifact|chest|tool|vehicle|ship|car|truck|bike|motorcycle|plane|train|boat|food|product|object|bottle|key)\b/i,
+    pattern: wholeWord(
+      'item|prop|sword|weapon|shield|potion|artifact|chest|tool|vehicle|ship|car|truck|bike|motorcycle|plane|train|boat|food|product|object|bottle|key',
+    ),
   },
   {
     names: { en: 'Style & lookdev', es: 'Estilo y acabado' },
     tag: 'lookdev',
     hint: 'tests of one look or style',
-    pattern:
-      /\b(pixel|isometric|watercolor|oil|cel|anime|comic|cyberpunk|noir|sketch|concept|clay|lowpoly|voxel|vector|minimal|retro|vaporwave)\b/i,
+    pattern: wholeWord(
+      'pixel|isometric|watercolor|oil|cel|anime|comic|cyberpunk|noir|sketch|concept|clay|lowpoly|voxel|vector|minimal|retro|vaporwave',
+    ),
   },
   {
     names: { en: 'Lighting & mood', es: 'Luz y ambiente' },
     tag: 'mood',
     hint: 'studies of light and atmosphere',
-    pattern:
-      /\b(cinematic|neon|golden|sunset|night|moonlight|fog|dramatic|shadow|glow|studio|softbox|rim|bloom|volumetric)\b/i,
+    pattern: wholeWord(
+      'cinematic|neon|golden|sunset|night|moonlight|fog|dramatic|shadow|glow|studio|softbox|rim|bloom|volumetric',
+    ),
   },
 ];
 
@@ -940,10 +949,7 @@ const lookup = (tags: readonly string[]): KnownTag[] =>
     .filter((tag) => tag.length >= 3)
     .map((tag) => ({
       tag,
-      pattern: new RegExp(
-        `(?<![\\p{L}\\p{M}\\p{N}_])${escapeRegExp(tag).replace(/[-_]/g, '[\\s_-]')}(?![\\p{L}\\p{M}\\p{N}_])`,
-        'iu',
-      ),
+      pattern: wholeWord(escapeRegExp(tag).replace(/[-_]/g, '[\\s_-]')),
     }));
 
 /**
@@ -953,7 +959,7 @@ const lookup = (tags: readonly string[]): KnownTag[] =>
 function ownCandidateTags(
   text: string,
   existing: readonly KnownTag[],
-  guidance: readonly string[],
+  guidance: readonly KnownTag[],
   lists: readonly KnownTag[],
   listLimit: number,
 ) {
@@ -966,7 +972,7 @@ function ownCandidateTags(
     if (tags.length >= 2) break;
     if (pattern.test(lower)) add(tag);
   }
-  for (const term of guidance) if (lower.includes(term)) add(term);
+  for (const { tag, pattern } of guidance) if (pattern.test(lower)) add(tag);
   const own = tags.length;
   for (const { tag, pattern } of lists) {
     if (tags.length - own >= listLimit) break;
@@ -1015,6 +1021,7 @@ function textResults(
   guidance: readonly string[],
   lists: { tags: readonly string[]; limit: number } = { tags: [], limit: 0 },
 ): Map<string, ImageResult> {
+  const guided = lookup(guidance);
   const listed = lookup(lists.tags);
   const existing = Object.fromEntries(
     Object.entries(found.existingTagsByWorkspace).map(([id, tags]) => [id, lookup(tags)]),
@@ -1026,7 +1033,7 @@ function textResults(
       const own = ownCandidateTags(
         text,
         existing[image.workspaceId] ?? [],
-        guidance,
+        guided,
         listed,
         lists.limit,
       );

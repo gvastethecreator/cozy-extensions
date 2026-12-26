@@ -133,6 +133,20 @@ describe('Organizer plan lifecycle & concurrency', () => {
     expect(organizeCalls).toBe(a.operationIds.length);
   });
 
+  it('matches whole words across scripts in prompts, guidance and topics', async () => {
+    const context = createContext({
+      images: [{ id: 'img-1', prompt: 'Cometa en el oce\u0301ano con maní y 東京タワー' }],
+    });
+    const plan = await suggestPlan(context, {
+      mode: 'selection',
+      imageIds: ['img-1'],
+      guidance: 'ano océano 東京タワー',
+      locale: 'es',
+    });
+    expect(plan.newTags).toEqual(['océano', '東京タワー']);
+    expect(plan.groups.map((group) => group.collection)).toEqual(['']);
+  });
+
   it('applies its own plan for 40 varied images in one run, also after a failed first write', async () => {
     const subjects = ['knight', 'castle', 'poster', 'sword', 'watercolor', 'neon', 'fox', 'harbor'];
     let failNext = true;

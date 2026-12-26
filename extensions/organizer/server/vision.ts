@@ -185,7 +185,7 @@ function vagueWord(tag: string) {
 /** A tag whose every word is in the collection's name (character in Characters & Portraits) adds nothing. */
 function repeatsCollection(tag: string, collection: string | null) {
   if (!collection) return false;
-  const words = new Set(collection.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(singular));
+  const words = new Set(collection.toLowerCase().normalize('NFC').split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean).map(singular));
   return tag
     .toLowerCase()
     .split('-')
