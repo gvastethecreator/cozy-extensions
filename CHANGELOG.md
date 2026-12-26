@@ -6,7 +6,7 @@ What changes for the user in each extension version. Newest first.
 
 - **TRELLIS.2 1.1.2** — Specifies the source image and transparent background for a 3D model.
 - **ComfyUI Starters 1.3.4** — Clarifies that the presets do not include model downloads.
-- **Character Lab 1.3.4** — Clarifies when a source image is required.
+- **Character Lab 1.3.4** — Clarifies when a source image is required. Explains how to reduce oversized reference sets before review.
 - **Visual Perception 1.1.4** — Distinguishes the grayscale depth example from the requested color map and explains the two other workflows.
 - **Camera View 1.0.6** — Asks you to remove unsupported references before generation.
 - **Relight 1.0.4** — Names supported providers and explains what the light guide sends without promising a price.

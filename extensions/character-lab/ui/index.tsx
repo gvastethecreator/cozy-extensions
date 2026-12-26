@@ -166,7 +166,9 @@ export default defineUi((host) => {
             ? t('requiresSource')
             : !references && !subject.trim() && !prompt.trim()
               ? t('needCharacter')
-              : generateBlock || (!reviewActions ? t('unavailable') : '');
+              : references > 4
+                ? t('removeExtras')
+                : generateBlock || (!reviewActions ? t('unavailable') : '');
     const disabled = !!block || pending || isGenerating || loading;
     async function review(actions: CharacterLabAction[]) {
       if (disabled || !reviewActions) return;

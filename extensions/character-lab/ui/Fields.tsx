@@ -213,7 +213,7 @@ export function Source({
       />
       {references > 0 && (
         <div className="cl-images">
-          {Array.from({ length: references }, (_, index) => (
+          {Array.from({ length: Math.min(references, 4) }, (_, index) => (
             <div key={index} className="cl-image">
               <SourceImage
                 index={index}
@@ -233,7 +233,7 @@ export function Source({
         >
           {t(references ? 'replace' : 'upload')}
         </button>
-        {references > 0 && (
+        {references > 0 && references <= 4 && (
           <button
             type="button"
             disabled={references >= 4 || !addReferences || isGenerating}
@@ -243,7 +243,9 @@ export function Source({
           </button>
         )}
       </div>
-      {references > 1 && <p>{t('refsHint')}</p>}
+      {references > 4 ? (
+        <p role="status">{t('tooManyRefs', { count: references - 1 })}</p>
+      ) : references > 1 && <p>{t('refsHint')}</p>}
     </div>
   );
 }

@@ -19,6 +19,8 @@
   "removeSource": "Quitar la imagen principal y sus referencias",
   "removeRef": "Quitar referencia {n}",
   "addRefs": "Añadir referencias ({count}/3)",
+  "tooManyRefs": "Tienes {count} referencias adicionales. Quita imágenes hasta dejar tres.",
+  "removeExtras": "Usa una imagen principal y hasta tres referencias.",
   "refsHint": "Sustituir la imagen conserva las referencias. Quitarla también quita las referencias.",
   "subject": "Descripción del personaje",
   "subjectHint": "Rasgos que se mantienen en todos los modos",

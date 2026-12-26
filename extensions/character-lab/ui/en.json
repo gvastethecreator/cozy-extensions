@@ -19,6 +19,8 @@
   "removeSource": "Remove the source and its references",
   "removeRef": "Remove reference {n}",
   "addRefs": "Add references ({count}/3)",
+  "tooManyRefs": "You have {count} extra references. Remove images until only three remain.",
+  "removeExtras": "Keep one source and up to three references.",
   "refsHint": "Replacing the source keeps the references. Removing it clears them.",
   "subject": "Character description",
   "subjectHint": "Traits shared across modes",
