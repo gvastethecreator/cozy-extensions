@@ -20,13 +20,15 @@ afterEach(() => {
   store.close();
 });
 
-function createContext(overrides: {
-  organize?: (input: unknown) => Promise<{ operationId: string | null }>;
-  undo?: (operationId: string) => Promise<{ skippedImageIds: string[] } | null>;
-  checkUndo?: (operationIds: string[]) => Promise<{ blockingOperationId: string | null }>;
-  runtimeStatusDelayMs?: number;
-  images?: Array<{ id: string; prompt: string }>;
-} = {}): PlanContext {
+function createContext(
+  overrides: {
+    organize?: (input: unknown) => Promise<{ operationId: string | null }>;
+    undo?: (operationId: string) => Promise<{ skippedImageIds: string[] } | null>;
+    checkUndo?: (operationIds: string[]) => Promise<{ blockingOperationId: string | null }>;
+    runtimeStatusDelayMs?: number;
+    images?: Array<{ id: string; prompt: string }>;
+  } = {},
+): PlanContext {
   const images = overrides.images?.map((image) => ({
     ...image,
     workspaceId: 'ws-1',
@@ -68,10 +70,9 @@ function createContext(overrides: {
       undo: async (operationId: Parameters<PlanContext['catalog']['undo']>[0]) =>
         overrides.undo ? overrides.undo(operationId) : { skippedImageIds: [] },
       checkUndo: async (operationIds: Parameters<PlanContext['catalog']['checkUndo']>[0]) =>
-        overrides.checkUndo
-          ? overrides.checkUndo(operationIds)
-          : { blockingOperationId: null },
-      image: async (id: Parameters<PlanContext['catalog']['image']>[0]) => images.find((img) => img.id === id) ?? null,
+        overrides.checkUndo ? overrides.checkUndo(operationIds) : { blockingOperationId: null },
+      image: async (id: Parameters<PlanContext['catalog']['image']>[0]) =>
+        images.find((img) => img.id === id) ?? null,
       workspaces: async () => [{ id: 'ws-1', name: 'Default' }],
     } as unknown as PlanContext['catalog'],
     runtime: {

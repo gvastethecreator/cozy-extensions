@@ -19,12 +19,7 @@
       "entry": "ui/index.js",
       "mode": "module"
     },
-    "permissions": [
-      "workflows.contribute",
-      "catalog.read",
-      "storage",
-      "workflows.runs"
-    ],
+    "permissions": ["workflows.contribute", "catalog.read", "storage", "workflows.runs"],
     "contributes": {
       "workflows": [
         {
@@ -46,9 +41,7 @@
           "card": "assets/banner.webp",
           "tasks": {
             "default": "image_generate",
-            "supported": [
-              "image_generate"
-            ]
+            "supported": ["image_generate"]
           },
           "parameters": "schemas/banner.params.json",
           "references": {

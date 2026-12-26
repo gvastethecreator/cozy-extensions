@@ -19,11 +19,7 @@
       "entry": "ui/index.js",
       "mode": "module"
     },
-    "permissions": [
-      "workflows.contribute",
-      "workflows.pixels",
-      "runtime"
-    ],
+    "permissions": ["workflows.contribute", "workflows.pixels", "runtime"],
     "runtime": {
       "kind": "files",
       "catalog": "runtime/depth.json",
@@ -51,15 +47,10 @@
           "card": "assets/relight.webp",
           "tasks": {
             "default": "image_edit",
-            "supported": [
-              "image_edit",
-              "image_generate"
-            ]
+            "supported": ["image_edit", "image_generate"]
           },
           "requires": {
-            "features": [
-              "precise_edit"
-            ]
+            "features": ["precise_edit"]
           },
           "parameters": "schemas/relight.params.json",
           "references": {

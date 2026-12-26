@@ -55,7 +55,8 @@ function requiredId(value: unknown, label: string): string {
 
 function optionalString(value: unknown, label: string, maxLength: number): string | null {
   if (value === undefined || value === null) return null;
-  if (typeof value !== 'string' || CONTROL_CHAR.test(value)) throw invalid(`${label} is not valid.`);
+  if (typeof value !== 'string' || CONTROL_CHAR.test(value))
+    throw invalid(`${label} is not valid.`);
   const trimmed = value.trim();
   return trimmed ? trimmed.slice(0, maxLength) : null;
 }
@@ -72,7 +73,8 @@ function collectionName(value: unknown): string {
 
 function tagList(value: unknown, max = MAX_CATALOG_TAGS): string[] {
   if (value === undefined || value === null) return [];
-  if (!Array.isArray(value) || value.length > max) throw invalid(`Use an array of up to ${max} tags.`);
+  if (!Array.isArray(value) || value.length > max)
+    throw invalid(`Use an array of up to ${max} tags.`);
   const tags = new Set<string>();
   for (const raw of value) {
     if (typeof raw !== 'string') throw invalid('Tags must be strings.');
@@ -193,7 +195,9 @@ export async function proposePlan(context: PlanContext, args: Input): Promise<Or
     args.workspaceIds === undefined ? [] : idList(args.workspaceIds, 'workspaceIds', true);
   const declared = new Set(workspaceIds);
   const groups = editableGroups(args.groups, declared.size > 0 ? declared : undefined);
-  const allWorkspaces = [...new Set([...workspaceIds, ...groups.map((group) => group.workspaceId)])];
+  const allWorkspaces = [
+    ...new Set([...workspaceIds, ...groups.map((group) => group.workspaceId)]),
+  ];
   const unchangedInput =
     args.unchangedIds === undefined ? [] : idList(args.unchangedIds, 'unchangedIds', true);
   const requested = [...new Set([...groups.flatMap((group) => group.imageIds), ...unchangedInput])];
@@ -281,8 +285,11 @@ export async function confirmPlan(
     if (edits?.groups !== undefined && !retry) {
       const edited = editableGroups(edits.groups, new Set(existing.workspaceIds));
       const original = planImageIds(existing);
-      const outside = edited.flatMap((group) => group.imageIds).filter((imageId) => !original.has(imageId));
-      if (outside.length) throw invalid(`${outside.length} images are not part of the reviewed plan.`);
+      const outside = edited
+        .flatMap((group) => group.imageIds)
+        .filter((imageId) => !original.has(imageId));
+      if (outside.length)
+        throw invalid(`${outside.length} images are not part of the reviewed plan.`);
       const included = edited.filter((group) => group.imageIds.length > 0);
       const found = await queryCatalog(context.catalog, {
         imageIds: [...new Set(included.flatMap((group) => group.imageIds))],
@@ -371,7 +378,10 @@ async function dropDriftedImages(context: PlanContext, plan: OrganizerPlan) {
   const ids = [...new Set(plan.groups.filter((g) => g.included).flatMap((g) => g.imageIds))];
   if (ids.length === 0) return { plan, drifted: [] as string[] };
   const live = new Map(
-    (await queryCatalog(context.catalog, { imageIds: ids })).images.map((image) => [image.id, image]),
+    (await queryCatalog(context.catalog, { imageIds: ids })).images.map((image) => [
+      image.id,
+      image,
+    ]),
   );
   const drifted = new Set<string>();
   for (const group of plan.groups) {
@@ -387,7 +397,12 @@ async function dropDriftedImages(context: PlanContext, plan: OrganizerPlan) {
   const next = context.store.save({
     ...plan,
     groups: plan.groups
-      .map((group) => withImages(group, group.imageIds.filter((id) => !drifted.has(id))))
+      .map((group) =>
+        withImages(
+          group,
+          group.imageIds.filter((id) => !drifted.has(id)),
+        ),
+      )
       .filter((group) => group.imageIds.length > 0),
     skippedImageIds: [...new Set([...plan.skippedImageIds, ...drifted])],
     updatedAt: now(),
@@ -428,7 +443,13 @@ export async function applyPlan(
     const applied = new Set(existing.appliedBatches ?? []);
     const refuse = (error: ToolError) => {
       if (applied.size === 0) backToReview(context, existing, error.message);
-      else context.store.save({ ...existing, status: 'failed', error: error.message, updatedAt: now() });
+      else
+        context.store.save({
+          ...existing,
+          status: 'failed',
+          error: error.message,
+          updatedAt: now(),
+        });
       return error;
     };
     const drift = await dropDriftedImages(context, existing);
@@ -459,7 +480,9 @@ export async function applyPlan(
     const perWorkspace = new Map<string, number>();
     for (const batch of batches)
       perWorkspace.set(batch.workspaceId, (perWorkspace.get(batch.workspaceId) ?? 0) + 1);
-    const crowded = [...perWorkspace.values()].find((count) => count > MAX_RUN_OPERATIONS_PER_WORKSPACE);
+    const crowded = [...perWorkspace.values()].find(
+      (count) => count > MAX_RUN_OPERATIONS_PER_WORKSPACE,
+    );
     if (crowded !== undefined)
       throw refuse(
         fail(
@@ -470,7 +493,12 @@ export async function applyPlan(
 
     // From here on the plan is part of the history, also when it was a draft.
     const { draft, ...stored } = existing;
-    let current = context.store.save({ ...stored, status: 'applying', error: null, updatedAt: now() });
+    let current = context.store.save({
+      ...stored,
+      status: 'applying',
+      error: null,
+      updatedAt: now(),
+    });
     for (const batch of batches) {
       try {
         // eslint-disable-next-line no-await-in-loop -- each batch is saved before the next one.
@@ -491,7 +519,8 @@ export async function applyPlan(
           updatedAt: now(),
         });
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Failed to apply organize batches.';
+        const message =
+          error instanceof Error ? error.message : 'Failed to apply organize batches.';
         if (current.appliedBatches?.length)
           context.store.save({
             ...current,
@@ -559,7 +588,11 @@ export async function undoPlan(context: PlanContext, planId: unknown): Promise<O
         });
         if ((error as { code?: unknown }).code === 'newer_change') {
           // A change landed between the check and this batch: keep what was reversed, say so.
-          throw fail('newer_change', error instanceof Error ? error.message : 'A newer change is active.', 409);
+          throw fail(
+            'newer_change',
+            error instanceof Error ? error.message : 'A newer change is active.',
+            409,
+          );
         }
         throw error;
       }
@@ -678,7 +711,10 @@ function fitRun(groups: OrganizerPlanGroup[], unchangedIds: string[]): Organizer
  */
 function mergeResults(
   results: ImageResult[],
-  vocabulary: Pick<OrganizerScopeResult, 'existingTagsByWorkspace' | 'existingCollectionsByWorkspace'>,
+  vocabulary: Pick<
+    OrganizerScopeResult,
+    'existingTagsByWorkspace' | 'existingCollectionsByWorkspace'
+  >,
   {
     locale,
     minTagUses,
@@ -700,7 +736,11 @@ function mergeResults(
   const newTags = new Set<string>();
   for (const [workspaceId, items] of byWorkspace) {
     const workspaceGroups: OrganizerPlanGroup[] = [];
-    const canonical = (names: string[], existing: readonly string[], key: (value: string) => string) => {
+    const canonical = (
+      names: string[],
+      existing: readonly string[],
+      key: (value: string) => string,
+    ) => {
       const counts = new Map<string, Map<string, number>>();
       for (const name of names) {
         const k = key(name);
@@ -730,10 +770,13 @@ function mergeResults(
       collectionKey,
     );
     const collectionOf = (name: string) =>
-      existingFor(name, existingCollections) ?? topicFor(name)?.names[locale] ?? foldedCollection(name);
+      existingFor(name, existingCollections) ??
+      topicFor(name)?.names[locale] ??
+      foldedCollection(name);
     const tagUses = new Map<string, number>();
     for (const item of items)
-      for (const tag of new Set(item.tags.map(tagName))) tagUses.set(tag, (tagUses.get(tag) ?? 0) + 1);
+      for (const tag of new Set(item.tags.map(tagName)))
+        tagUses.set(tag, (tagUses.get(tag) ?? 0) + 1);
     const preferred = (tag: string) => knownTags.has(tagKey(tag)) || wanted.includes(tag);
     const useful = (tag: string) => preferred(tag) || tagUses.get(tag)! >= minTagUses;
     const byCollection = new Map<string, { collection: string; items: ImageResult[] }>();
@@ -820,7 +863,8 @@ const TOPIC_CLUSTERS: Topic[] = [
     earlier: ['Graphics & Layouts'],
     tag: 'graphic',
     hint: 'posters, ornamental frames, logos and interface screens',
-    pattern: /\b(poster|logo|frame|border|emblem|icon|ui|interface|hud|menu|badge|banner|typography|layout|flyer)\b/i,
+    pattern:
+      /\b(poster|logo|frame|border|emblem|icon|ui|interface|hud|menu|badge|banner|typography|layout|flyer)\b/i,
   },
   {
     names: { en: 'Items & props', es: 'Objetos' },
@@ -879,7 +923,9 @@ const isStopWord = (word: string) =>
 const MAX_TEXT_CANDIDATES = 12;
 
 const tagWords = (text: string) =>
-  (text.match(/\p{L}[\p{L}\p{M}\p{N}_-]*/gu) ?? []).filter((word) => word.length >= 3 && word.length <= 21);
+  (text.match(/\p{L}[\p{L}\p{M}\p{N}_-]*/gu) ?? []).filter(
+    (word) => word.length >= 3 && word.length <= 21,
+  );
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -977,7 +1023,13 @@ function textResults(
     found.images.map((image) => {
       const text = (image.prompt ?? '').trim();
       const cluster = TOPIC_CLUSTERS.find((candidate) => candidate.pattern.test(text));
-      const own = ownCandidateTags(text, existing[image.workspaceId] ?? [], guidance, listed, lists.limit);
+      const own = ownCandidateTags(
+        text,
+        existing[image.workspaceId] ?? [],
+        guidance,
+        listed,
+        lists.limit,
+      );
       return [
         image.id,
         {
@@ -1066,7 +1118,8 @@ async function analyze(
       newTagLimit: settings.newTagLimit,
       guidance: plan.guidance,
       signal,
-      onProgress: ({ phase, done }) => save({ progress: { phase, done, total: found.images.length } }),
+      onProgress: ({ phase, done }) =>
+        save({ progress: { phase, done, total: found.images.length } }),
     });
     const fallback = textResults(found, guidanceTerms(plan.guidance));
     const results = found.images.map((image) => {
@@ -1081,7 +1134,11 @@ async function analyze(
         : fallback.get(image.id)!;
     });
     // The model named what it saw, so a tag that only one image has stays.
-    const merged = mergeResults(results, found, { locale, minTagUses: 1, maxExtraTags: MAX_IMAGE_EXTRA_TAGS });
+    const merged = mergeResults(results, found, {
+      locale,
+      minTagUses: 1,
+      maxExtraTags: MAX_IMAGE_EXTRA_TAGS,
+    });
     const { progress: _progress, ...rest } = current;
     current = context.store.save({
       ...rest,
@@ -1095,7 +1152,10 @@ async function analyze(
   } catch (error) {
     const { progress: _progress, ...rest } = current;
     const cancelled = signal.aborted;
-    if (!cancelled) context.log.warn(`Look at the images failed: ${error instanceof Error ? error.message : String(error)}`);
+    if (!cancelled)
+      context.log.warn(
+        `Look at the images failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
     context.store.save({
       ...rest,
       status: cancelled ? 'cancelled' : 'failed',
@@ -1147,7 +1207,9 @@ export async function suggestPlan(
       ...(source === 'ui' && input.draft === true ? { draft: true } : {}),
       engine: look ? 'local' : 'suggest',
       agentLabel:
-        source === 'agent' ? (optionalString(input.agentLabel, 'agentLabel', 120) ?? 'External Agent') : 'Suggest',
+        source === 'agent'
+          ? (optionalString(input.agentLabel, 'agentLabel', 120) ?? 'External Agent')
+          : 'Suggest',
       status: look ? 'analyzing' : 'pending_review',
       workspaceIds: scope.workspaceIds.length
         ? scope.workspaceIds
@@ -1174,17 +1236,23 @@ export async function suggestPlan(
         progress: { phase: 'starting', done: 0, total: found.images.length },
       });
       const abort = new AbortController();
-      const done = analyze(context, plan, found, locale, abort.signal).finally(() => analyses.delete(plan.id));
+      const done = analyze(context, plan, found, locale, abort.signal).finally(() =>
+        analyses.delete(plan.id),
+      );
       analyses.set(plan.id, { abort, done });
       return plan;
     }
     const settings = await context.settings();
-    const listTags = await wildcardTags(context.wildcards, settings, new AbortController().signal).catch(
-      (error: unknown) => {
-        context.log.warn(`Lists were not read: ${error instanceof Error ? error.message : String(error)}`);
-        return [];
-      },
-    );
+    const listTags = await wildcardTags(
+      context.wildcards,
+      settings,
+      new AbortController().signal,
+    ).catch((error: unknown) => {
+      context.log.warn(
+        `Lists were not read: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return [];
+    });
     const guidance = guidanceTerms(scope.guidance);
     found.existingTagsByWorkspace = await tagsInUse(context.catalog, found.existingTagsByWorkspace);
     const results = textResults(found, guidance, { tags: listTags, limit: settings.newTagLimit });
@@ -1217,9 +1285,14 @@ export async function dismissPlan(context: PlanContext, planId: unknown): Promis
   return withPlanLock(id, async () => {
     const plan = readPlan(context, id);
     if (plan.status === 'dismissed') return plan;
-    const open = plan.status === 'pending_review' || plan.status === 'confirmed' || plan.status === 'failed';
+    const open =
+      plan.status === 'pending_review' || plan.status === 'confirmed' || plan.status === 'failed';
     if (!open || plan.operationIds.length)
-      throw fail('plan_status', `The organizer plan cannot do that in its current status (${plan.status}).`, 409);
+      throw fail(
+        'plan_status',
+        `The organizer plan cannot do that in its current status (${plan.status}).`,
+        409,
+      );
     return context.store.save({ ...plan, status: 'dismissed', error: null, updatedAt: now() });
   });
 }
@@ -1241,7 +1314,11 @@ export async function cancelPlan(context: PlanContext, planId: unknown): Promise
           updatedAt: now(),
         });
       }
-      throw fail('plan_status', `The organizer plan cannot do that in its current status (${plan.status}).`, 409);
+      throw fail(
+        'plan_status',
+        `The organizer plan cannot do that in its current status (${plan.status}).`,
+        409,
+      );
     });
   }
   run.abort.abort();

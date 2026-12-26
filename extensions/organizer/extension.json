@@ -70,6 +70,10 @@
       "libraryActions": ["organize"],
       "keepMounted": true
     },
-    "runtime": { "kind": "llama-server", "catalog": "runtime/catalog.json", "downloadsOnInstall": false }
+    "runtime": {
+      "kind": "llama-server",
+      "catalog": "runtime/catalog.json",
+      "downloadsOnInstall": false
+    }
   }
 }
