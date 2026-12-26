@@ -191,6 +191,10 @@ export default defineServer((ctx) => {
         case 'import-row': {
           const row = run.rows.find((r) => r.id === input.rowId);
           check(row);
+          check(
+            input.expectedUpdatedAt === undefined || input.expectedUpdatedAt === row.updatedAt,
+            'The row changed. Refresh the atlas before replacing it.',
+          );
           if (input.blocked) {
             const { reasonKind, userMessage, suggestion } = input.blocked as Record<string, unknown>;
             check(

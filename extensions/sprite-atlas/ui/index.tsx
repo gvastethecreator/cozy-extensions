@@ -688,7 +688,7 @@ export default defineUi((host) => {
                   variants={variants}
                   chooseVariants={(n) => setParams({ ...last.current, variantsPerRow: n })}
                   attach={(catalogImageId) =>
-                    mutate(() => api.attach(id, { rowId: row.id, catalogImageId }), 'attached')
+                    mutate(() => api.attach(id, { rowId: row.id, catalogImageId }, row.updatedAt), 'attached')
                   }
                   block={() =>
                     mutate(
@@ -701,7 +701,7 @@ export default defineUi((host) => {
                             userMessage: t('blockedMessage'),
                             suggestion: t('blockedHint'),
                           },
-                        }),
+                        }, row.updatedAt),
                       'rowBlocked',
                     )
                   }

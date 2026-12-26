@@ -55,7 +55,8 @@ export function atlasApi(host: ExtensionUiHost, workspaceId: string) {
       ),
     images: (cursor: string) => host.api.json<Page>(scope('images', cursor ? { cursor } : undefined)),
     create: (input: CreateSpriteAtlasRunRequest) => post('runs', input),
-    attach: (id: string, input: ImportSpriteAtlasRowRequest) => post(run(id) + '/import-row', input),
+    attach: (id: string, input: ImportSpriteAtlasRowRequest, expectedUpdatedAt: string) =>
+      post(run(id) + '/import-row', { ...input, expectedUpdatedAt }),
     action: (id: string, name: 'visual-review' | 'qa' | 'reconcile' | 'compose-fixture') =>
       post(run(id) + '/' + name),
     compose: (id: string) => post<SpriteAtlasComposeResult>(run(id) + '/compose'),
