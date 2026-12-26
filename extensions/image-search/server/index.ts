@@ -162,6 +162,14 @@ export default defineServer(async (ctx) => {
       s.error = 'integrity';
     }
     if (s.phase === 'ready' && Date.now() - item.lastCheck > 30000) schedule(workspace, item);
+    // A paused index only stores processed rows. Recover the workspace size without resuming it.
+    if (s.phase === 'paused' && item.lastCheck === 0) {
+      const rows = await vectors.entries(workspace, item.controller.signal);
+      if (s.phase === 'paused') {
+        s.total = rows.length;
+        item.lastCheck = Date.now();
+      }
+    }
     const need = !installed && (!previous || s.error === 'integrity');
     return {
       ...s,
