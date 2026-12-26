@@ -108,6 +108,10 @@ export default defineServer((ctx) => {
         case 'attach-frame': {
           const frame = run.frames.find((f) => f.id === input.frameId);
           check(frame && typeof input.catalogImageId === 'string' && input.catalogImageId);
+          check(
+            input.expectedUpdatedAt === undefined || input.expectedUpdatedAt === frame.updatedAt,
+            'The frame changed. Refresh the sequence before replacing it.',
+          );
           await files.attach(run, frame, input.catalogImageId);
           if (frame.dispatch?.dispatchId) (run.superseded ??= []).push(frame.dispatch.dispatchId);
           frame.dispatch = null;

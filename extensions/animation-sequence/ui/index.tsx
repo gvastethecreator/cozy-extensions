@@ -740,7 +740,7 @@ export default defineUi((host) => {
                           locked={blocked || currentJob}
                           submit={submit}
                           attach={(image) => {
-                            if (frame) mutate(() => api.attach(id, frame.id, image), 'attached');
+                            if (frame) mutate(() => api.attach(id, frame.id, image, frame.updatedAt), 'attached');
                           }}
                           gallery={attachment === key}
                           showGallery={(open) => attach(open ? key : '')}

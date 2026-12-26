@@ -30,8 +30,8 @@ export function sequenceApi(host: ExtensionUiHost, workspaceId: string) {
     prompt: (id: string, f: string) =>
       host.api.json<AnimationSequenceFramePromptResponse>(scope(frame(id, f) + '/prompt')),
     images: (cursor: string) => host.api.json<Page>(scope('images', cursor ? { cursor } : undefined)),
-    attach: (id: string, frameId: string, catalogImageId: string) =>
-      post<Run>(run(id) + '/attach-frame', { frameId, catalogImageId }),
+    attach: (id: string, frameId: string, catalogImageId: string, expectedUpdatedAt: string) =>
+      post<Run>(run(id) + '/attach-frame', { frameId, catalogImageId, expectedUpdatedAt }),
     sync: (id: string) => post<Run>(run(id) + '/reconcile'),
     qa: (id: string) => post<Run>(run(id) + '/qa'),
     gif: ({ id, contract }: Run) =>

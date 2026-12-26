@@ -17,7 +17,7 @@ What changes for the user in each extension version. Newest first.
 - **Parallax Backgrounds 1.1.4** — Lists layer requirements and the time to load an agent selection.
 - **Asset Pack 1.1.5** — Explains transparent padding and where to find contact sheets.
 - **Sprite Atlas 1.6.6** — Clarifies preset rows and separate PNG and JSON downloads.
-- **Animation Sequence 1.5.6** — Explains preset timing and when to download a GIF in Create.
+- **Animation Sequence 1.5.6** — Explains preset timing and when to download a GIF in Create. Prevents an older tab from replacing a frame that another tab just changed.
 - **Cutout 0.3.5** — Closes the add and download menus when keyboard focus leaves. Explains which images each mode processes.
 - **Prompt Wizard 0.2.6** — Screen readers announce the position and name of each recent Library image and read the welcome title once. Renaming a project respects changes made in another tab and returns keyboard focus to Edit.
 - **Organizer 0.5.8** — Matches singular and plural guidance such as “knight” and “knights” without matching fragments. Keeps changes to different plan settings when two tabs save at once. Closes the settings and history popovers when keyboard focus leaves. Describes preview, review and undo.
