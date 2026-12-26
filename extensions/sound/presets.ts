@@ -12,9 +12,13 @@ const words: Record<Preset, string[]> = {
 };
 
 export function match(text: string) {
-  const tokens = text.toLowerCase().normalize('NFC').match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
-  const reason = tokens.find(word => presets.some(key => words[key].includes(word))) ?? '';
-  const preset = presets.find(key => words[key].includes(reason));
+  const tokens =
+    text
+      .toLowerCase()
+      .normalize('NFC')
+      .match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  const reason = tokens.find((word) => presets.some((key) => words[key].includes(word))) ?? '';
+  const preset = presets.find((key) => words[key].includes(reason));
   const effect = preset !== 'wind' && preset !== 'rain' && preset !== 'notes';
   let pitch = 0;
   let seconds = 0.8;

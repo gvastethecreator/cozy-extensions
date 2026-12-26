@@ -4,10 +4,20 @@ import { defineWorkflow } from '@cozy-extensions/sdk';
 const CINEMATIC_PANEL_ASPECT = 16 / 9;
 
 /** Keep an existing sheet's layout. For a new size, aim for 16:9 panels. */
-export function getCinematicGrid(frames: number, sheetAspect: number, saved?: Record<string, unknown>) {
+export function getCinematicGrid(
+  frames: number,
+  sheetAspect: number,
+  saved?: Record<string, unknown>,
+) {
   const rows = Number(saved?.rows);
   const cols = Number(saved?.cols);
-  if (Number.isInteger(rows) && rows > 0 && Number.isInteger(cols) && cols > 0 && rows * cols === frames) {
+  if (
+    Number.isInteger(rows) &&
+    rows > 0 &&
+    Number.isInteger(cols) &&
+    cols > 0 &&
+    rows * cols === frames
+  ) {
     return { rows, cols };
   }
   let best = { rows: 1, cols: frames };
@@ -93,10 +103,12 @@ export const cinematic = defineWorkflow({
         title: 'Storyboard Layout',
         directives: [
           directive('Layout Instruction', createCinematicLayoutInstruction(frames, rows, cols)),
-          ...(ratio ? [
-            directive('Sheet Aspect Ratio', `${sheetAspect} for the whole image`),
-            directive('Panel Shape', describePanelAspect(ratio, rows, cols)),
-          ] : []),
+          ...(ratio
+            ? [
+                directive('Sheet Aspect Ratio', `${sheetAspect} for the whole image`),
+                directive('Panel Shape', describePanelAspect(ratio, rows, cols)),
+              ]
+            : []),
           directive(
             'Frame Shots',
             frameDirectives.length > 0

@@ -289,7 +289,8 @@ export default defineServer((ctx) => {
       };
     const params = { ...input.settings, prompt: input.prompt };
     const draft = input.runId ? null : createSpriteAtlasContract(params);
-    const empty = 'This preset has no rows. Choose a preset with rows, such as platformer-character.';
+    const empty =
+      'This preset has no rows. Choose a preset with rows, such as platformer-character.';
     if (draft) check(draft.rows.length, empty);
     const { variantsPerRow = 1 } = input.settings ?? {};
     check(

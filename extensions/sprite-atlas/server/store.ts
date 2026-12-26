@@ -58,7 +58,8 @@ function status(run: RecordOfRun): Run['status'] {
   return run.rows.some((r) => r.status !== 'planned') ? 'waiting_for_rows' : 'prepared';
 }
 export function view(run: RecordOfRun): SpriteAtlasRunView {
-  const { paths, superseded, fixture, composition, repeats, rows, agentVariantsPerRow, ...rest } = run;
+  const { paths, superseded, fixture, composition, repeats, rows, agentVariantsPerRow, ...rest } =
+    run;
   return {
     ...rest,
     hasAtlas: hasAtlas(run),

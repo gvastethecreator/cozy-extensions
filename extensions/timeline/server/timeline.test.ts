@@ -62,7 +62,8 @@ describe('timeline recipe', () => {
     expect(references?.[0].instruction).toContain('current state');
     expect(references?.[1].instruction).toContain('identity and style only');
     const fromIds = await timeline.buildSpec({
-      ...input, references: input.references.map(({ id }) => ({ id })),
+      ...input,
+      references: input.references.map(({ id }) => ({ id })),
     });
     expect(fromIds.references).toEqual(references);
     expect(() => timeline.buildSpec({ ...input, params: { ...input.params, nextIndex: null } })).toThrow('Wait for the selected frame');
