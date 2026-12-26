@@ -6,12 +6,12 @@ Inspect hair and holes on light and dark backgrounds. If flat color removes part
 
 [Agent instructions](SKILL.md)
 
-Cutout adds a view, and **Remove background** on Library images, to Studio (Extension API 1.32). It needs `catalog.read`, `runtime` and `library.save`: `runtime` lets Studio download and keep the background model for this extension, and `library.save` lets the view offer **Save to Library**. Local files and model bytes stay in the browser. The extension never changes your Library by itself: **Save to Library** opens Studio's own dialog with a preview, the workspace and the source image, and only your click there adds one new image. The original is never changed, moved or replaced; the new entry links back to it.
+Cutout adds a view, and **Remove background** on Library images, to Studio (Extension API 1.32). It needs `catalog.read`, `runtime` and `library.save`: `runtime` lets Studio download and keep the background model for this extension, and `library.save` lets the view offer **Save to Library**. Studio stores the model locally. The browser processes images on this computer. The extension never changes your Library by itself: **Save to Library** opens Studio's own dialog with a preview, the workspace and the source image, and only your click there adds one new image. The original is never changed, moved or replaced; the new entry links back to it.
 
 ## Remove a background
 
 1. Choose **Remove background** on a Library image or a selection. In the view you can also drop files, open them, or pick a recent image of the workspace. Files are PNG, JPEG or WebP, up to 32 MiB, 16,777,216 pixels and 8192 pixels per side.
-2. The view cuts the open image right away, then the others in the strip. **Cancel** stops the row at once. The first cut opens the model; the next ones take a fraction of that time, and the view shows an estimate from the last cut on this computer.
+2. **Flat color** processes the open image. **Automatic** starts there and continues through the strip. **Cancel** stops the queue. The first cut opens the model; the next ones take a fraction of that time, and the view shows an estimate from the last cut on this computer.
 3. Compare **Original** and **Cutout** on black, white or a checkerboard, and look for a thin line of background color around fine edges. **Save to Library** moves on to the next image.
 
 The view keeps one result for each image and mode until you reload Studio. Saved images leave the strip when you open new ones.

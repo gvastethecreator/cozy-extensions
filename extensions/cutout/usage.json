@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "en": [
     "Click Remove background on a Library selection.",
-    "Choose Automatic for detailed edges or Flat color for a solid background.",
+    "Automatic processes the strip. Flat color works on the open image.",
     "Check the edges against the preview background.",
     "Save each copy to the Library."
   ],
   "es": [
     "Pulsa Quitar fondo en una selección de la Biblioteca.",
-    "Elige el modo automático para bordes finos o un color plano para fondos uniformes.",
+    "Automático procesa la tira. Color plano trabaja con la imagen abierta.",
     "Revisa los bordes sobre el fondo de la vista previa.",
     "Guarda cada copia en la Biblioteca."
   ]
