@@ -336,13 +336,17 @@ export function Popover({
   useEffect(() => {
     if (!open) return;
     panel.current?.focus({ preventScroll: true });
-    const press = (event: PointerEvent) => {
+    const closeOutside = (event: PointerEvent | FocusEvent) => {
       const target = event.target as Element;
       // A Studio dropdown inside the panel draws its list outside of it.
       if (!root.current?.contains(target) && !target.closest?.('[role="listbox"]')) close.current(false);
     };
-    document.addEventListener('pointerdown', press, true);
-    return () => document.removeEventListener('pointerdown', press, true);
+    document.addEventListener('pointerdown', closeOutside, true);
+    document.addEventListener('focusin', closeOutside, true);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside, true);
+      document.removeEventListener('focusin', closeOutside, true);
+    };
   }, [open]);
   return (
     <div
