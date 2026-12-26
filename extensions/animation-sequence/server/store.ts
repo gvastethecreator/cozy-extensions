@@ -68,7 +68,12 @@ export function storage(ctx: ExtensionServerContext) {
   }
   async function load(id: string, workspaceId: string): Promise<RecordOfRun> {
     check(validId.test(id));
-    const run: RecordOfRun = JSON.parse((await read(state(id), 8 * 1024 * 1024)).toString());
+    const data = await read(state(id), 8 * 1024 * 1024).catch((error) => {
+      if (error.code !== 'ENOENT') throw error;
+      return null;
+    });
+    check(data);
+    const run: RecordOfRun = JSON.parse(data.toString());
     check(
       run.id === id &&
         run.workspaceId === workspaceId &&

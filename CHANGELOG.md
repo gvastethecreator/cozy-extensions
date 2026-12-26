@@ -4,6 +4,7 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
+- **Animation Sequence 1.5.5** — Reports a missing run as an invalid selection instead of showing a file system error.
 - **Organizer 0.5.6** — Rejects empty selections and invalid scope arguments before suggesting changes to unrelated images.
 - **Banners 1.0.5** — Lets you recover local edits with Undo after reloading a draft that failed to save.
 - **Relight 1.0.3** — Keeps Open Library and the picture visible on narrow screens by scrolling the light presets in one row.
