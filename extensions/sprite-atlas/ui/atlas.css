@@ -31,7 +31,8 @@
 .sa-status { display: inline-flex; gap: 6px; align-items: center; }
 
 .cv :is(.sa-stack, .cv-card, .sa-controls) > textarea,
-.sa-controls textarea {
+.sa-controls textarea,
+.sa-stack > [data-prompt-editor] {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--wb-control-border, var(--wb-line));

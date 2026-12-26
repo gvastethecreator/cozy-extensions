@@ -1,5 +1,5 @@
 import type { ExtensionWorkflowDefinition, WorkflowBuildInput } from '@cozy-extensions/sdk';
-import { createSpriteAtlasContract, motionInstruction, type SpriteAtlasContract } from './contract';
+import { createRowPrompt, createSpriteAtlasContract, motionInstruction, type SpriteAtlasContract } from './contract';
 export const RECIPE_ID = 'sprite-atlas';
 function directive(label: string, value: string) {
   return { label, value };
@@ -108,7 +108,9 @@ export const buildSpec: ExtensionWorkflowDefinition['buildSpec'] = ({
       dimensions: { width: strip.frames * contract.cell.width, height: contract.cell.height },
     }),
     task: task ?? 'sprite_sheet',
-    prompt,
+    prompt: params.composeRow && strip && typeof params.runId === 'string'
+      ? createRowPrompt(params.runId, contract, strip, prompt)
+      : prompt,
     negativePrompt,
     directives: {
       protocol: 'recipe-provider-directives/v1',

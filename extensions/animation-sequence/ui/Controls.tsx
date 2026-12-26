@@ -81,7 +81,7 @@ export function Settings({
   contract: Contract;
   busy: boolean;
 }) {
-  const { ControlDropdown } = uiComponents(host);
+  const { ControlDropdown, InstructionEditor } = uiComponents(host);
   const { t } = host;
   const { params, prompt, setParams } = props;
   const patch = (key: string, value: unknown) => setParams({ ...params, [key]: value });
@@ -159,11 +159,13 @@ export function Settings({
         {(['identityAnchor', 'motionDriver'] as const).map((key) => (
           <label key={key} className="as-field">
             <span>{t(key)}</span>
-            <textarea
+            <InstructionEditor
               rows={2}
+              disabled={busy}
+              label={t(key)}
               value={String(params[key] ?? '')}
               placeholder={t(key + 'Hint')}
-              onChange={(e) => patch(key, e.currentTarget.value)}
+              onChange={(value) => patch(key, value)}
             />
           </label>
         ))}

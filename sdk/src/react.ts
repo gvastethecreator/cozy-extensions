@@ -9,6 +9,7 @@ export interface ExtensionButtonProps extends ButtonHTMLAttributes<HTMLButtonEle
 }
 
 export interface ExtensionUiComponents {
+  InstructionEditor: FC<Parameters<ExtensionUiHost['ui']['InstructionEditor']>[0]>;
   Button: FC<ExtensionButtonProps>;
   Input: FC<InputHTMLAttributes<HTMLInputElement>>;
   Loader: FC<{ label?: string }>;

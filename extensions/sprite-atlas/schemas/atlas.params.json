@@ -31,6 +31,7 @@
     "runId": {
       "type": "string"
     },
+    "composeRow": { "type": "boolean" },
     "rowId": {
       "type": "string"
     },

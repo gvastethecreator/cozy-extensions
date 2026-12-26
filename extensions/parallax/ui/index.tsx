@@ -46,7 +46,7 @@ export default defineUi((host) => {
   host.registerMessages('en', en);
   host.registerMessages('es', es);
   const { Layout, ReferencePreview } = createComponents(host);
-  const { Button, ControlDropdown } = uiComponents(host);
+  const { Button, ControlDropdown, InstructionEditor } = uiComponents(host);
   const { t } = host;
   const options = (values: string[]) => values.map((value) => ({ value, label: t(value) }));
 
@@ -85,8 +85,8 @@ export default defineUi((host) => {
         <ControlDropdown title={t('role')} value={layer.role} options={options(fields.role.enum)}
           onSelect={(role) => edit({ role })} />
         <label className="pb-brief">{t('brief')}
-          <textarea rows={2} value={layer.brief ?? ''} maxLength={fields.brief.maxLength}
-            placeholder={t('placeholder')} onChange={(e) => edit({ brief: e.currentTarget.value })} />
+          <InstructionEditor key={selected} label={t('brief')} rows={2} value={layer.brief ?? ''} maxLength={fields.brief.maxLength}
+            placeholder={t('placeholder')} onChange={(brief) => edit({ brief })} />
         </label>
         <div className="pb-axes">
           {axes.map((key) => <Share key={key} label={t(key)} value={layer[key]} onChange={(n) => edit({ [key]: n })} />)}

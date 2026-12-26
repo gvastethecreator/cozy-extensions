@@ -167,10 +167,10 @@ export default defineUi((host) => {
     }
     function create() {
       void perform(async () => {
-        const { dimensions, ...settings } = draft;
+        const { dimensions, motionFromPrompt, ...settings } = draft;
         const name = getMotionPreset(draft.motionPreset)?.name[lang];
         const title = t('title', { n: draft.frameCount });
-        const run = await api.create({ ...settings, title: name ? name + ' · ' + title : title });
+        const run = await api.create({ ...settings, motionDriver: motionFromPrompt ? '' : settings.motionDriver, title: name ? name + ' · ' + title : title });
         if (!scope.current || latest.current.runId !== params.runId) return null;
         update(run);
         select(run.id, run.framePlan.frames[0].id);

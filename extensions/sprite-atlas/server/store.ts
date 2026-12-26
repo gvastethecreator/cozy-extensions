@@ -5,7 +5,7 @@ import { ToolError, type ExtensionServerContext } from '@cozy-extensions/sdk';
 import {
   atlasDimensions,
   createSpriteAtlasContract,
-  motionInstruction,
+  createRowPrompt,
   type SpriteAtlasRun as Run,
   type SpriteAtlasRowState as Row,
   type SpriteAtlasRunView,
@@ -77,41 +77,6 @@ export function view(run: RecordOfRun): SpriteAtlasRunView {
       };
     }),
   };
-}
-function createRowPrompt(run: Run, row: Row, basePrompt: string) {
-  const contract = run.contract;
-  const rowSpec = contract.rows.find((item) => item.id === row.id);
-  return [
-    `Row: ${row.id}`,
-    `Action: ${rowSpec?.action || row.id}`,
-    `Frames: ${row.frames}`,
-    ...(rowSpec?.motionPreset ? [motionInstruction(rowSpec, contract.camera)] : []),
-    `Base prompt: ${basePrompt || run.title}`,
-    `Preset: ${contract.presetId}`,
-    `Asset kind: ${contract.assetKind}`,
-    `Workflow lane: ${contract.workflowLane}`,
-    `Frame semantics: ${contract.frameSemantics}`,
-    `Camera: ${contract.camera}`,
-    `Style: ${contract.customStyle || contract.stylePreset}`,
-    `Cell: ${contract.cell.width}x${contract.cell.height}`,
-    !contract.transparent
-      ? 'Background: maintain the background requested in the prompt or source image, including any existing alpha.'
-      : contract.backgroundRemoval === 'chroma'
-        ? `Background: legacy key color ${contract.chromaKey}. This is a key color for a later import, not transparent pixels.`
-        : 'Background: native transparency. Do not paint a green, blue, cyan, or magenta backdrop.',
-    '',
-    'Generate exactly one horizontal row strip for this state.',
-    'Keep the character or asset identity, scale, baseline, outline weight, and palette stable.',
-    contract.frameSemantics === 'temporal'
-      ? 'Frames are temporal phases in order. Preserve contact points and use a coherent motion arc.'
-      : contract.frameSemantics === 'tiles'
-        ? 'Frames are adjacent tile states. Preserve edge continuity, projection, and pivot.'
-        : 'Frames are distinct items or variants. Do not imply animation between slots.',
-    'Keep every frame upright at the requested camera and scale. Do not rotate or resize individual frames.',
-    'Use clean slot separation. No text, labels, guide marks, watermarks, or merged atlas pages.',
-    '',
-    `Sprite Atlas Run: ${run.id}`,
-  ].join('\n');
 }
 
 const validId = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/;
@@ -253,6 +218,7 @@ export function storage(ctx: ExtensionServerContext) {
     const run: RecordOfRun = {
       id,
       workspaceId,
+      basePrompt: typeof input.prompt === 'string' ? input.prompt : '',
       title:
         typeof input.title === 'string' && input.title.trim()
           ? input.title.trim().slice(0, 200)
@@ -284,7 +250,7 @@ export function storage(ctx: ExtensionServerContext) {
     const prompt = typeof input.prompt === 'string' ? input.prompt : '';
     await write(paths.requestPath, JSON.stringify({ version: 1, prompt, contract }));
     await folder(paths.layoutGuidesDir, true);
-    for (const row of run.rows) await write(row.promptPath, createRowPrompt(run, row, prompt));
+    for (const row of run.rows) await write(row.promptPath, createRowPrompt(run.id, contract, row, prompt || run.title));
     return run;
   }
   return { create, list, save, load, read, folder, write };

@@ -1,5 +1,6 @@
 import {
   createSpriteAtlasContractParams,
+  createRowPrompt,
   requiresIdleAnchor,
   type SpriteAtlasRunView as Run,
 } from '../shared/contract';
@@ -19,14 +20,17 @@ export function prepareRow(run: Run, rowId: string, prompt: string, variants: nu
   // A prepared run owns its matte even if the next draft uses a different one.
   const alpha = run.contract.transparent && run.contract.backgroundRemoval !== 'chroma';
   const outputBackground: 'transparent' | 'workflow' = alpha ? 'transparent' : 'workflow';
+  const base = run.basePrompt || run.title;
+  const composeRow = run.basePrompt !== undefined && prompt === createRowPrompt(run.id, run.contract, row, base);
   return {
     runId: run.id,
     outputBackground,
-    prompt,
+    prompt: composeRow ? base : prompt,
     variants,
     referenceImageIds: anchor ? [anchor] : [],
     params: {
       ...createSpriteAtlasContractParams(run.contract),
+      ...(composeRow && { composeRow: true }),
       runId: run.id,
       rowId,
       runItemId: rowId,

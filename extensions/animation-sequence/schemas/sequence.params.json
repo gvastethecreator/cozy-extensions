@@ -21,6 +21,7 @@
     "dispatchId": {
       "type": "string"
     },
+    "composeFrame": { "type": "boolean" },
     "prompt": {
       "type": "string"
     },

@@ -200,6 +200,7 @@ export interface SpriteAtlasQaReport {
 }
 
 export interface SpriteAtlasRun {
+  basePrompt?: string;
   id: string;
   workspaceId: string;
   title: string;
@@ -908,4 +909,44 @@ export function atlasDimensions(contract: SpriteAtlasContract) {
     width * height <= 16 * 1024 * 1024 &&
     contract.rows.every((row) => row.frames * contract.cell.width <= 8192);
   return { width, height, fits };
+}
+
+export function createRowPrompt(
+  runId: string,
+  contract: SpriteAtlasContract,
+  row: Pick<SpriteAtlasRowState, 'id' | 'frames'>,
+  basePrompt: string,
+) {
+  const rowSpec = contract.rows.find((item) => item.id === row.id);
+  return [
+    `Row: ${row.id}`,
+    `Action: ${rowSpec?.action || row.id}`,
+    `Frames: ${row.frames}`,
+    ...(rowSpec?.motionPreset ? [motionInstruction(rowSpec, contract.camera)] : []),
+    `Base prompt: ${basePrompt}`,
+    `Preset: ${contract.presetId}`,
+    `Asset kind: ${contract.assetKind}`,
+    `Workflow lane: ${contract.workflowLane}`,
+    `Frame semantics: ${contract.frameSemantics}`,
+    `Camera: ${contract.camera}`,
+    `Style: ${contract.customStyle || contract.stylePreset}`,
+    `Cell: ${contract.cell.width}x${contract.cell.height}`,
+    !contract.transparent
+      ? 'Background: maintain the background requested in the prompt or source image, including any existing alpha.'
+      : contract.backgroundRemoval === 'chroma'
+        ? `Background: legacy key color ${contract.chromaKey}. This is a key color for a later import, not transparent pixels.`
+        : 'Background: native transparency. Do not paint a green, blue, cyan, or magenta backdrop.',
+    '',
+    'Generate exactly one horizontal row strip for this state.',
+    'Keep the character or asset identity, scale, baseline, outline weight, and palette stable.',
+    contract.frameSemantics === 'temporal'
+      ? 'Frames are temporal phases in order. Preserve contact points and use a coherent motion arc.'
+      : contract.frameSemantics === 'tiles'
+        ? 'Frames are adjacent tile states. Preserve edge continuity, projection, and pivot.'
+        : 'Frames are distinct items or variants. Do not imply animation between slots.',
+    'Keep every frame upright at the requested camera and scale. Do not rotate or resize individual frames.',
+    'Use clean slot separation. No text, labels, guide marks, watermarks, or merged atlas pages.',
+    '',
+    `Sprite Atlas Run: ${runId}`,
+  ].join('\n');
 }

@@ -40,7 +40,7 @@ export const buildSpec: ExtensionWorkflowDefinition['buildSpec'] = ({
   params,
   references,
 }) => {
-  const contract = createAnimationSequenceContract(params);
+  const contract = createAnimationSequenceContract(params.composeFrame ? { ...params, prompt } : params);
   const plan = createAnimationSequenceFramePlan(contract);
   const frame = selectFrame(plan, params.frameId, params.frameIndex);
   const correcting = params.correctionMode === true;
@@ -111,7 +111,7 @@ export const buildSpec: ExtensionWorkflowDefinition['buildSpec'] = ({
   return {
     dimensions: contract.dimensions,
     task: correcting ? 'image_edit' : 'image_generate',
-    prompt,
+    prompt: params.composeFrame ? frame.prompt : prompt,
     negativePrompt,
     directives: {
       protocol: 'recipe-provider-directives/v1',

@@ -34,7 +34,7 @@
 
 .as-field { display: grid; gap: 6px; min-width: 0; }
 .as-field > span { padding-left: 4px; color: var(--wb-muted); font-size: var(--type-xs, 12px); font-weight: 600; }
-.as-field :is(textarea, input) {
+.as-field :is(textarea, input, [data-prompt-editor]) {
   width: 100%;
   min-width: 0;
   padding: 10px 12px;

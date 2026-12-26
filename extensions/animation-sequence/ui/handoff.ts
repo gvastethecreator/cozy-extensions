@@ -40,7 +40,7 @@ export function prepareHandoff(run: Run, frame: Frame, prompt: string, correctio
   if (!prompt.trim() || refs.missing.length) return null;
   return {
     runId: run.id,
-    prompt,
+    prompt: prompt === frame.prompt ? contract.prompt : prompt,
     // A reopened run keeps its own background even if the current draft is different.
     outputBackground: contract.background === 'transparent' ? 'transparent' : 'workflow',
     referenceImageIds: refs.images,
@@ -54,9 +54,9 @@ export function prepareHandoff(run: Run, frame: Frame, prompt: string, correctio
         motionPreset: contract.motionPreset,
         motionView: contract.motionView,
       }),
-      prompt: contract.prompt,
+      ...(prompt === frame.prompt ? { composeFrame: true } : { prompt: contract.prompt }),
       identityAnchor: contract.identityAnchor,
-      motionDriver: contract.motionDriver,
+      ...(!contract.motionFromPrompt && { motionDriver: contract.motionDriver }),
       frameCount: contract.frameCount,
       fps: contract.fps,
       aspectRatio: contract.aspectRatio,

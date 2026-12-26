@@ -71,6 +71,7 @@ export interface AnimationSequenceContract {
   prompt: string;
   identityAnchor: string;
   motionDriver: string;
+  motionFromPrompt?: boolean;
   frameCount: number;
   fps: number;
   aspectRatio: AnimationSequenceAspectRatio;
@@ -457,6 +458,7 @@ export function createAnimationSequenceContract(
       'identityAnchor',
       'Preserve the primary subject, silhouette, proportions, palette, and defining details.',
     ),
+    ...(!readString(input, 'motionDriver') && { motionFromPrompt: true }),
     motionDriver: readString(input, 'motionDriver', readString(input, 'prompt', DEFAULT_PROMPT)),
     frameCount: motion?.order.length ?? clampInt(readNumber(input, 'frameCount', 8), 2, 48),
     fps: motion?.fps ?? clampInt(readNumber(input, 'fps', 12), 1, 30),

@@ -33,7 +33,8 @@
 .pb-controls summary, .pb-check, .pb-editor button { cursor: pointer; }
 .pb-actions button { white-space: normal; }
 .pb-brief, .pb-axes, .pb-diagram { display: grid; gap: 8px; }
-.pb-brief textarea {
+.pb-brief [data-prompt-editor] {
+  --instruction-padding: 18px;
   width: 100%;
   resize: vertical;
   border: 1px solid var(--wb-line);

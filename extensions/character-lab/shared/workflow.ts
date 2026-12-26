@@ -165,16 +165,26 @@ export const buildSpec: ExtensionWorkflowDefinition['buildSpec'] = ({
         ]
       : []),
   ];
+  const instructionFields: string[] = [];
   // Create also stored actionPrompt in older recipes. Its brief may have been edited or expanded.
   if (typeof params.actionPrompt !== 'string') {
     const hasSource = references.length > 0;
+    const controls = resolveCharacterLabControls({
+      ...params,
+      mode: action.mode,
+      category: action.category,
+      actionId: action.id,
+      hasSource,
+    });
+    const transparent = resolveCharacterLabOutputBackground(action.id, outputBackground === 'transparent' ? 'transparent' : 'workflow') === 'transparent';
+    instructionFields.push('subject', 'additionalPrompt');
+    for (const [key, value] of Object.entries(controls)) {
+      if (!value || key === 'labAspectRatio') continue;
+      if (key === 'backgroundColor' && (transparent || (hasSource && action.mode !== 'spritesheets'))) continue;
+      instructionFields.push(key);
+    }
     const value = buildCharacterLabPrompt(action, {
-      ...resolveCharacterLabControls({
-        ...params,
-        mode: action.mode,
-        category: action.category,
-        hasSource,
-      }),
+      ...controls,
       subject: typeof params.subject === 'string' ? params.subject : '',
       additionalPrompt: typeof params.additionalPrompt === 'string' ? params.additionalPrompt : '',
       outputBackground: outputBackground === 'transparent' ? 'transparent' : 'workflow',
@@ -184,6 +194,7 @@ export const buildSpec: ExtensionWorkflowDefinition['buildSpec'] = ({
     directives.push({ label: 'Instructions', value });
   }
   return {
+    instructionFields,
     task:
       task ??
       (action.task === 'sprite_sheet'

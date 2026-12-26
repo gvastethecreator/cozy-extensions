@@ -45,7 +45,7 @@ export function DraftSettings({
   busy: boolean;
 }) {
   const { t } = host;
-  const { ControlDropdown } = uiComponents(host);
+  const { ControlDropdown, InstructionEditor } = uiComponents(host);
   const { params, setParams } = props;
   const [kind, filter] = useState('all');
   const customStyle = params.stylePreset === 'custom' && typeof params.customStyle === 'string'
@@ -74,12 +74,13 @@ export function DraftSettings({
           />
         </div>
         {contract.stylePreset === 'custom' && (
-          <textarea
+          <InstructionEditor
             rows={3}
-            aria-label={t('customStyle')}
+            disabled={busy}
+            label={t('customStyle')}
             placeholder={t('customStyle')}
             value={customStyle}
-            onChange={(e) => setParams({ ...params, stylePreset: 'custom', customStyle: e.currentTarget.value })}
+            onChange={(value) => setParams({ ...params, stylePreset: 'custom', customStyle: value })}
           />
         )}
         <div role="group" aria-label={t('preset')} className="sa-presets">
