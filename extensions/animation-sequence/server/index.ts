@@ -1,6 +1,9 @@
 import type { RunStep, RunSnapshot } from '@cozy-extensions/sdk';
 import { editorAction, stepState } from '../../shared/agentRun';
-import { createAnimationSequenceContract, createAnimationSequenceFramePlan } from '../shared/contract';
+import {
+  createAnimationSequenceContract,
+  createAnimationSequenceFramePlan,
+} from '../shared/contract';
 import { prepareHandoff, references } from '../ui/handoff';
 import { defineServer, defineTool, ToolError } from '@cozy-extensions/sdk';
 import { RECIPE_ID, buildSpec } from '../shared/workflow';
@@ -37,7 +40,14 @@ export default defineServer((ctx) => {
         check(frame.index === index && frame.status === 'generated' && frame.framePath);
         return { file: frame.framePath, ...dimensions };
       });
-      return { ...dimensions, columns: strips.length, rows: 1, strips, temporal: true, motion: motionPreset };
+      return {
+        ...dimensions,
+        columns: strips.length,
+        rows: 1,
+        strips,
+        temporal: true,
+        motion: motionPreset,
+      };
     },
   });
   const { runs, edit, reconcile, jobs } = runService(ctx, store, files);
@@ -71,7 +81,10 @@ export default defineServer((ctx) => {
             width,
             height,
             thumbnailUrl:
-              'images/' + encodeURIComponent(id) + '?workspaceId=' + encodeURIComponent(workspaceId),
+              'images/' +
+              encodeURIComponent(id) +
+              '?workspaceId=' +
+              encodeURIComponent(workspaceId),
           }));
         return Response.json({ images, nextCursor: page.nextCursor });
       }
@@ -86,7 +99,8 @@ export default defineServer((ctx) => {
       if (!id) return Response.json({ runs: await store.list(workspaceId) });
       const run = await store.load(id, workspaceId);
       if (!action) return Response.json(view(run));
-      if (action === 'files' && frameId === 'gif') return image(await files.gifBytes(run), 'image/gif');
+      if (action === 'files' && frameId === 'gif')
+        return image(await files.gifBytes(run), 'image/gif');
       const frame = run.frames.find((f) => f.id === frameId);
       check(action === 'frames' && frame);
       if (resource === 'prompt') {
@@ -144,7 +158,12 @@ export default defineServer((ctx) => {
             offers.set(file, { jobId: owner.id, runId: id, workspaceId });
             if (offers.size > 128) offers.delete(offers.keys().next().value!);
           }
-          return Response.json({ run: result, export: result.exports[0], file, jobId: owner?.id ?? null });
+          return Response.json({
+            run: result,
+            export: result.exports[0],
+            file,
+            jobId: owner?.id ?? null,
+          });
         }
         default:
           throw new ToolError('unknown_route', 'Unknown sequence operation.', 404);
@@ -232,7 +251,11 @@ export default defineServer((ctx) => {
       const frame = plan.frames.find((f) => f.id === next.id)!;
       const handoff = prepareHandoff(view(saved), frame, frame.prompt, false);
       if (handoff)
-        snapshot.handoff = { ...handoff, aspectRatio: contract.aspectRatio, imageSize: contract.imageSize };
+        snapshot.handoff = {
+          ...handoff,
+          aspectRatio: contract.aspectRatio,
+          imageSize: contract.imageSize,
+        };
     }
     return snapshot;
   };

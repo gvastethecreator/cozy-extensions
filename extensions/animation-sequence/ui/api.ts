@@ -29,7 +29,8 @@ export function sequenceApi(host: ExtensionUiHost, workspaceId: string) {
     create: (input: CreateAnimationSequenceRunRequest) => post<Run>('runs', input),
     prompt: (id: string, f: string) =>
       host.api.json<AnimationSequenceFramePromptResponse>(scope(frame(id, f) + '/prompt')),
-    images: (cursor: string) => host.api.json<Page>(scope('images', cursor ? { cursor } : undefined)),
+    images: (cursor: string) =>
+      host.api.json<Page>(scope('images', cursor ? { cursor } : undefined)),
     attach: (id: string, frameId: string, catalogImageId: string, expectedUpdatedAt: string) =>
       post<Run>(run(id) + '/attach-frame', { frameId, catalogImageId, expectedUpdatedAt }),
     sync: (id: string) => post<Run>(run(id) + '/reconcile'),
@@ -40,8 +41,7 @@ export function sequenceApi(host: ExtensionUiHost, workspaceId: string) {
         loop: contract.cyclic,
         allowReduced: gifDimensions(contract).reduced,
       }),
-    frameUrl: (id: string, f: string, revision: string) =>
-      host.api.url(image(id, f, revision)),
+    frameUrl: (id: string, f: string, revision: string) => host.api.url(image(id, f, revision)),
     async framePng(id: string, f: string, revision: string, signal: AbortSignal) {
       const response = await host.api.fetch(image(id, f, revision), { signal });
       if (!response.ok) throw new Error();

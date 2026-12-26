@@ -109,9 +109,13 @@ export default defineUi((host) => {
     const refs = references(plan, selected, active?.frames ?? [], false);
     const capacity = Math.max(0, ANIMATION_SEQUENCE_MAX_REQUEST_IMAGES - refs.images.length);
     const shared = Math.min(props.references, capacity);
-    const minSheets = Math.min(...plan.frames.map(item =>
-      ANIMATION_SEQUENCE_MAX_REQUEST_IMAGES - references(plan, item, [], false).required.length));
-    const sheetWarning = props.references > minSheets ? t('sheetLimit',{ n:minSheets }) : null;
+    const minSheets = Math.min(
+      ...plan.frames.map(
+        (item) =>
+          ANIMATION_SEQUENCE_MAX_REQUEST_IMAGES - references(plan, item, [], false).required.length,
+      ),
+    );
+    const sheetWarning = props.references > minSheets ? t('sheetLimit', { n: minSheets }) : null;
     const generationDisabled =
       busy ||
       unavailable ||
@@ -604,50 +608,56 @@ export default defineUi((host) => {
             disabled={unavailable ? busy || loading : blocked || !!need}
             hint={unavailable ? state : need || state}
             execute={unavailable ? () => select('', selected.id) : execute}
-            controls={unavailable ? (
-              <div className="run-line">
-                <strong>{t('frame', { n: selected.ordinal })}</strong>
-                <span>{contract.frameCount} · {contract.fps} FPS</span>
-                <span>{t(contract.method)}</span>
-              </div>
-            ) : (
-              <>
+            controls={
+              unavailable ? (
                 <div className="run-line">
-                  <strong>{example ? t('runPreview') : t('frame', { n: selected.ordinal })}</strong>
+                  <strong>{t('frame', { n: selected.ordinal })}</strong>
                   <span>
-                    {contract.dimensions.width} × {contract.dimensions.height} px
+                    {contract.frameCount} · {contract.fps} FPS
                   </span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => inspect(!details)}
-                  >
-                    {t(details ? 'runViewer' : 'runDetails')}
-                  </Button>
-                  {!id && !prompt && (
+                  <span>{t(contract.method)}</span>
+                </div>
+              ) : (
+                <>
+                  <div className="run-line">
+                    <strong>
+                      {example ? t('runPreview') : t('frame', { n: selected.ordinal })}
+                    </strong>
+                    <span>
+                      {contract.dimensions.width} × {contract.dimensions.height} px
+                    </span>
                     <Button
                       type="button"
                       size="sm"
                       variant="secondary"
-                      onClick={() => {
-                        props.setPrompt(t('runSample'));
-                        const nextParams: Record<string, unknown> = {
-                          ...params,
-                          frameCount: 8,
-                          aspectRatio: '16:9',
-                        };
-                        delete nextParams.motionPreset;
-                        setParams(nextParams);
-                      }}
+                      onClick={() => inspect(!details)}
                     >
-                      {t('runExample')}
+                      {t(details ? 'runViewer' : 'runDetails')}
                     </Button>
-                  )}
-                </div>
-                {transport}
-              </>
-            )}
+                    {!id && !prompt && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          props.setPrompt(t('runSample'));
+                          const nextParams: Record<string, unknown> = {
+                            ...params,
+                            frameCount: 8,
+                            aspectRatio: '16:9',
+                          };
+                          delete nextParams.motionPreset;
+                          setParams(nextParams);
+                        }}
+                      >
+                        {t('runExample')}
+                      </Button>
+                    )}
+                  </div>
+                  {transport}
+                </>
+              )
+            }
           >
             <div className="cv as-editor">
               {result && <Notice tone={result.error ? 'error' : 'note'}>{result.message}</Notice>}
@@ -740,7 +750,11 @@ export default defineUi((host) => {
                           locked={blocked || currentJob}
                           submit={submit}
                           attach={(image) => {
-                            if (frame) mutate(() => api.attach(id, frame.id, image, frame.updatedAt), 'attached');
+                            if (frame)
+                              mutate(
+                                () => api.attach(id, frame.id, image, frame.updatedAt),
+                                'attached',
+                              );
                           }}
                           gallery={attachment === key}
                           showGallery={(open) => attach(open ? key : '')}

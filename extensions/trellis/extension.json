@@ -19,10 +19,7 @@
       "entry": "ui/index.js",
       "mode": "module"
     },
-    "permissions": [
-      "providers.presets",
-      "workflows.contribute"
-    ],
+    "permissions": ["providers.presets", "workflows.contribute"],
     "contributes": {
       "providerPresets": [
         {
@@ -60,14 +57,10 @@
           "card": "assets/trellis.webp",
           "tasks": {
             "default": "model_generate",
-            "supported": [
-              "model_generate"
-            ]
+            "supported": ["model_generate"]
           },
           "requires": {
-            "features": [
-              "model_output"
-            ]
+            "features": ["model_output"]
           },
           "parameters": "schemas/trellis.params.json",
           "references": {

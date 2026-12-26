@@ -51,7 +51,9 @@ export default defineServer((ctx) => {
       const row = rows[idx];
       const shape = atlasDimensions(run.contract);
       check(shape.fits && Number.isInteger(columns) && columns > 0 && columns <= 64);
-      const manifest = JSON.parse((await store.read(run.paths.manifestPath, 1024 * 1024)).toString());
+      const manifest = JSON.parse(
+        (await store.read(run.paths.manifestPath, 1024 * 1024)).toString(),
+      );
       const layout = manifest.frame_layout?.[idx];
       check(
         manifest.mode === 'generated_art' &&
@@ -111,9 +113,14 @@ export default defineServer((ctx) => {
     if (kind === 'grid') {
       if (request.method === 'GET' && id === 'source' && action && parts.length === 3)
         return edit(() =>
-          grid(workspaceId, 'source', { catalogImageId: action, sourceHash: url.searchParams.get('v') }),
+          grid(workspaceId, 'source', {
+            catalogImageId: action,
+            sourceHash: url.searchParams.get('v'),
+          }),
         );
-      check(request.method === 'POST' && parts.length === 2 && (id === 'inspect' || id === 'export'));
+      check(
+        request.method === 'POST' && parts.length === 2 && (id === 'inspect' || id === 'export'),
+      );
       const input = await body(request);
       check(input.workspaceId === undefined || input.workspaceId === workspaceId);
       return edit(() => grid(workspaceId, id, input));
@@ -132,7 +139,10 @@ export default defineServer((ctx) => {
             width,
             height,
             thumbnailUrl:
-              'images/' + encodeURIComponent(id) + '?workspaceId=' + encodeURIComponent(workspaceId),
+              'images/' +
+              encodeURIComponent(id) +
+              '?workspaceId=' +
+              encodeURIComponent(workspaceId),
           }));
         return Response.json({ images, nextCursor: page.nextCursor });
       }
@@ -161,12 +171,14 @@ export default defineServer((ctx) => {
         return image(await store.read(run.paths.atlasPath), 'image/png');
       if (kindOrId === 'manifest' && hasAtlas(run))
         return image(await store.read(run.paths.manifestPath), 'application/json');
-      if (kindOrId === 'fixture' && run.fixture) return image(await store.read(run.fixture), 'image/png');
+      if (kindOrId === 'fixture' && run.fixture)
+        return image(await store.read(run.fixture), 'image/png');
       const row = run.rows.find((r) => r.id === resource);
       check(row);
       if (kindOrId === 'frame')
         return image(await store.read(framePath(run, row, Number(frame))), 'image/png');
-      if (kindOrId === 'layout-guide') return image(await store.read(row.layoutGuidePath), 'image/png');
+      if (kindOrId === 'layout-guide')
+        return image(await store.read(row.layoutGuidePath), 'image/png');
       if (kindOrId === 'repeat' && run.repeats?.[row.id])
         return image(await store.read(run.repeats[row.id]), 'image/png');
       check(kindOrId === 'strip' && row.rawPath);
@@ -196,7 +208,10 @@ export default defineServer((ctx) => {
             'The row changed. Refresh the atlas before replacing it.',
           );
           if (input.blocked) {
-            const { reasonKind, userMessage, suggestion } = input.blocked as Record<string, unknown>;
+            const { reasonKind, userMessage, suggestion } = input.blocked as Record<
+              string,
+              unknown
+            >;
             check(
               typeof reasonKind === 'string' &&
                 isSpriteAtlasBlockedReasonKind(reasonKind) &&
@@ -277,7 +292,8 @@ export default defineServer((ctx) => {
     if (action === 'start') id = (await post('', params)).id;
     if (id && action !== 'start') {
       await post('reconcile');
-      if (action === 'attach') await post('import-row', { rowId: input.stepId, catalogImageId: input.imageId });
+      if (action === 'attach')
+        await post('import-row', { rowId: input.stepId, catalogImageId: input.imageId });
     }
     if (id && ['start', 'cancel', 'continue', 'retry'].includes(action)) {
       await edit(async () => {

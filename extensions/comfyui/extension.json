@@ -19,10 +19,7 @@
       "entry": "ui/index.js",
       "mode": "module"
     },
-    "permissions": [
-      "providers.presets",
-      "comfy.launch"
-    ],
+    "permissions": ["providers.presets", "comfy.launch"],
     "mcpToolPrefix": "comfyui_",
     "tools": [
       {

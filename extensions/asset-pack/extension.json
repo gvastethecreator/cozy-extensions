@@ -19,12 +19,7 @@
       "entry": "ui/index.js",
       "mode": "module"
     },
-    "permissions": [
-      "workflows.contribute",
-      "catalog.read",
-      "images.process",
-      "storage"
-    ],
+    "permissions": ["workflows.contribute", "catalog.read", "images.process", "storage"],
     "mcpToolPrefix": "assetpack_",
     "tools": [
       {
@@ -55,9 +50,7 @@
           "card": "assets/asset-pack.webp",
           "tasks": {
             "default": "image_generate",
-            "supported": [
-              "image_generate"
-            ]
+            "supported": ["image_generate"]
           },
           "parameters": "schemas/asset-pack.params.json",
           "references": {

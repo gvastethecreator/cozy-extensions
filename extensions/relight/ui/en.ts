@@ -61,8 +61,7 @@ export const relightEn = {
   'relight.relief.needsGuide': 'Relief travels in the light guide. Turn the guide on to use it.',
   'relight.relief.failed': 'No relief · Retry',
   'relight.guide': 'Light guide',
-  'relight.guide.hint':
-    'Sends the lighting preview as a second image in the same request.',
+  'relight.guide.hint': 'Sends the lighting preview as a second image in the same request.',
   'relight.likeness.chatgptHint':
     'ChatGPT can redraw details or move the framing. Compare with the original before you keep it.',
   'relight.versions': 'Versions',

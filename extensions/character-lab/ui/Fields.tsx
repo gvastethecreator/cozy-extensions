@@ -245,7 +245,9 @@ export function Source({
       </div>
       {references > 4 ? (
         <p role="status">{t('tooManyRefs', { count: references - 1 })}</p>
-      ) : references > 1 && <p>{t('refsHint')}</p>}
+      ) : (
+        references > 1 && <p>{t('refsHint')}</p>
+      )}
     </div>
   );
 }

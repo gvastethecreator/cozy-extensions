@@ -16,7 +16,10 @@ const LINES = {
   plus: ['M12 5v14', 'M5 12h14'],
   minus: ['M5 12h14'],
   close: ['M18 6l-12 12', 'M6 6l12 12'],
-  repeat: ['M4 12v-3a3 3 0 0 1 3 -3h13m-3 -3l3 3l-3 3', 'M20 12v3a3 3 0 0 1 -3 3h-13m3 3l-3 -3l3 -3'],
+  repeat: [
+    'M4 12v-3a3 3 0 0 1 3 -3h13m-3 -3l3 3l-3 3',
+    'M20 12v3a3 3 0 0 1 -3 3h-13m3 3l-3 -3l3 -3',
+  ],
   sort: ['M3 9l4 -4l4 4m-4 -4v14', 'M21 15l-4 4l-4 -4m4 4v-14'],
   braces: [
     'M7 4a2 2 0 0 0 -2 2v3a2 3 0 0 1 -2 3a2 3 0 0 1 2 3v3a2 2 0 0 0 2 2',
@@ -48,7 +51,11 @@ const LINES = {
   spinner: ['M12 3a9 9 0 1 0 9 9'],
   refresh: ['M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4', 'M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4'],
   stop: ['M5 7a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -10'],
-  link: ['M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6', 'M11 13l9 -9', 'M15 4h5v5'],
+  link: [
+    'M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6',
+    'M11 13l9 -9',
+    'M15 4h5v5',
+  ],
   history: ['M12 7v5l3 3', 'M13 20.94a9 9 0 1 0 -4.087 -.49', 'M4 21h5v-5'],
   adjust: [
     'M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
@@ -61,7 +68,10 @@ const LINES = {
     'M4 18l11 0',
     'M19 18l1 0',
   ],
-  picker: ['M11 7l6 6', 'M4 16l11.7 -11.7a1 1 0 0 1 1.4 0l2.6 2.6a1 1 0 0 1 0 1.4l-11.7 11.7h-4v-4'],
+  picker: [
+    'M11 7l6 6',
+    'M4 16l11.7 -11.7a1 1 0 0 1 1.4 0l2.6 2.6a1 1 0 0 1 0 1.4l-11.7 11.7h-4v-4',
+  ],
 } as const;
 const SHAPES = {
   photo:
@@ -83,7 +93,13 @@ export function Icon({ name, size = 16 }: { name: ViewIcon; size?: number }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
       {lines ? (
-        <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <g
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           {lines.map((d) => (
             <path key={d} d={d} />
           ))}
@@ -179,7 +195,15 @@ export function ViewHeader({
 }
 
 /** A label on the left, its value or control on the right. */
-export function Row({ label, info, children }: { label: ReactNode; info?: string; children: ReactNode }) {
+export function Row({
+  label,
+  info,
+  children,
+}: {
+  label: ReactNode;
+  info?: string;
+  children: ReactNode;
+}) {
   return (
     <div className="cv-row">
       <span className="cv-row-label">
@@ -339,7 +363,8 @@ export function Popover({
     const closeOutside = (event: PointerEvent | FocusEvent) => {
       const target = event.target as Element;
       // A Studio dropdown inside the panel draws its list outside of it.
-      if (!root.current?.contains(target) && !target.closest?.('[role="listbox"]')) close.current(false);
+      if (!root.current?.contains(target) && !target.closest?.('[role="listbox"]'))
+        close.current(false);
     };
     document.addEventListener('pointerdown', closeOutside, true);
     document.addEventListener('focusin', closeOutside, true);

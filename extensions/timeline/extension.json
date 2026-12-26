@@ -19,10 +19,7 @@
       "entry": "ui/index.js",
       "mode": "module"
     },
-    "permissions": [
-      "workflows.contribute",
-      "catalog.read"
-    ],
+    "permissions": ["workflows.contribute", "catalog.read"],
     "contributes": {
       "workflows": [
         {
@@ -44,15 +41,10 @@
           "card": "assets/timeline.webp",
           "tasks": {
             "default": "image_generate",
-            "supported": [
-              "image_generate",
-              "image_edit"
-            ]
+            "supported": ["image_generate", "image_edit"]
           },
           "requires": {
-            "features": [
-              "multi_reference"
-            ]
+            "features": ["multi_reference"]
           },
           "parameters": "schemas/timeline.params.json",
           "references": {

@@ -19,9 +19,7 @@
       "entry": "ui/index.js",
       "mode": "module"
     },
-    "permissions": [
-      "workflows.contribute"
-    ],
+    "permissions": ["workflows.contribute"],
     "contributes": {
       "workflows": [
         {
@@ -50,11 +48,7 @@
           "card": "assets/character-lab.webp",
           "tasks": {
             "default": "image_generate",
-            "supported": [
-              "image_generate",
-              "image_edit",
-              "sprite_sheet"
-            ]
+            "supported": ["image_generate", "image_edit", "sprite_sheet"]
           },
           "parameters": "schemas/lab.params.json",
           "references": {
@@ -69,9 +63,7 @@
             "dock": "workflow"
           },
           "requires": {
-            "features": [
-              "exact_layout"
-            ]
+            "features": ["exact_layout"]
           },
           "views": [
             {

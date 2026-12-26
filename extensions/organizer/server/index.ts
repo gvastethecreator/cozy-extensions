@@ -21,7 +21,8 @@ import runtimeCatalog from '../runtime/catalog.json' with { type: 'json' };
 type Input = Record<string, unknown>;
 
 /** The size of the model Studio recommends, as the plan settings show it beside Download. */
-const { model, mmproj } = runtimeCatalog.models.find((entry) => entry.recommended) ?? runtimeCatalog.models[0]!;
+const { model, mmproj } =
+  runtimeCatalog.models.find((entry) => entry.recommended) ?? runtimeCatalog.models[0]!;
 const downloadBytes = model.size + mmproj.size;
 
 /** Errors as `{ error, code }`; a ToolError keeps its status, anything else is a 500. */
@@ -78,7 +79,10 @@ export default defineServer((ctx) => {
     try {
       patch = parseSettingsPatch(input);
     } catch (error) {
-      throw new ToolError('invalid_request', error instanceof Error ? error.message : String(error));
+      throw new ToolError(
+        'invalid_request',
+        error instanceof Error ? error.message : String(error),
+      );
     }
     const current = await getSettings();
     const next = { ...current, ...patch };
@@ -99,7 +103,10 @@ export default defineServer((ctx) => {
     const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
     const method = request.method;
     if (parts[0] === 'settings' && parts.length === 1) {
-      if (method === 'GET') return Response.json(await settingsWithLists(url.searchParams.get('wildcardQuery') ?? undefined));
+      if (method === 'GET')
+        return Response.json(
+          await settingsWithLists(url.searchParams.get('wildcardQuery') ?? undefined),
+        );
       if (method === 'PUT') return Response.json(await updateSettings(await bodyOf(request)));
     }
     if (parts[0] === 'vision-status' && parts.length === 1 && method === 'GET') {
@@ -136,10 +143,12 @@ export default defineServer((ctx) => {
       });
     }
     if (parts[0] !== 'plans') return Response.json({ error: 'Not found' }, { status: 404 });
-    if (parts.length === 1 && method === 'GET') return Response.json({ plans: store.list(20), running: runningPlan(plans) });
+    if (parts.length === 1 && method === 'GET')
+      return Response.json({ plans: store.list(20), running: runningPlan(plans) });
     if (parts.length === 2 && parts[1] === 'suggest' && method === 'POST')
       return Response.json(await suggestPlan(plans, await bodyOf(request)));
-    if (parts.length === 2 && method === 'GET') return Response.json(getPlan(plans, { planId: parts[1] }));
+    if (parts.length === 2 && method === 'GET')
+      return Response.json(getPlan(plans, { planId: parts[1] }));
     if (parts.length === 3 && method === 'POST') {
       const planId = parts[1];
       if (parts[2] === 'confirm') {
@@ -149,7 +158,9 @@ export default defineServer((ctx) => {
           planId,
           body.groups === undefined ? undefined : { groups: body.groups },
         );
-        return Response.json(body.apply === true ? await applyPlan(plans, confirmed.id, 'ui') : confirmed);
+        return Response.json(
+          body.apply === true ? await applyPlan(plans, confirmed.id, 'ui') : confirmed,
+        );
       }
       if (parts[2] === 'undo') return Response.json(await undoPlan(plans, planId));
       if (parts[2] === 'dismiss') return Response.json(await dismissPlan(plans, planId));

@@ -53,7 +53,8 @@ export function atlasApi(host: ExtensionUiHost, workspaceId: string) {
       host.api.json<{ rowId: string; prompt: string }>(
         scope(run(id) + '/rows/' + encodeURIComponent(row) + '/prompt'),
       ),
-    images: (cursor: string) => host.api.json<Page>(scope('images', cursor ? { cursor } : undefined)),
+    images: (cursor: string) =>
+      host.api.json<Page>(scope('images', cursor ? { cursor } : undefined)),
     create: (input: CreateSpriteAtlasRunRequest) => post('runs', input),
     attach: (id: string, input: ImportSpriteAtlasRowRequest, expectedUpdatedAt: string) =>
       post(run(id) + '/import-row', { ...input, expectedUpdatedAt }),

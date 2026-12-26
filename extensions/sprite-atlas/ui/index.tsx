@@ -575,13 +575,19 @@ export default defineUi((host) => {
         title={t('title')}
         rail={controls}
         queue={queue}
-        controls={unavailable ? (
-          <div className="run-line">
-            <strong>{t('preset.' + draft.presetId)}</strong>
-            {selected && <span>{rowName(t, selected.id)}</span>}
-            <span>{draft.cell.width} × {draft.cell.height} px</span>
-          </div>
-        ) : dock}
+        controls={
+          unavailable ? (
+            <div className="run-line">
+              <strong>{t('preset.' + draft.presetId)}</strong>
+              {selected && <span>{rowName(t, selected.id)}</span>}
+              <span>
+                {draft.cell.width} × {draft.cell.height} px
+              </span>
+            </div>
+          ) : (
+            dock
+          )
+        }
         execute={unavailable ? () => select('', selected?.id) : execute}
         label={unavailable ? t('useSettings') : label}
         disabled={unavailable ? busy || loading : blocked || !!need}
@@ -688,20 +694,27 @@ export default defineUi((host) => {
                   variants={variants}
                   chooseVariants={(n) => setParams({ ...last.current, variantsPerRow: n })}
                   attach={(catalogImageId) =>
-                    mutate(() => api.attach(id, { rowId: row.id, catalogImageId }, row.updatedAt), 'attached')
+                    mutate(
+                      () => api.attach(id, { rowId: row.id, catalogImageId }, row.updatedAt),
+                      'attached',
+                    )
                   }
                   block={() =>
                     mutate(
                       () =>
-                        api.attach(id, {
-                          rowId: row.id,
-                          blocked: {
-                            status: 'blocked',
-                            reasonKind: 'imagegen_unavailable',
-                            userMessage: t('blockedMessage'),
-                            suggestion: t('blockedHint'),
+                        api.attach(
+                          id,
+                          {
+                            rowId: row.id,
+                            blocked: {
+                              status: 'blocked',
+                              reasonKind: 'imagegen_unavailable',
+                              userMessage: t('blockedMessage'),
+                              suggestion: t('blockedHint'),
+                            },
                           },
-                        }, row.updatedAt),
+                          row.updatedAt,
+                        ),
                       'rowBlocked',
                     )
                   }
