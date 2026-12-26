@@ -7,7 +7,7 @@ description: "Use Character Lab for a pose or variation of one character. Choose
 
 ## Requirements
 
-Pick a clear image for identity. Source-dependent actions need an image. Check `studio_providers()` for a ready provider that supports this task. Put the identity image first.
+For poses, describe the character or use a clear reference. Effects require a source image. Check `studio_providers()` for a ready provider that supports this task. Put the identity image first.
 
 ## Steps
 
