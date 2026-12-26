@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "id": "cozy.comfyui",
   "kind": "code",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "studio": ">=1.0.0-beta.1",
   "title": "ComfyUI Starters",
-  "description": "Ready-to-use models for ComfyUI, which you can start and stop from Studio.",
+  "description": "Choose a preset and start or stop a local ComfyUI server. Models download separately.",
   "labels": {
     "es": {
       "title": "Flujos iniciales de ComfyUI",
-      "description": "Modelos listos para ComfyUI, que inicias y detienes desde Studio."
+      "description": "Elige un ajuste e inicia o detén un servidor local de ComfyUI. Los modelos se descargan aparte."
     }
   },
   "code": {

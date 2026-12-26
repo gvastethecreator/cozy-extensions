@@ -4,6 +4,7 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
+- **ComfyUI Starters 1.3.4** — Clarifies that the presets do not include model downloads.
 - **Character Lab 1.3.4** — Clarifies when a source image is required.
 - **Visual Perception 1.1.4** — Distinguishes the grayscale depth example from the requested color map and explains the two other workflows.
 - **Camera View 1.0.6** — Asks you to remove unsupported references before generation.
