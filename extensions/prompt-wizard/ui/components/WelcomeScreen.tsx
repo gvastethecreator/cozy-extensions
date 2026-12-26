@@ -220,7 +220,11 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
           <section aria-labelledby="start-title" className="space-y-(--pw-gutter)">
             <div className="flex flex-wrap items-center justify-between gap-3">
               {/* The explanation is the title's tooltip, not a second line. */}
-              <h1 id="start-title" className="wizard-heading flex items-center gap-1.5">
+              <h1
+                id="start-title"
+                aria-label={t('promptWizard.shell.welcome.title')}
+                className="wizard-heading flex items-center gap-1.5"
+              >
                 {t('promptWizard.shell.welcome.title')}
                 <SettingsInfo
                   label={t('promptWizard.shell.welcome.title')}
@@ -305,13 +309,13 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                   </span>
                 </div>
                 <div className="flex gap-2 overflow-x-auto pb-1">
-                  {libraryRecent.map((img) => (
+                  {libraryRecent.map((img, index) => (
                     <button
                       key={img.id}
                       type="button"
                       disabled={isBusy}
                       data-tooltip={img.prompt || t('promptWizard.shell.welcome.library.analyze')}
-                      aria-label={t('promptWizard.shell.welcome.library.analyze')}
+                      aria-label={`${t('promptWizard.shell.welcome.library.analyze')} ${index + 1} · ${img.name}`}
                       onClick={() => void start(() => analyzeCatalogImages([img.id]))}
                       className="group relative size-16 shrink-0 overflow-hidden rounded-lg border border-app-line bg-app-surface hover:border-[color:var(--wb-accent)]"
                     >
