@@ -4,6 +4,7 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
+- **Prompt Wizard 0.2.5** — Keeps words intact when matching styles and naming video prompt downloads across languages.
 - **Organizer 0.5.7** — Matches whole words in guidance, topics and collection names across writing systems.
 - **Visual Perception 1.1.3** — Keeps the reference upload visible beside the example in short preview areas.
 - **Image Search 0.1.2** — Shows the workspace total when reopening a partially indexed workspace with indexing paused.

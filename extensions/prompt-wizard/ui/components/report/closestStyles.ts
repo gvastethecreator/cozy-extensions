@@ -34,7 +34,8 @@ const STOP_WORDS = new Set(
 function tokenize(text: string): string[] {
   return text
     .toLowerCase()
-    .split(/[^a-z0-9]+/u)
+    .normalize('NFC')
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
     .filter((token) => token.length >= 3 && !STOP_WORDS.has(token));
 }
 

@@ -15,15 +15,13 @@ interface VideoPromptTabProps {
 }
 
 function slug(text: string) {
-  return (
-    text
-      .normalize('NFKD')
-      .replace(/[^\w\s-]/g, '')
-      .trim()
-      .replace(/\s+/g, '-')
-      .toLowerCase()
-      .slice(0, 48) || 'video'
-  );
+  const name = text
+    .normalize('NFKC')
+    .replace(/[^\p{L}\p{M}\p{N}_\s-]/gu, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .toLowerCase();
+  return Array.from(name).slice(0, 48).join('') || 'video';
 }
 
 function extension(media: UploadedMedia) {
