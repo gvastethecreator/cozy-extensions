@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "en": [
     "In Create, click Sprite Sheet.",
-    "Add a source image or specify the view and style.",
+    "Add a source image or choose From prompt, then check the view and style.",
     "Choose a grid size.",
     "Generate a sheet to check the spacing between frames."
   ],
   "es": [
     "En Crear, pulsa Hoja de sprites.",
-    "Añade una imagen de origen o indica la vista y el estilo.",
+    "Añade una imagen o elige Desde el prompt y revisa la vista y el estilo.",
     "Elige el tamaño de la cuadrícula.",
     "Genera una hoja para comprobar el espacio entre fotogramas."
   ]
