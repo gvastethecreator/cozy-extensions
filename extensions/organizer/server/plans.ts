@@ -1002,7 +1002,7 @@ export function planScope(input: Input) {
     workspaceIds:
       input.workspaceIds === undefined ? [] : idList(input.workspaceIds, 'workspaceIds', true),
     guidance: optionalString(input.guidance, 'guidance', 500),
-  };
+  } as const;
 }
 
 /** The words of the user's guidance that can become tags. */
