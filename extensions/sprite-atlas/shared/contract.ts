@@ -200,6 +200,7 @@ export interface SpriteAtlasQaReport {
 }
 
 export interface SpriteAtlasRun {
+  instructionTemplates?: Record<string, string>;
   basePrompt?: string;
   id: string;
   workspaceId: string;

@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "en": [
-    "In Create, click Sprite Atlas.",
-    "Choose the grid for your game.",
+    "In Create, click Sprite Atlas. Choose the grid for your game.",
+    "All rows share prompt and style picks. Use New choices to start another atlas.",
     "Generate or attach one strip per row.",
     "Check cell boundaries, then download the PNG and JSON separately."
   ],
   "es": [
-    "En Crear, pulsa Atlas de sprites.",
-    "Elige la cuadrícula para el juego.",
+    "En Crear, pulsa Atlas de sprites. Elige la cuadrícula para el juego.",
+    "Las filas comparten prompt y estilo. Pulsa Nuevas elecciones para crear otro atlas.",
     "Genera o adjunta una tira por fila.",
     "Revisa los límites de las celdas y descarga el PNG y el JSON por separado."
   ]

@@ -1,3 +1,5 @@
+import { resolveRunInstructions } from '../../shared/server/runInstructions';
+import manifest from '../extension.json';
 import { lstat, mkdir, readFile, readdir, realpath, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ToolError, type ExtensionServerContext } from '@cozy-extensions/sdk';
@@ -193,7 +195,10 @@ export function storage(ctx: ExtensionServerContext) {
     await writeFile(ctx.storage.file(file), data, { flag: 'wx' });
   }
   async function create(workspaceId: string, input: Record<string, unknown>) {
-    const contract = createSpriteAtlasContract(input);
+    const { resolved, instructionTemplates } = await resolveRunInstructions(
+      ctx, input, manifest.code.contributes.workflows[0].instructionFields,
+    );
+    const contract = createSpriteAtlasContract(resolved);
     const { cell, columns } = contract;
     check(
       cell.width <= 512 && cell.height <= 512 && columns <= 16 && atlasDimensions(contract).fits,
@@ -218,7 +223,8 @@ export function storage(ctx: ExtensionServerContext) {
     const run: RecordOfRun = {
       id,
       workspaceId,
-      basePrompt: typeof input.prompt === 'string' ? input.prompt : '',
+      instructionTemplates,
+      basePrompt: typeof resolved.prompt === 'string' ? resolved.prompt : '',
       title:
         typeof input.title === 'string' && input.title.trim()
           ? input.title.trim().slice(0, 200)
@@ -247,7 +253,7 @@ export function storage(ctx: ExtensionServerContext) {
         updatedAt: createdAt,
       })),
     };
-    const prompt = typeof input.prompt === 'string' ? input.prompt : '';
+    const prompt = run.basePrompt!;
     await write(paths.requestPath, JSON.stringify({ version: 1, prompt, contract }));
     await folder(paths.layoutGuidesDir, true);
     for (const row of run.rows) await write(row.promptPath, createRowPrompt(run.id, contract, row, prompt || run.title));

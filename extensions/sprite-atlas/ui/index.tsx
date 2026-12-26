@@ -139,9 +139,10 @@ export default defineUi((host) => {
     function create() {
       void perform(async () => {
         const run = await api.create({
-          ...createSpriteAtlasContractParams(draft),
-          prompt,
-          title: t('preset.' + draft.presetId),
+          ...createSpriteAtlasContractParams(contract),
+          prompt: active?.basePrompt ?? prompt,
+          title: t('preset.' + contract.presetId),
+          ...active?.instructionTemplates,
         });
         if (!current()) return null;
         update(run);
@@ -349,6 +350,7 @@ export default defineUi((host) => {
               value={id}
               options={[
                 { value: '', label: t('new') },
+                ...(active?.instructionTemplates ? [{ value: '@choices', label: t('newChoices') }] : []),
                 ...(id && !runs.some((r) => r.id === id)
                   ? [{ value: id, label: t(unavailable ? 'unavailable' : 'loading') }]
                   : []),
@@ -365,7 +367,7 @@ export default defineUi((host) => {
                     }),
                 })),
               ]}
-              onSelect={(runId) => select(runId)}
+              onSelect={(runId) => runId === '@choices' ? create() : select(runId)}
             />
             {id && (
               <Button

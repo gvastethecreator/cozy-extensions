@@ -1,3 +1,5 @@
+import { resolveRunInstructions } from '../../shared/server/runInstructions';
+import manifest from '../extension.json';
 import { lstat, mkdir, readFile, readdir, realpath, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ToolError, type ExtensionServerContext } from '@cozy-extensions/sdk';
@@ -130,7 +132,10 @@ export function storage(ctx: ExtensionServerContext) {
     return view(run);
   }
   async function create(workspaceId: string, input: CreateAnimationSequenceRunRequest) {
-    const contract = createAnimationSequenceContract(input);
+    const { resolved, instructionTemplates } = await resolveRunInstructions(
+      ctx, input, manifest.code.contributes.workflows[0].instructionFields,
+    );
+    const contract = createAnimationSequenceContract(resolved);
     check(/^#[0-9a-f]{6}$/i.test(contract.matteColor), 'Choose a six-digit matte color.');
     const id = 'anim-' + crypto.randomUUID();
     const framePlan = createAnimationSequenceFramePlan(contract);
@@ -184,6 +189,7 @@ export function storage(ctx: ExtensionServerContext) {
       updatedAt: createdAt,
       status: 'planned',
       contract,
+      instructionTemplates,
       framePlan,
       paths,
       frames,

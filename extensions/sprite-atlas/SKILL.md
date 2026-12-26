@@ -9,6 +9,8 @@ description: "Use Sprite Atlas for aligned strips with exact cells. Choose Sprit
 
 Use a workspace, motion description and optional identity reference. Check `studio_providers()` and read the saved workflow run procedure in Studio’s workflows-and-recipes guide.
 
+The run saves its wildcard choices for the prompt and custom style. Resume by run ID to keep them. To draw again, plan and start a new run from the original templates.
+
 ## Steps
 
 1. Read `studio_recipes(id)` for sprite-atlas and check runOperations. List existing work with `studio_plan_run(workspaceId, recipeId)`. Reuse the requested run.

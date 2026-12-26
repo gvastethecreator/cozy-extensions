@@ -179,6 +179,7 @@ export interface AnimationSequenceQaReport {
 }
 
 export interface AnimationSequenceRun {
+  instructionTemplates?: Record<string, string>;
   id: string;
   workspaceId: string;
   title: string;

@@ -64,6 +64,12 @@ async function fixture() {
   }
   const ctx = {
     storage: { dir, file },
+    wildcards: {
+      resolve: async (text: string) => ({
+        issues: [],
+        results: [{ text: text.replace('{red|blue}', 'red'), picks: [{ value: 'red' }] }],
+      }),
+    },
     catalog: {
       workspaces: async () => [{ id: workspaceId }, { id: 'other' }],
       image: async (id: string) => sizes.has(id) ? { workspaceId, mimeType: 'image/png' } : null,
@@ -95,7 +101,7 @@ async function open(define: typeof sequence, ctx: ExtensionServerContext) {
 test('sequence validates handoffs, recovers siblings and binds capture to a current export', async () => {
   const { ctx, sizes, jobs, captured } = await fixture();
   const { recipeId, runs, request, json } = await open(sequence, ctx);
-  const run: AnimationSequenceRunView = await json('', { prompt: 'A lantern pulses', frameCount: 2 });
+  const run: AnimationSequenceRunView = await json('', { prompt: 'A lantern pulses', identityAnchor: '{red|blue} lantern', frameCount: 2 });
   const base = '/' + run.id;
   const [first, last] = run.frames;
   const listed = await runs.operate!({ action: 'list', workspaceId });
@@ -132,6 +138,12 @@ test('sequence validates handoffs, recovers siblings and binds capture to a curr
   jobs.push({ ...sibling, attempt: 2, status: 'completed', catalogId: 'square' });
   const restarted = await open(sequence, ctx);
   const recovered = await restarted.json(base + '/reconcile', {});
+  expect(recovered.instructionTemplates).toEqual({ identityAnchor: '{red|blue} lantern' });
+  expect(recovered.framePlan.frames.map((frame: { prompt: string }) => frame.prompt)).toEqual([
+    expect.stringContaining('red lantern'), expect.stringContaining('red lantern'),
+  ]);
+  expect(prepareHandoff(recovered, recovered.framePlan.frames[0], 'Fix the glow', true)?.params.identityAnchor)
+    .toBe('red lantern');
   expect(recovered.frames[0]).toMatchObject({ status: 'generated', catalogImageId: 'square' });
   expect((await request(base + '/export-gif', {})).status).toBe(409);
   expect(await json(base + '/export-gif', { force: true })).toMatchObject({

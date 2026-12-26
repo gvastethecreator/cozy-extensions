@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "en": [
-    "In Create, click Animation Sequence.",
-    "Choose a motion for your character.",
+    "In Create, click Animation Sequence. Choose a motion for your character.",
+    "All frames share prompt, identity and motion picks. Use New choices to roll again.",
     "Choose Free to set the frame count, speed and loop.",
     "Play the loop before exporting it."
   ],
   "es": [
-    "En Crear, pulsa Secuencia de animación.",
-    "Elige un movimiento para el personaje.",
+    "En Crear, pulsa Secuencia de animación. Elige un movimiento para el personaje.",
+    "El prompt, la identidad y el movimiento se mantienen. Pulsa Nuevas elecciones para variar.",
     "Elige Libre para ajustar los fotogramas, la velocidad y el ciclo.",
     "Reproduce el ciclo antes de exportarlo."
   ]
