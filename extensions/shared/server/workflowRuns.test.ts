@@ -233,7 +233,9 @@ test('atlas validates rows and anchors, recovers a missed dispatch and invalidat
   expect((await request(base + '/files/frame/idle/0')).ok).toBe(true);
   expect((await request(base + '/files/frame/idle/' + idle.frames)).status).toBe(409);
   expect((await json(base + '/qa', {})).qa.ok).toBe(true);
-  expect((await json(base + '/visual-review', {})).visualReview.status).toBe('accepted');
+  expect((await request(base + '/visual-review', { compositionId: 'older' })).status).toBe(409);
+  const { compositionId } = await json(base);
+  expect((await json(base + '/visual-review', { compositionId })).visualReview.status).toBe('accepted');
   const offer = { operation: 'outputs.capture', file: result.file, jobId: result.jobId };
   await expect(restarted.capture({ ...offer, file: 'other.png' })).rejects.toThrow();
   await restarted.capture(offer);
