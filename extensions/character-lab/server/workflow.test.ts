@@ -87,9 +87,11 @@ test('source roles, fill and transparency agree with the chosen action', async (
   expect(pixel.prompt).toContain('Create a detailed pixel art portrait');
   expect(pixel.prompt).not.toContain('Style: Preserve Original');
   expect(pixel.prompt).toContain('Clothing: Preserve Original');
-  const group = compile('poses:couples_holding_hands', 3);
+  const group = compile('poses:couples_holding_hands', 4);
   expect(group.prompt).toContain('Treat the second image as the identity source for Character B. Treat the third image as the identity source for Character C.');
   expect((await buildSpec(group)).references?.[2].instruction).toContain('character C');
+  expect(group.prompt).toContain('Treat the fourth image as the identity source for Character D.');
+  expect((await buildSpec(group)).references?.[3].instruction).toContain('character D');
   const sprite = compile('spritesheets:walk', 2);
   expect(sprite.params.frames).toBe(4);
   expect(sprite.prompt).toContain('Background color: #FFFFFF');

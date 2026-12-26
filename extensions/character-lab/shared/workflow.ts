@@ -84,9 +84,7 @@ function getReferenceLine(action: CharacterLabAction, referencesCount: number) {
   return [
     'Treat the second image as the identity source for Character B.',
     referencesCount > 1 ? 'Treat the third image as the identity source for Character C.' : '',
-    referencesCount > 2
-      ? `Use the remaining ${referencesCount - 2} reference image(s) for style, detail, or accessory guidance.`
-      : '',
+    referencesCount > 2 ? 'Treat the fourth image as the identity source for Character D.' : '',
   ]
     .filter(Boolean)
     .join(' ');
