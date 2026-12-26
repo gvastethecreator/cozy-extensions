@@ -63,7 +63,17 @@ export default defineServer((ctx) => {
     settings: getSettings,
     log: ctx.log,
   };
-  async function updateSettings(input: Input) {
+  // A patch must read the settings saved by the preceding tab or tool.
+  let settingsWrite = Promise.resolve();
+  function updateSettings(input: Input) {
+    const pending = settingsWrite.then(() => saveSettings(input));
+    settingsWrite = pending.then(
+      () => undefined,
+      () => undefined,
+    );
+    return pending;
+  }
+  async function saveSettings(input: Input) {
     let patch: ReturnType<typeof parseSettingsPatch>;
     try {
       patch = parseSettingsPatch(input);
@@ -168,6 +178,7 @@ export default defineServer((ctx) => {
       organizer_update_settings: defineTool<Input>((args) => updateSettings(args)),
     },
     async stop() {
+      await settingsWrite;
       await stopAnalyses();
       store.close();
     },
