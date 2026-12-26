@@ -4,6 +4,7 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
+- **Relight 1.0.3** — Keeps Open Library and the picture visible on narrow screens by scrolling the light presets in one row.
 - **Organizer 0.5.5** — Keeps accented words intact when suggesting tags from prompts and guidance.
 - **Banners 1.0.4** — Keeps the Reload button distinct from the message when a draft fails to load or save.
 - **Timeline Frame 1.0.4** — Keeps Create from prompt, the picture and the film strip whole on small screens, and the camera choice on one line in Spanish.

@@ -94,6 +94,15 @@
     padding-inline-start: 8px;
   }
 }
+@container workflow-dock (max-width: 480px) {
+  .rl-presets .workflow-dock-group:first-child .dock-tiles {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .rl-presets .workflow-dock-group:last-child .dock-tiles {
+    flex-direction: row;
+  }
+}
 .rl-row {
   justify-content: center;
   gap: 8px 16px;
