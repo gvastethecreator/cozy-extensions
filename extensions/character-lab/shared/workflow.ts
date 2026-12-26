@@ -151,26 +151,10 @@ export const buildSpec: ExtensionWorkflowDefinition['buildSpec'] = ({
     throw new Error('Choose an available Character Lab action in the active mode.');
   if (CHARACTER_LAB_WORKFLOWS[action.mode].requiresSource && !references.length)
     throw new Error('Add a source image to transform.');
-  // Create composes the full brief before review. Direct clients send the controls separately.
-  const hasSource = references.length > 0;
-  const instructions = buildCharacterLabPrompt(action, {
-    ...resolveCharacterLabControls({
-      ...params,
-      mode: action.mode,
-      category: action.category,
-      hasSource,
-    }),
-    subject: typeof params.subject === 'string' ? params.subject : '',
-    additionalPrompt: typeof params.additionalPrompt === 'string' ? params.additionalPrompt : '',
-    outputBackground: outputBackground === 'transparent' ? 'transparent' : 'workflow',
-    hasSource,
-    referencesCount: Math.max(0, references.length - 1),
-  });
   const directives = [
     { label: 'Mode', value: action.mode },
     { label: 'Action', value: action.label },
     { label: 'Action ID', value: action.id },
-    ...(prompt === instructions ? [] : [{ label: 'Instructions', value: instructions }]),
     ...(action.frames ? [{ label: 'Frames', value: String(action.frames) }] : []),
     ...(action.isCouplesPose
       ? [
@@ -181,6 +165,24 @@ export const buildSpec: ExtensionWorkflowDefinition['buildSpec'] = ({
         ]
       : []),
   ];
+  // Create also stored actionPrompt in older recipes. Its brief may have been edited or expanded.
+  if (typeof params.actionPrompt !== 'string') {
+    const hasSource = references.length > 0;
+    const value = buildCharacterLabPrompt(action, {
+      ...resolveCharacterLabControls({
+        ...params,
+        mode: action.mode,
+        category: action.category,
+        hasSource,
+      }),
+      subject: typeof params.subject === 'string' ? params.subject : '',
+      additionalPrompt: typeof params.additionalPrompt === 'string' ? params.additionalPrompt : '',
+      outputBackground: outputBackground === 'transparent' ? 'transparent' : 'workflow',
+      hasSource,
+      referencesCount: Math.max(0, references.length - 1),
+    });
+    directives.push({ label: 'Instructions', value });
+  }
   return {
     task:
       task ??

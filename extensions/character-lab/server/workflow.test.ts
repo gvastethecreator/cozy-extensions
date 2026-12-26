@@ -67,10 +67,10 @@ test('the action controls both the effective settings and the instructions witho
 });
 
 test('source roles, fill and transparency agree with the chosen action', async () => {
-  function compile(id: string, count: number) {
+  function compile(id: string, count: number, subject = 'A courier') {
     const action = characterLabActions.find((entry) => entry.id === id)!;
     const draft = { ...createCharacterLabViewDraft(action.mode), actionId: id, expression: 'Happy' };
-    const params = buildCharacterLabParams(action.mode, draft, 'A courier', count);
+    const params = buildCharacterLabParams(action.mode, draft, subject, count);
     const prompt = buildCharacterLabPrompt(action, {
       ...draft, subject: params.subject, hasSource: params.hasSource, referencesCount: params.referencesCount,
     });
@@ -80,7 +80,12 @@ test('source roles, fill and transparency agree with the chosen action', async (
   const front = compile('poses:front', 0);
   expect(front.prompt).toContain('Show the character in a full-body shot from the front');
   expect(front.prompt).not.toContain('Preserve Original');
-  const direct = await buildSpec({ ...front, prompt: 'Keep $& and {{notes}}' });
+  const { actionId, subject, expression, backgroundColor } = front.params;
+  const direct = await buildSpec({
+    ...front,
+    prompt: 'Keep $& and {{notes}}',
+    params: { actionId, subject, expression, backgroundColor },
+  });
   expect(direct.prompt).toBe('Keep $& and {{notes}}');
   expect(direct.directives.sections[0].directives).toContainEqual({
     label: 'Instructions',
@@ -91,6 +96,27 @@ test('source roles, fill and transparency agree with the chosen action', async (
   expect(reviewed.directives.sections[0].directives.map(({ label }) => label)).not.toContain(
     'Instructions',
   );
+  const composed = compile('poses:front', 0, 'a knight with {red|blue} hair');
+  const resolved = { ...composed, prompt: composed.prompt.replace('{red|blue}', 'red') };
+  expect(resolved.prompt).toContain('red hair');
+  const first = await buildSpec(resolved);
+  expect(first.prompt).toBe(resolved.prompt);
+  expect(first.directives).toEqual(reviewed.directives);
+  expect(await buildSpec(structuredClone(resolved))).toEqual(first);
+
+  // A saved view recipe predating direct requests already carried this action metadata.
+  const saved = {
+    ...resolved,
+    params: {
+      actionId,
+      actionLabel: 'Front',
+      actionPrompt: composed.params.actionPrompt,
+      subject: composed.params.subject,
+    },
+  };
+  expect(await buildSpec(saved)).toEqual(first);
+  const edited = 'Show only the blue helmet.';
+  expect(await buildSpec({ ...saved, prompt: edited })).toEqual({ ...first, prompt: edited });
   expect((await buildSpec(compile('poses:front', 1))).task).toBe('image_edit');
   expect(compile('poses:expressions', 1).prompt).not.toContain('Expression: Happy');
   const pixel = compile('special:pixel_art_portrait', 1);
