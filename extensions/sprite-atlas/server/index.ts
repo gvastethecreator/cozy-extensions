@@ -288,6 +288,17 @@ export default defineServer((ctx) => {
         })),
       };
     const params = { ...input.settings, prompt: input.prompt };
+    const draft = input.runId ? null : createSpriteAtlasContract(params);
+    const empty = 'This preset has no rows. Choose a preset with rows, such as platformer-character.';
+    if (draft) check(draft.rows.length, empty);
+    const { variantsPerRow = 1 } = input.settings ?? {};
+    check(
+      typeof variantsPerRow === 'number' &&
+        Number.isInteger(variantsPerRow) &&
+        variantsPerRow >= 1 &&
+        variantsPerRow <= 4,
+      'Choose 1 to 4 variants per row.',
+    );
     let id = input.runId;
     if (action === 'start') id = (await post('', params)).id;
     if (id && action !== 'start') {
@@ -299,19 +310,22 @@ export default defineServer((ctx) => {
       await edit(async () => {
         const run = await store.load(id!, workspaceId);
         run.paused = action === 'cancel';
+        if (action === 'start') run.agentVariantsPerRow = variantsPerRow;
         if (selection && !run.agentSelection) run.agentSelection = selection;
         await store.save(run, false);
       });
     }
     const saved = id ? await store.load(id, workspaceId) : null;
     check(action === 'plan' || saved, 'Choose a saved run.');
-    const contract = saved?.contract ?? createSpriteAtlasContract(params);
+    const contract = saved?.contract ?? draft;
+    check(contract?.rows.length, empty);
+    const images = saved?.agentVariantsPerRow ?? variantsPerRow;
     const current = saved ? await jobs(saved) : [];
     const steps = contract.rows.map((row) => {
       const step: RunStep = {
         id: row.id,
         dependsOn: requiresIdleAnchor(contract, row.id) ? [contract.rows[0].id] : [],
-        images: 1,
+        images,
         state: 'pending',
       };
       const item = saved?.rows.find((r) => r.id === row.id);
@@ -344,7 +358,7 @@ export default defineServer((ctx) => {
     if (next && (next.state === 'pending' || next.state === 'failed')) {
       const row = saved.rows.find((r) => r.id === next.id)!;
       const prompt = (await store.read(row.promptPath, 128 * 1024)).toString();
-      const handoff = prepareRow(view(saved), row.id, prompt, 1);
+      const handoff = prepareRow(view(saved), row.id, prompt, images);
       if (handoff) snapshot.handoff = { ...handoff, aspectRatio: '21:9' };
     }
     return snapshot;

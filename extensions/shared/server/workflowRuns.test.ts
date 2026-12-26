@@ -170,12 +170,19 @@ test('sequence validates handoffs, recovers siblings and binds capture to a curr
 test('atlas validates rows and anchors, recovers a missed dispatch and invalidates stale captures', async () => {
   const { ctx, jobs, sizes, captured, file } = await fixture();
   const { recipeId, runs, json, request } = await open(atlas, ctx);
-  const run: SpriteAtlasRunView = await json('', { presetId: 'platformer-character', cellWidth: 16, cellHeight: 16 });
-  const base = '/' + run.id;
+  const settings = { presetId: 'platformer-character', cellWidth: 16, cellHeight: 16, variantsPerRow: 2 };
+  const preview = await runs.operate!({ action: 'plan', workspaceId, settings });
+  expect(preview.steps[0].images).toBe(2);
+  const started = await runs.operate!({ action: 'start', workspaceId, settings });
+  const base = '/' + started.runId;
+  const run: SpriteAtlasRunView = await json(base);
   const [idle, next] = run.rows;
-  const preview = await runs.operate!({ action: 'plan', workspaceId, settings: { presetId: 'platformer-character' } });
   expect(preview.steps[1].dependsOn).toEqual([idle.id]);
-  expect((await runs.operate!({ action: 'status', workspaceId, runId: run.id })).handoff?.params.runItemId).toBe(idle.id);
+  const saved = await runs.operate!({ action: 'status', workspaceId, runId: run.id });
+  expect(saved.steps[0].images).toBe(2);
+  expect(saved.handoff?.params.runItemId).toBe(idle.id);
+  await expect(runs.operate!({ action: 'plan', workspaceId, settings: { presetId: 'custom-atlas' } }))
+    .rejects.toThrow('This preset has no rows');
   expect(run).not.toHaveProperty('paths');
   expect((await request(base, undefined, 'other')).status).toBe(409);
   expect((await json(base + '/rows/idle/prompt')).prompt).toStartWith('Row: idle\nAction: idle');
