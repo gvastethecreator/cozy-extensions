@@ -86,6 +86,9 @@ export const timeline = defineWorkflow({
     const forward = params.direction !== 'backward';
     const elapsed = TIMELINE_ELAPSED_TIME[String(params.timeDeltaLabel ?? 'Seconds')];
     const lightingMode = String(params.lightingMode ?? 'Locked');
+    // The film strip puts the current frame first and the anchor second. Catalog IDs carry no label.
+    const anchors = references.map((reference) => !!reference.anchor);
+    if (params.isAnchored && references.length > 1 && !anchors.includes(true)) anchors[1] = true;
     const sections = [
       {
         title: 'Objective',
@@ -100,7 +103,7 @@ export const timeline = defineWorkflow({
             'Images',
             references.length === 0
               ? ''
-              : params.isAnchored
+              : anchors.includes(true)
                 ? 'The Ref image is the current state: pose, position, props, and light. The Anchor image sets identity and style only. Do not copy its pose or moment.'
                 : 'The reference image is the current state. Keep identity and style from it.',
           ),
@@ -130,9 +133,9 @@ export const timeline = defineWorkflow({
       prompt,
       negativePrompt,
       directives: { protocol: 'recipe-provider-directives/v1', recipeId: 'timeline', title: 'Timeline Frame', sections },
-      references: references.map((reference) => ({
+      references: references.map((_, index) => ({
         role: 'reference' as const,
-        instruction: reference.anchor
+        instruction: anchors[index]
           ? 'Anchor: identity and style only. Do not copy its pose or moment.'
           : 'Ref: the current state of the scene to continue from.',
       })),

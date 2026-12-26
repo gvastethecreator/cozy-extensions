@@ -61,6 +61,10 @@ describe('timeline recipe', () => {
     expect(continuity.directives[1].value).toContain('The camera may move a little to follow the action.');
     expect(references?.[0].instruction).toContain('current state');
     expect(references?.[1].instruction).toContain('identity and style only');
+    const fromIds = await timeline.buildSpec({
+      ...input, references: input.references.map(({ id }) => ({ id })),
+    });
+    expect(fromIds.references).toEqual(references);
     expect(() => timeline.buildSpec({ ...input, params: { ...input.params, nextIndex: null } })).toThrow('Wait for the selected frame');
   });
 });
