@@ -86,6 +86,7 @@ export default defineUi((host) => {
     const selected = selectFrame(plan, params.frameId, params.frameIndex);
     const frame = active?.frames.find((f) => f.id === selected.id);
     const text = usePrompt(api, active?.id ?? '', selected.id);
+    const [choosing, setChoosing] = useState(false);
     const [working, setWorking] = useState(false);
     const [result, report] = useState<{ key: string; error?: boolean } | null>(null);
     const [attachment, attach] = useState('');
@@ -167,6 +168,7 @@ export default defineUi((host) => {
     }
     function create() {
       void perform(async () => {
+        setChoosing(!!active);
         const { dimensions, motionFromPrompt, ...settings } = contract;
         const name = getMotionPreset(contract.motionPreset)?.name[lang];
         const title = t('title', { n: contract.frameCount });
@@ -180,7 +182,7 @@ export default defineUi((host) => {
         update(run);
         select(run.id, run.framePlan.frames[0].id);
         return 'created';
-      }, 'createFailed');
+      }, 'createFailed').finally(() => setChoosing(false));
     }
     function submit(correction: boolean) {
       if (!active || !props.generateRunItem || !text.prompt || generationDisabled) return;
@@ -377,7 +379,7 @@ export default defineUi((host) => {
           <fieldset className="as-recent" disabled={busy}>
             <ControlDropdown
               title={t('recent')}
-              value={id}
+              value={choosing ? '@choices' : id}
               options={[
                 { value: '', label: t('draft') },
                 ...(active?.instructionTemplates ? [{ value: '@choices', label: t('newChoices') }] : []),

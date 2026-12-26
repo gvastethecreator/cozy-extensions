@@ -66,6 +66,7 @@ export default defineUi((host) => {
     const row = active?.rows.find((r) => r.id === params.rowId) ?? active?.rows[0];
     const draft = atlasForOutput(params, outputBackground);
     const variants = typeof params.variantsPerRow === 'number' ? params.variantsPerRow : 1;
+    const [choosing, setChoosing] = useState(false);
     const [working, work] = useState(false);
     const [grid, showGrid] = useState(false);
     const [pixel, convert] = useState('');
@@ -138,6 +139,7 @@ export default defineUi((host) => {
     }
     function create() {
       void perform(async () => {
+        setChoosing(!!active);
         const run = await api.create({
           ...createSpriteAtlasContractParams(contract),
           prompt: active?.basePrompt ?? prompt,
@@ -148,7 +150,7 @@ export default defineUi((host) => {
         update(run);
         select(run.id, run.rows[0]?.id);
         return null;
-      }, 'createFailed');
+      }, 'createFailed').finally(() => setChoosing(false));
     }
     function mutate(request: () => Promise<Run>, key: string) {
       void perform(async () => {
@@ -348,7 +350,7 @@ export default defineUi((host) => {
           <fieldset className="sa-recent" disabled={busy}>
             <ControlDropdown
               title={t('recent')}
-              value={id}
+              value={choosing ? '@choices' : id}
               options={[
                 { value: '', label: t('new') },
                 ...(active?.instructionTemplates ? [{ value: '@choices', label: t('newChoices') }] : []),
