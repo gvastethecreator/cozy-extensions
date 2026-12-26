@@ -49,6 +49,10 @@ export function createSpritesheetCellDirectives(cellPrompts: Record<string, unkn
 
 const directive = (label: string, value: string) => ({ label, value });
 
+export function needsSource(params: Record<string, unknown>, references: number) {
+  return !references && (params.view === 'Match Source' || params.style === 'Preserve Style');
+}
+
 export const spritesheet = defineWorkflow({
   buildSpec({ prompt, negativePrompt, params, task, references, outputBackground }) {
     const { grid, view, style, dividers, customColor, background, cellPrompts } = params as {
@@ -61,7 +65,7 @@ export const spritesheet = defineWorkflow({
       cellPrompts: Record<string, string>;
     };
     const hasReference = references.length > 0;
-    if (!hasReference && (view === 'Match Source' || style === 'Preserve Style'))
+    if (needsSource(params, references.length))
       throw new Error('Add a source image, or choose From prompt.');
     const { gridCols, gridRows } = parseSpritesheetGrid(grid);
     const { hasDividers, dividerColor } = getSpritesheetDividerState(dividers);

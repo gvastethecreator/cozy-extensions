@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { defineUi, type ExtensionWorkflowViewProps } from '@cozy-extensions/sdk';
 import { createComponents, uiComponents } from '@cozy-extensions/sdk/react';
 import schema from '../schemas/spritesheet.params.json';
-import { parseSpritesheetGrid, spritesheet } from '../shared/spritesheet';
+import { needsSource, parseSpritesheetGrid, spritesheet } from '../shared/spritesheet';
 import en from './en.json';
 import es from './es.json';
 import css from './spritesheet.css' with { type: 'text' };
@@ -66,14 +66,7 @@ export default defineUi((host) => {
               ? { id, label: t('auto'), hint: t(id), image: auto }
               : { id, label: key === 'style' ? t('style.' + samples[id]) : t(id),
                   hint: key === 'style' ? t(id) : t('view.hint'), image: host.api.url('assets/' + samples[id] + '.webp') })}
-            onChange={(value) => {
-              const next = { ...params, [key]: value };
-              if (!references && key === 'view' && next.style === fields.style.default)
-                next.style = 'Pixel Art (16-bit)';
-              if (!references && key === 'style' && next.view === fields.view.default)
-                next.view = 'Front View';
-              setParams(next);
-            }} />
+            onChange={(value) => setParams({ ...params, [key]: value })} />
         </Group>
       );
     }
@@ -223,5 +216,13 @@ export default defineUi((host) => {
     );
   }
 
-  return { workflows: { spritesheet: { View, buildSpec: spritesheet.buildSpec } } };
+  return {
+    workflows: {
+      spritesheet: {
+        View,
+        buildSpec: spritesheet.buildSpec,
+        generationIssue: ({ params, references }) => needsSource(params, references) ? t('needSource') : null,
+      },
+    },
+  };
 });

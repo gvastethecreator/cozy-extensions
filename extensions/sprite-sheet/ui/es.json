@@ -3,6 +3,7 @@
   "Pixel Art (32-bit)": "Pixel art (32 bits)",
   "cell": "Celda {number}",
   "fromPrompt": "Desde el prompt",
+  "needSource": "Añade una imagen o usa Desde el prompt",
   "useSource": "Usar el original",
   "showGuides": "Mostrar guías (solo en el editor)",
   "view": "Vista",

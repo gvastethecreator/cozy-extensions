@@ -33,6 +33,11 @@ test('the visible sprite grid determines cell order, separation and output fill'
     references: [],
   };
   expect(() => spritesheet.buildSpec({ ...input, params: defaults })).toThrow('source image');
+  for (const key of ['style', 'view']) {
+    const params = { ...input.params, [key]: defaults[key] };
+    expect(() => spritesheet.buildSpec({ ...input, params })).toThrow('source image');
+    await spritesheet.buildSpec({ ...input, params, references: [{ id: 'example.source' }] });
+  }
   const sheet = await spritesheet.buildSpec(input);
   expect(sheet).toMatchObject({ task: 'sprite_sheet', prompt: input.prompt, negativePrompt: input.negativePrompt });
   expect(sheet.directives).toMatchObject({
