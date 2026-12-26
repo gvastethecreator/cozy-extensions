@@ -1,5 +1,30 @@
 import { defineWorkflow } from '@cozy-extensions/sdk';
 
+// Storyboard panels read best as landscape film frames.
+const CINEMATIC_PANEL_ASPECT = 16 / 9;
+
+/** Keep an existing sheet's layout. For a new size, aim for 16:9 panels. */
+export function getCinematicGrid(frames: number, sheetAspect: number, saved?: Record<string, unknown>) {
+  const rows = Number(saved?.rows);
+  const cols = Number(saved?.cols);
+  if (Number.isInteger(rows) && rows > 0 && Number.isInteger(cols) && cols > 0 && rows * cols === frames) {
+    return { rows, cols };
+  }
+  let best = { rows: 1, cols: frames };
+  let bestScore = Infinity;
+  for (let rows = 1; rows <= frames; rows += 1) {
+    if (frames % rows !== 0) continue;
+    const cols = frames / rows;
+    const score = Math.abs(Math.log((sheetAspect * rows) / cols / CINEMATIC_PANEL_ASPECT));
+    // On a tie, the later split has wider panels; keep it.
+    if (score <= bestScore + 1e-9) {
+      best = { rows, cols };
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
 export function createCinematicLayoutInstruction(frames: number, rows: number, cols: number) {
   const layoutDescription = `${rows} rows by ${cols} columns`;
   if (frames === 3) return `Create a cinematic triptych (${layoutDescription}).`;
@@ -23,10 +48,8 @@ export function createCinematicFrameDirectives(frameShots: Record<string, unknow
     .map(({ index, shot }) => `Frame ${index + 1}: ${shot} Shot`);
 }
 
-function describePanelAspect(sheetAspect: string, rows: number, cols: number) {
-  const [width, height] = sheetAspect.split(':').map(Number);
-  if (!width || !height) return '';
-  const ratio = ((width / height) * rows) / cols;
+function describePanelAspect(sheetAspect: number, rows: number, cols: number) {
+  const ratio = (sheetAspect * rows) / cols;
   if (Math.abs(ratio - 1) < 0.05) return 'Each panel is about square.';
   return ratio > 1
     ? `Each panel is about ${ratio.toFixed(2)}:1 (landscape).`
@@ -43,10 +66,11 @@ const directive = (label: string, value: string) => ({ label, value });
 export const cinematic = defineWorkflow({
   buildSpec({ prompt, negativePrompt, params, task, references }) {
     const frames = Number(params.frames);
-    const rows = Math.max(1, Number(params.rows));
-    const cols = Math.max(1, Number(params.cols));
+    const sheetAspect = String(params.aspectRatio ?? '');
+    const [width, height] = sheetAspect.split(':').map(Number);
+    const ratio = width > 0 && height > 0 ? width / height : null;
+    const { rows, cols } = getCinematicGrid(frames, ratio ?? 1, params);
     const frameDirectives = createCinematicFrameDirectives(params.frameShots as Record<string, string>, frames);
-    const sheetAspect = String(params.aspectRatio || '1:1');
     const sections = [
       {
         title: 'Objective',
@@ -69,8 +93,10 @@ export const cinematic = defineWorkflow({
         title: 'Storyboard Layout',
         directives: [
           directive('Layout Instruction', createCinematicLayoutInstruction(frames, rows, cols)),
-          directive('Sheet Aspect Ratio', `${sheetAspect} for the whole image`),
-          directive('Panel Shape', describePanelAspect(sheetAspect, rows, cols)),
+          ...(ratio ? [
+            directive('Sheet Aspect Ratio', `${sheetAspect} for the whole image`),
+            directive('Panel Shape', describePanelAspect(ratio, rows, cols)),
+          ] : []),
           directive(
             'Frame Shots',
             frameDirectives.length > 0

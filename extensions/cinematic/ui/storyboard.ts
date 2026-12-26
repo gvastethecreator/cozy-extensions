@@ -1,28 +1,3 @@
-// Storyboard panels read best as landscape film frames.
-const CINEMATIC_PANEL_ASPECT = 16 / 9;
-
-/** Keep an existing sheet's layout. For a new size, aim for 16:9 panels. */
-export function getCinematicGrid(frames: number, sheetAspect: number, saved?: Record<string, unknown>) {
-  const rows = Number(saved?.rows);
-  const cols = Number(saved?.cols);
-  if (Number.isInteger(rows) && rows > 0 && Number.isInteger(cols) && cols > 0 && rows * cols === frames) {
-    return { rows, cols };
-  }
-  let best = { rows: 1, cols: frames };
-  let bestScore = Infinity;
-  for (let rows = 1; rows <= frames; rows += 1) {
-    if (frames % rows !== 0) continue;
-    const cols = frames / rows;
-    const score = Math.abs(Math.log((sheetAspect * rows) / cols / CINEMATIC_PANEL_ASPECT));
-    // On a tie, the later split has wider panels; keep it.
-    if (score <= bestScore + 1e-9) {
-      best = { rows, cols };
-      bestScore = score;
-    }
-  }
-  return best;
-}
-
 export const SAMPLE = [
   'Extreme Wide',
   'Full',

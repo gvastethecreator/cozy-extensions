@@ -1,7 +1,7 @@
 import manifest from '../extension.json';
 import { expect, test } from 'bun:test';
-import { getCinematicGrid, SAMPLE, splitShots } from '../ui/storyboard';
-import { cinematic, createCinematicFrameDirectives, createCinematicLayoutInstruction } from '../shared/cinematic';
+import { SAMPLE, splitShots } from '../ui/storyboard';
+import { cinematic, createCinematicFrameDirectives, createCinematicLayoutInstruction, getCinematicGrid } from '../shared/cinematic';
 
 test('a storyboard uses only visible shots and scales the panel shape to the sheet', async () => {
   expect(createCinematicLayoutInstruction(6, 2, 3)).toBe('Create a 6-frame storyboard grid (2 rows by 3 columns).');
@@ -20,16 +20,17 @@ test('a storyboard uses only visible shots and scales the panel shape to the she
   expect(getCinematicGrid(6, 16 / 9, saved)).toEqual(saved);
   expect(getCinematicGrid(9, 16 / 9, saved)).toEqual({ rows: 3, cols: 3 });
   expect(getCinematicGrid(3, 9 / 16)).toEqual({ rows: 3, cols: 1 });
-  const spec = await cinematic.buildSpec({
+  const input = {
     recipeId: 'cinematic', task: null, prompt: 'Courier', negativePrompt: null,
     references: [{ id: 'example.reference' }],
     params: {
-      frames: 6, ...saved, aspectRatio: '16:9',
+      frames: 6, ...saved,
       frameShots: { 0: 'Wide', 1: 'Close-Up', 7: 'Over the Shoulder' },
       genre: 'Noir', tone: 'High Contrast', lighting: 'Practical', movement: 'Static Tripod',
       lens: '50mm Portrait', time: 'Auto-Detect', weather: 'Auto-Detect',
     },
-  });
+  };
+  const spec = await cinematic.buildSpec({ ...input, params: { ...input.params, aspectRatio: '16:9' } });
   expect(spec.directives).toMatchObject({
     protocol: 'recipe-provider-directives/v1', recipeId: 'cinematic', title: 'Cinematic Storyboard',
   });
@@ -40,4 +41,8 @@ test('a storyboard uses only visible shots and scales the panel shape to the she
   expect(direction.directives).toContainEqual({ label: 'Genre', value: 'Noir' });
   expect(direction.directives.some(({ value }) => value === 'Auto-Detect')).toBe(false);
   expect(spec.references?.[0].instruction).toBe('Cast, setting, and look reference for every panel.');
+  const partial = await cinematic.buildSpec({ ...input, params: { ...input.params, rows: 3, cols: 3 } });
+  const board = partial.directives.sections[1].directives;
+  expect(board[0].value).toContain('3 rows by 2 columns');
+  expect(board.some(({ label }) => label === 'Sheet Aspect Ratio')).toBe(false);
 });
