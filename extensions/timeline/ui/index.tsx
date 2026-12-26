@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { defineUi, type ExtensionWorkflowViewProps } from '@cozy-extensions/sdk';
 import { createComponents, uiComponents } from '@cozy-extensions/sdk/react';
 import schema from '../schemas/timeline.params.json';
-import { createTimelineRecipeParams, timeline, type TimelineDirection } from '../shared/timeline';
+import { createTimelineRecipeParams, needsFrame, timeline, type TimelineDirection } from '../shared/timeline';
 import { centerFrame } from './stripMotion';
 import en from './en.json';
 import es from './es.json';
@@ -217,5 +217,13 @@ export default defineUi((host) => {
       />
     );
   }
-  return { workflows: { timeline: { View, buildSpec: timeline.buildSpec } } };
+  return {
+    workflows: {
+      timeline: {
+        View,
+        buildSpec: timeline.buildSpec,
+        generationIssue: ({ params }) => needsFrame(params) ? t('pickFrame') : null,
+      },
+    },
+  };
 });

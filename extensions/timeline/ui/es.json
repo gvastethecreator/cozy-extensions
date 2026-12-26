@@ -23,6 +23,7 @@
   "loadError": "No se pudieron cargar los fotogramas de la línea de tiempo.",
   "retry": "Reintentar",
   "loadingFrames": "Cargando fotogramas...",
+  "pickFrame": "Elige un fotograma de la tira",
   "cannotPlaceFrame": "No se puede ubicar el fotograma elegido. Carga más fotogramas o elige uno de la tira.",
   "loadMoreFrames": "Cargar más fotogramas",
   "frameOne": "{count} fotograma",

@@ -79,9 +79,13 @@ const TIMELINE_LIGHTING: Record<string, string> = {
 
 const directive = (label: string, value: string) => ({ label, value });
 
+export function needsFrame(params: Record<string, unknown>) {
+  return params.nextIndex === null;
+}
+
 export const timeline = defineWorkflow({
   buildSpec({ prompt, negativePrompt, params, task, references }) {
-    if (params.nextIndex === null)
+    if (needsFrame(params))
       throw new Error('Wait for the selected frame to load, or pick a frame in the film strip.');
     const forward = params.direction !== 'backward';
     const elapsed = TIMELINE_ELAPSED_TIME[String(params.timeDeltaLabel ?? 'Seconds')];

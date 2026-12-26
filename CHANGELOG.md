@@ -4,6 +4,7 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
+- **Timeline Frame 1.0.6** — Pick a frame before generating if the selected frame left the film strip.
 - **Parallax Backgrounds 1.1.6** — Generate waits for the fixes shown in the layer plan.
 - **Asset Pack 1.1.7** — Create asks for a name before you generate a blank item.
 - **Sprite Sheet 1.0.6** — Auto asks for a reference or From prompt before confirmation. Choosing a style or view leaves the other setting alone.

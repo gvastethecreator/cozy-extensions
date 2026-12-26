@@ -23,6 +23,7 @@
   "loadError": "Could not load timeline frames.",
   "retry": "Retry",
   "loadingFrames": "Loading frames...",
+  "pickFrame": "Pick a frame from the strip",
   "cannotPlaceFrame": "Can't place the selected frame. Load more frames or pick one from the strip.",
   "loadMoreFrames": "Load more frames",
   "frameOne": "{count} frame",
