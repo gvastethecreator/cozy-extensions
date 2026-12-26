@@ -38,9 +38,7 @@
       }
     ],
     "contributes": {
-      "libraryActions": [
-        "pixel-art"
-      ],
+      "libraryActions": ["pixel-art"],
       "workflows": [
         {
           "recipeId": "sprite-atlas",
@@ -61,16 +59,10 @@
           "variation": "none",
           "tasks": {
             "default": "sprite_sheet",
-            "supported": [
-              "sprite_sheet",
-              "texture_generate",
-              "image_generate"
-            ]
+            "supported": ["sprite_sheet", "texture_generate", "image_generate"]
           },
           "requires": {
-            "features": [
-              "exact_layout"
-            ]
+            "features": ["exact_layout"]
           },
           "runs": {
             "paramsKey": "runId",
@@ -85,14 +77,41 @@
             "fidelity": "source",
             "backgroundRules": [
               { "when": { "transparent": false }, "background": "auto" },
-              { "when": { "background": "opaque", "backgroundRemoval": "chroma", "transparent": true }, "background": "opaque" },
-              { "when": { "transparent": true, "backgroundRemoval": "chroma" }, "background": "opaque", "ifUnset": true },
+              {
+                "when": {
+                  "background": "opaque",
+                  "backgroundRemoval": "chroma",
+                  "transparent": true
+                },
+                "background": "opaque"
+              },
+              {
+                "when": { "transparent": true, "backgroundRemoval": "chroma" },
+                "background": "opaque",
+                "ifUnset": true
+              },
               { "when": { "transparent": true }, "background": "transparent", "ifUnset": true },
               { "when": { "presetId": "texture-pack" }, "background": "auto" },
-              { "when": { "backgroundRemoval": "chroma" }, "background": "opaque", "ifUnset": true },
-              { "when": { "backgroundRemoval": "alpha" }, "background": "transparent", "ifUnset": true },
-              { "when": { "backgroundRemoval": "rembg" }, "background": "transparent", "ifUnset": true },
-              { "when": { "backgroundRemoval": "auto" }, "background": "transparent", "ifUnset": true }
+              {
+                "when": { "backgroundRemoval": "chroma" },
+                "background": "opaque",
+                "ifUnset": true
+              },
+              {
+                "when": { "backgroundRemoval": "alpha" },
+                "background": "transparent",
+                "ifUnset": true
+              },
+              {
+                "when": { "backgroundRemoval": "rembg" },
+                "background": "transparent",
+                "ifUnset": true
+              },
+              {
+                "when": { "backgroundRemoval": "auto" },
+                "background": "transparent",
+                "ifUnset": true
+              }
             ]
           },
           "mcp": "ui-only",

@@ -12,20 +12,29 @@ import {
 } from '../shared/contract';
 // The previous strip belongs to the pending dispatch, never to the public row view.
 type StoredDispatch = NonNullable<Row['dispatch']> & {
-  previousStrip?: Pick<Row, 'rawPath' | 'sourceSha256' | 'normalization' | 'catalogImageId' | 'jobId'> & {
+  previousStrip?: Pick<
+    Row,
+    'rawPath' | 'sourceSha256' | 'normalization' | 'catalogImageId' | 'jobId'
+  > & {
     anchor: Run['anchor'];
   };
 };
 export type StoredRow = Omit<Row, 'dispatch'> & { dispatch: StoredDispatch | null };
 export type RecordOfRun = Omit<Run, 'rows'> & {
   rows: StoredRow[];
-  agentSelection?: import('@cozy-extensions/sdk').RunSelection; paused?:boolean; resultId?:string; superseded?: string[];
+  agentSelection?: import('@cozy-extensions/sdk').RunSelection;
+  paused?: boolean;
+  resultId?: string;
+  superseded?: string[];
   fixture?: string;
   composition?: string | null;
   repeats?: Record<string, string>;
 };
 export const now = () => new Date().toISOString();
-export function check(value: unknown, message = 'Check the selected atlas and row.'): asserts value {
+export function check(
+  value: unknown,
+  message = 'Check the selected atlas and row.',
+): asserts value {
   if (!value) throw new ToolError('invalid_atlas', message, 409);
 }
 export const imported = (row: Row) =>
@@ -57,7 +66,13 @@ export function view(run: RecordOfRun): SpriteAtlasRunView {
     rows: rows.map(({ promptPath, layoutGuidePath, rawPath, normalization, dispatch, ...row }) => {
       const jobs = dispatch && (({ previousStrip, ...rest }) => rest)(dispatch);
       const details = normalization && (({ sourcePath, ...rest }) => rest)(normalization);
-      return { ...row, dispatch: jobs, hasStrip: !!rawPath, hasRepeat: !!repeats?.[row.id], normalization: details };
+      return {
+        ...row,
+        dispatch: jobs,
+        hasStrip: !!rawPath,
+        hasRepeat: !!repeats?.[row.id],
+        normalization: details,
+      };
     }),
   };
 }
@@ -111,7 +126,11 @@ export function storage(ctx: ExtensionServerContext) {
           if (e.code !== 'EEXIST') throw e;
         });
       const stat = await lstat(current);
-      check(stat.isDirectory() && !stat.isSymbolicLink() && !path.relative(current, await realpath(current)));
+      check(
+        stat.isDirectory() &&
+          !stat.isSymbolicLink() &&
+          !path.relative(current, await realpath(current)),
+      );
     }
     return current;
   }
@@ -152,8 +171,12 @@ export function storage(ctx: ExtensionServerContext) {
       );
       const previous = row.dispatch?.previousStrip;
       for (const file of [
-        row.rawPath, row.normalization?.sourcePath, row.promptPath, row.layoutGuidePath,
-        previous?.rawPath, previous?.normalization?.sourcePath,
+        row.rawPath,
+        row.normalization?.sourcePath,
+        row.promptPath,
+        row.layoutGuidePath,
+        previous?.rawPath,
+        previous?.normalization?.sourcePath,
       ])
         if (file) check(file.startsWith(runDir + '/'));
     }

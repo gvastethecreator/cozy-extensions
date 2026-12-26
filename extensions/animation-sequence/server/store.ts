@@ -9,14 +9,20 @@ import {
   type CreateAnimationSequenceRunRequest,
 } from '../shared/contract';
 
-export type RecordOfRun = Run & { agentSelection?: import('@cozy-extensions/sdk').RunSelection; paused?:boolean; resultId?:string; superseded?: string[] };
+export type RecordOfRun = Run & {
+  agentSelection?: import('@cozy-extensions/sdk').RunSelection;
+  paused?: boolean;
+  resultId?: string;
+  superseded?: string[];
+};
 export const now = () => new Date().toISOString();
 export function check(value: unknown, message = 'Unknown sequence or frame.'): asserts value {
   if (!value) throw new ToolError('invalid_sequence', message, 409);
 }
 
 function status(run: Run): Run['status'] {
-  const has = (state: Run['frames'][number]['status']) => run.frames.some((f) => f.status === state);
+  const has = (state: Run['frames'][number]['status']) =>
+    run.frames.some((f) => f.status === state);
   if (has('blocked')) return 'blocked';
   if (run.qa?.ok) return 'qa_passed';
   if (run.exports.some((item) => item.frameCount === run.frames.length)) return 'exported';
@@ -55,7 +61,11 @@ export function storage(ctx: ExtensionServerContext) {
           if (e.code !== 'EEXIST') throw e;
         });
       const stat = await lstat(current);
-      check(stat.isDirectory() && !stat.isSymbolicLink() && !path.relative(current, await realpath(current)));
+      check(
+        stat.isDirectory() &&
+          !stat.isSymbolicLink() &&
+          !path.relative(current, await realpath(current)),
+      );
     }
     return current;
   }
@@ -159,7 +169,9 @@ export function storage(ctx: ExtensionServerContext) {
     await writeFile(ctx.storage.file(paths.requestPath), JSON.stringify({ version: 1, contract }), {
       flag: 'wx',
     });
-    await writeFile(ctx.storage.file(paths.framePlanPath), JSON.stringify(framePlan), { flag: 'wx' });
+    await writeFile(ctx.storage.file(paths.framePlanPath), JSON.stringify(framePlan), {
+      flag: 'wx',
+    });
     for (const frame of frames)
       await writeFile(ctx.storage.file(frame.promptPath), framePlan.frames[frame.index].prompt, {
         flag: 'wx',

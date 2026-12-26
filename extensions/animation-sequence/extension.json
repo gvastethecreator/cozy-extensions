@@ -58,15 +58,10 @@
           "variation": "none",
           "tasks": {
             "default": "image_generate",
-            "supported": [
-              "image_generate",
-              "image_edit"
-            ]
+            "supported": ["image_generate", "image_edit"]
           },
           "requires": {
-            "features": [
-              "multi_reference"
-            ]
+            "features": ["multi_reference"]
           },
           "runs": {
             "paramsKey": "runId",
