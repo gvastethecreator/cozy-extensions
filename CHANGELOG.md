@@ -4,6 +4,7 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
+- **Timeline Frame 1.0.5** — Names the Before and After controls and the interval used for generation.
 - **Parallax Backgrounds 1.1.4** — Lists layer requirements and the time to load an agent selection.
 - **Asset Pack 1.1.5** — Explains transparent padding and where to find contact sheets.
 - **Sprite Atlas 1.6.6** — Clarifies preset rows and separate PNG and JSON downloads.

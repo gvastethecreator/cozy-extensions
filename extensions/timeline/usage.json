@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "en": [
     "In Create, click Timeline Frame.",
-    "Choose the first frame.",
-    "Select the direction in time.",
+    "Choose a frame or start with Create from prompt.",
+    "Choose Before or After and set the time interval.",
     "Generate the adjacent frame to compare the movement."
   ],
   "es": [
     "En Crear, pulsa Fotograma de línea de tiempo.",
-    "Elige el fotograma inicial.",
-    "Elige la dirección en el tiempo.",
+    "Elige un fotograma o pulsa Crear con un prompt.",
+    "Elige Antes o Después y ajusta el intervalo.",
     "Genera el fotograma contiguo para comparar el movimiento."
   ]
 }
