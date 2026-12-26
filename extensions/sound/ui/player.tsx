@@ -92,7 +92,7 @@ export function Player({ take, t, save, edit, editing }: {
       <button className="sound-button" onClick={playing ? stop : play}>
         {playing ? <span aria-hidden="true">■</span> : <Icon name="play" />}{t(playing ? 'stop' : 'play')}
       </button>
-      <output>{format(time)} / {format(duration)} s</output>
+      <output aria-live="off">{format(time)} / {format(duration)} s</output>
       <button className="sound-button" aria-pressed={loop} onClick={() => {
         if (source.current) source.current.loop = !loop;
         setLoop(!loop);

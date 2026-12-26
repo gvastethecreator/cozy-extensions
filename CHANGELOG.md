@@ -4,6 +4,7 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
+- **Sound 0.1.6** — Keeps the playback timer readable without sending live announcements on every tick.
 - **TRELLIS.2 1.1.2** — Specifies the source image and transparent background for a 3D model.
 - **ComfyUI Starters 1.3.4** — Clarifies that the presets do not include model downloads.
 - **Character Lab 1.3.4** — Clarifies when a source image is required. Explains how to reduce oversized reference sets before review.
