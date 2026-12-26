@@ -13,13 +13,7 @@ export function generation(ctx: ExtensionServerContext, drafts: ReturnType<typeo
     await drafts.update(job.workspaceId, (draft) => {
       const cell = draft.cells.find((c) => c.receipt?.requestId === job.dispatchId);
       const receipt = cell?.receipt;
-      if (
-        !cell ||
-        !receipt ||
-        receipt.state !== 'running' ||
-        (receipt.jobId && receipt.jobId !== job.id)
-      )
-        return draft;
+      if (!cell || !receipt || (receipt.jobId && receipt.jobId !== job.id)) return draft;
       const state: NonNullable<BannerCell['receipt']>['state'] =
         job.status === 'completed' && job.catalogId
           ? 'done'
@@ -28,6 +22,9 @@ export function generation(ctx: ExtensionServerContext, drafts: ReturnType<typeo
             : job.status === 'needs_review'
               ? 'review'
               : 'failed';
+      // A retry can finish after the cell has already recorded the failed attempt.
+      if (receipt.state !== 'running' && !(state === 'done' && receipt.jobId === job.id))
+        return draft;
       if (receipt.jobId === job.id && receipt.state === state) return draft;
       if (state === 'done') cell.imageId = job.catalogId;
       cell.receipt = { ...receipt, jobId: job.id, state };
