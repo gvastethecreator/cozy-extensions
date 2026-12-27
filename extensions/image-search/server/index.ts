@@ -107,7 +107,9 @@ export default defineServer(async (ctx) => {
           signal.throwIfAborted();
           const hash = fingerprint(row);
           const old = vectors.state(workspace, row.id);
-          if (old?.fingerprint === (hash ?? 'missing')) continue;
+          // Retry older decode failures once, without rebuilding successful vectors.
+          const failed = hash ? 'skipped-v2:' + hash : 'missing';
+          if (old && old.fingerprint === (old.indexed ? hash : failed)) continue;
           const vector = hash
             ? await (await load(signal)).image(await ctx.catalog.rgb(workspace, row.id, 224))
             : null;
@@ -115,7 +117,7 @@ export default defineServer(async (ctx) => {
           const latest = await vectors.find(workspace, row.id);
           if (!latest || latest.stamp !== row.stamp) continue;
           signal.throwIfAborted();
-          vectors.write(workspace, row.id, hash ?? 'missing', vector);
+          vectors.write(workspace, row.id, vector && hash ? hash : failed, vector);
           if (old) status[old.indexed ? 'indexed' : 'failed']--;
           status[vector ? 'indexed' : 'failed']++;
           changed++;

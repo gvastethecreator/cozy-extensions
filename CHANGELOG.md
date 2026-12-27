@@ -4,6 +4,7 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
+- **Image Search 0.1.3** — Search retries previously skipped images once and keeps the images it already indexed.
 - **Animation Sequence 1.5.10** — A frame can no longer reuse another frame’s request ID and stay stuck after a restart.
 - **Animation Sequence 1.5.9 and Sprite Atlas 1.6.9** — Progress stays current when the computer clock moves back.
 - **Prompt Wizard 0.2.8** — Tab and Shift+Tab keep focus on Close in the keyboard shortcuts window.
