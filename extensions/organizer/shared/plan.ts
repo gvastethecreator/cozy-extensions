@@ -95,6 +95,7 @@ export type OrganizerErrorCode =
   | 'too_many_images'
   | 'too_many_batches'
   | 'no_images'
+  | 'all_tidy'
   | 'plan_not_found'
   | 'plan_status'
   | 'plan_not_confirmed'

@@ -26,13 +26,13 @@ function createContext(
     undo?: (operationId: string) => Promise<{ skippedImageIds: string[] } | null>;
     checkUndo?: (operationIds: string[]) => Promise<{ blockingOperationId: string | null }>;
     runtimeStatusDelayMs?: number;
-    images?: Array<{ id: string; prompt: string }>;
+    images?: Array<{ id: string; prompt: string; tags?: string[] }>;
   } = {},
 ): PlanContext {
   const images = overrides.images?.map((image) => ({
     ...image,
     workspaceId: 'ws-1',
-    tags: [],
+    tags: image.tags ?? [],
     collectionNames: [],
     thumbnailUrl: `/thumb/${image.id}`,
     createdAt: '2026-12-10T00:00:00.000Z',
@@ -149,7 +149,22 @@ describe('Organizer plan lifecycle & concurrency', () => {
       { mode: 'selection', imageIds: ['img-2'], guidance: 'retrato knight autorre' },
     );
     expect(plurals.newTags).toEqual(['retrato', 'knight']);
-    expect(plan.groups.map((group) => group.collection)).toEqual(['']);
+    expect(plan.groups.map((group) => group.collection)).toEqual(['Entornos y mundos']);
+    const tagged = await suggestPlan(
+      createContext({
+        images: [
+          { id: 'a', prompt: '', tags: ['retrato-familiar'] },
+          { id: 'b', prompt: 'Una ciudad con niebla', tags: ['retrato'] },
+          { id: 'c', prompt: 'Un autorretrato' },
+        ],
+      }),
+      { mode: 'full', locale: 'es' },
+    );
+    expect(tagged.groups.map(({ collection, imageIds }) => [collection, imageIds])).toEqual([
+      ['Personajes y retratos', ['a']],
+      ['Entornos y mundos', ['b']],
+    ]);
+    expect(tagged.unchangedIds).toEqual(['c']);
   });
 
   it('applies its own plan for 40 varied images in one run, also after a failed first write', async () => {

@@ -8,7 +8,7 @@ import { MAX_ORGANIZER_IMAGES, type OrganizerPlan, type OrganizerPlanGroup } fro
 import { Dot, EmptyState, Icon, IconAction, Info, Notice, Popover, Progress, viewCss, type Tone } from '../../shared/view';
 import { addressWorkspace, onAddressChange } from '../../shared/workspace';
 import { codeOf, organizerApi, type ImageRow, type LookStatus, type Space } from './api';
-import { groupDialog } from './GroupDialog';
+import { groupDialog, tagUses } from './GroupDialog';
 import { organizerEn, organizerEs } from './messages';
 import { planSettings } from './PlanSettings';
 import css from './organizer.css' with { type: 'text' };
@@ -22,6 +22,7 @@ const REVIEW = new Set<OrganizerPlan['status']>(['pending_review', 'confirmed'])
 const RUNNING = new Set<OrganizerPlan['status']>(['analyzing', 'applying']);
 const KNOWN_ERRORS = new Set([
   'plan_status',
+  'apply_failed',
   'too_many_images',
   'too_many_batches',
   'newer_change',
@@ -52,14 +53,8 @@ const writtenImages = (plan: OrganizerPlan) =>
   new Set((plan.appliedBatches ?? []).map((unit) => unit.slice(unit.lastIndexOf('|') + 1)));
 
 const wroteSomething = (plan: OrganizerPlan) => plan.operationIds.length > 0;
-
-/** The tags of a group with how many of its images get each, the most used first. */
-function tagUses(group: OrganizerPlanGroup, imageIds: readonly string[]) {
-  const uses = new Map(group.tags.map((tag) => [tag, imageIds.length]));
-  for (const id of imageIds)
-    for (const tag of group.imageTags?.[id] ?? []) uses.set(tag, (uses.get(tag) ?? 0) + 1);
-  return [...uses].sort((a, b) => b[1] - a[1]);
-}
+const stopped = (plan: OrganizerPlan) =>
+  plan.status === 'failed' && !!plan.confirmedAt && plan.groups.length > 0;
 
 export default defineUi((host) => {
   host.registerMessages('en', organizerEn);
@@ -131,7 +126,7 @@ export default defineUi((host) => {
         <span className="cv-well" aria-hidden="true">
           {icon}
         </span>
-        <div role="status">
+        <div tabIndex={-1} role="status">
           <h2>{title}</h2>
           <p className="cv-hint">{text}</p>
         </div>
@@ -224,24 +219,27 @@ export default defineUi((host) => {
             </label>
           ) : null}
         </div>
-        <button type="button" className="org-mosaic" aria-label={t('card.open', { name })} onClick={onOpen}>
-          {shown.map((id) => (
-            <Thumb key={id} row={rows.get(id)} />
-          ))}
-          {imageIds.length > shown.length ? <span className="org-plus">+{imageIds.length - shown.length}</span> : null}
+        <button type="button" className="org-details" aria-label={t(editable ? 'card.edit' : 'card.open', { name })} onClick={onOpen}>
+          <span className="org-mosaic">
+            {shown.map((id) => (
+              <Thumb key={id} row={rows.get(id)} />
+            ))}
+            {imageIds.length > shown.length ? <span className="org-plus">+{imageIds.length - shown.length}</span> : null}
+          </span>
+          <span className="org-tags">
+            {uses.slice(0, CARD_TAGS).map(([tag, count]) => (
+              <span key={tag} className="org-tag" data-tooltip={t('card.tagUses', { tag, images: counted('count.images', count) })}>
+                {tag}
+              </span>
+            ))}
+            {more.length ? (
+              <span className="org-tag" data-tooltip={more.map(([tag]) => tag).join(', ')}>
+                +{more.length}
+              </span>
+            ) : null}
+            {editable ? <span className="org-edit">{t('card.editLabel')} <Icon name="right" size={14} /></span> : null}
+          </span>
         </button>
-        <div className="org-tags">
-          {uses.slice(0, CARD_TAGS).map(([tag, count]) => (
-            <span key={tag} className="org-tag" data-tooltip={t('card.tagUses', { tag, images: counted('count.images', count) })}>
-              {tag}
-            </span>
-          ))}
-          {more.length ? (
-            <span className="org-tag" data-tooltip={more.map(([tag]) => tag).join(', ')}>
-              +{more.length}
-            </span>
-          ) : null}
-        </div>
       </article>
     );
   }
@@ -278,7 +276,7 @@ export default defineUi((host) => {
     const [groups, setGroups] = useState<OrganizerPlanGroup[]>([]);
     const [excluded, setExcluded] = useState<Set<string>>(new Set());
     const [rows, setRows] = useState<Map<string, ImageRow>>(new Map());
-    const [phase, setPhase] = useState<'preparing' | 'ready' | 'empty' | 'offline'>('preparing');
+    const [phase, setPhase] = useState<'preparing' | 'ready' | 'empty' | 'tidy' | 'offline' | 'refused'>('preparing');
     const [work, setWork] = useState<'applying' | 'undoing' | 'dismissing' | null>(null);
     const [message, setMessage] = useState<Message | null>(null);
     const [panel, setPanel] = useState<'settings' | 'history' | null>(null);
@@ -293,6 +291,10 @@ export default defineUi((host) => {
     const seenAgentPlans = useRef(new Set<string>());
     const address = useRef<string | null>(null);
     const scroller = useRef<HTMLDivElement>(null);
+    const top = useRef<HTMLDivElement>(null);
+    const focusResult = () => requestAnimationFrame(() =>
+      top.current?.querySelector<HTMLElement>('[role="status"]')?.focus({ preventScroll: true }),
+    );
 
     const show = useCallback((next: OrganizerPlan | null, keepEdits = false) => {
       shownId.current = next?.id ?? null;
@@ -330,15 +332,15 @@ export default defineUi((host) => {
           if (after) setMessage(after);
         } catch (error) {
           if (mine !== turn.current) return;
-          if (codeOf(error) === 'no_images') {
+          if (codeOf(error) === 'no_images' || codeOf(error) === 'all_tidy') {
             show(null);
-            setPhase('empty');
+            setPhase(codeOf(error) === 'all_tidy' ? 'tidy' : 'empty');
             if (after) setMessage(after);
           } else if (codeOf(error)) {
-            // The question was refused, not the Organizer: the plan on screen stays.
-            setPhase('ready');
+            // Never offer to apply the previous scope when a new selection was refused.
+            show(null);
+            setPhase('refused');
             setMessage({ tone: 'error', text: errorText(error) });
-            if (request.look) setQuery({ ...request, look: false });
           } else {
             show(null);
             setPhase('offline');
@@ -376,16 +378,27 @@ export default defineUi((host) => {
 
     const open = useCallback(async () => {
       const fresh = handoff && handoff.id !== seenHandoff.current ? handoff : null;
-      if (handoff) seenHandoff.current = handoff.id;
+      // A repeated open can finish after its successor. Only the winning load consumes
+      // the handoff, or a workspace draft can replace an explicit Library selection.
+      const mine = ++turn.current;
+      if (fresh) {
+        address.current = addressWorkspace();
+        show(null);
+        setPhase('preparing');
+        setMessage(null);
+        setPanel(null);
+      }
       try {
         const [list, places] = await Promise.all([
           reloadRuns(),
           call<{ workspaces: Space[] }>('workspaces'),
         ]);
+        if (mine !== turn.current) return;
         setSpaces(places.workspaces);
         if (fresh) {
+          seenHandoff.current = fresh.id;
           const ids = fresh.imageIds ?? [];
-          if (ids.length) setSelection(ids);
+          setSelection(ids);
           setQuery({
             scope: ids.length
               ? { kind: 'selection', ids }
@@ -399,9 +412,11 @@ export default defineUi((host) => {
           return;
         }
         if (touched.current || (plan && RUNNING.has(plan.status))) return;
-        if (!query && list.running) {
-          show(list.running);
-          setPhase('ready');
+        const unfinished = list.running ?? list.plans.find((item) =>
+          item.status === 'applying' || stopped(item) || (item.status === 'pending_review' && item.error === 'interrupted_apply'),
+        );
+        if (!query && unfinished) {
+          visit(unfinished);
           return;
         }
         // An agent asked for a review: its plan comes first, once.
@@ -418,6 +433,7 @@ export default defineUi((host) => {
         else if (!plan)
           setQuery({ scope: studioScope(places.workspaces), everything: false, guidance: '', look: false });
       } catch {
+        if (mine !== turn.current) return;
         show(null);
         setPhase('offline');
       }
@@ -548,6 +564,7 @@ export default defineUi((host) => {
           // The images are untidy again: the view goes back to its plan for them.
           await prepare(query, { tone: 'note', text: `${t('done.undone')}. ${t('done.undoneText')}` });
         } else show(next);
+        focusResult();
       } catch (error) {
         await failed(error, id);
       } finally {
@@ -577,9 +594,10 @@ export default defineUi((host) => {
             return;
           }
           const now = await call<OrganizerPlan>(`plans/${encodeURIComponent(id)}`).catch(() => null);
-          if (now && wroteSomething(now)) {
+          if (now && (wroteSomething(now) || stopped(now))) {
             host.library.changed();
             show(now);
+            focusResult();
             return;
           }
           // Nothing was written: the plan and its edits stay, without the images that changed.
@@ -635,7 +653,7 @@ export default defineUi((host) => {
       ? [...new Set([...plan.unchangedIds, ...groups.flatMap((group) => group.imageIds)])].filter((id) => !tidied.has(id))
       : [];
     const history = runs.filter(
-      (run) => wroteSomething(run) || (run.source === 'agent' && (REVIEW.has(run.status) || run.status === 'applying')),
+      (run) => wroteSomething(run) || stopped(run) || REVIEW.has(run.status) || run.status === 'applying',
     );
     const agentName = (item: OrganizerPlan) => t('title.agent', { name: item.agentLabel || t('title.agentUnnamed') });
     const opened = groups.find((group) => group.id === openGroup) ?? null;
@@ -698,7 +716,7 @@ export default defineUi((host) => {
                   <li key={run.id}>
                     <button type="button" aria-current={run.id === plan?.id || undefined} onClick={() => visit(run)}>
                       <Dot tone={TONES[run.status] ?? 'off'} />
-                      <span>{REVIEW.has(run.status) ? agentName(run) : counted('count.images', count)}</span>
+                      <span>{REVIEW.has(run.status) && run.source === 'agent' ? agentName(run) : counted('count.images', count)}</span>
                       <small>{[state, ago(run.appliedAt ?? run.updatedAt)].filter(Boolean).join(' · ')}</small>
                     </button>
                   </li>
@@ -744,7 +762,7 @@ export default defineUi((host) => {
           <Progress label={t('title.looking')} done={done} total={plan.totalImages} />
         </header>
       );
-    } else if (plan && (wroteSomething(plan) || plan.status === 'applied' || plan.status === 'undone')) {
+    } else if (plan && (stopped(plan) || plan.status === 'applied' || plan.status === 'undone' || plan.status === 'partially_undone')) {
       const count = new Set(groups.filter((group) => group.included).flatMap((group) => group.imageIds)).size;
       const written = [...writtenImages(plan)];
       if (plan.status === 'applied')
@@ -752,7 +770,7 @@ export default defineUi((host) => {
           <ResultBar
             tone="good"
             icon={<Icon name="check" size={20} />}
-            title={counted('count.tidied', count)}
+            title={wroteSomething(plan) ? counted('count.tidied', count) : t('done.unchanged')}
             text={[
               names.size ? counted('count.into', names.size) : ago(plan.appliedAt ?? plan.updatedAt),
               // Moved or put in the trash between the plan and the click.
@@ -760,7 +778,7 @@ export default defineUi((host) => {
             ].join(' · ')}
           >
             {backAction}
-            {undoButton}
+            {wroteSomething(plan) ? undoButton : null}
             <Button
               type="button"
               disabled={busy}
@@ -777,9 +795,10 @@ export default defineUi((host) => {
             tone="bad"
             icon={<Icon name="alert" size={20} />}
             title={t('done.halfway', { done: written.length, total: count })}
-            text={plan.error && plan.error !== 'interrupted_apply' ? plan.error : ago(plan.updatedAt)}
+            text={wroteSomething(plan) ? t('done.resume') : t('error.apply_failed')}
           >
-            {undoButton}
+            {backAction}
+            {wroteSomething(plan) ? undoButton : null}
             <Button type="button" disabled={busy} onClick={() => void apply(true)}>
               {work === 'applying' ? <Loader label={t('tidying')} /> : <Icon name="check" />}
               {work === 'applying' ? t('tidying') : t('finish')}
@@ -803,7 +822,7 @@ export default defineUi((host) => {
         );
     } else {
       const title =
-        plan && visiting && plan.source === 'agent'
+        plan?.status === 'applying' ? t('tidying') : plan && visiting && plan.source === 'agent'
           ? agentName(plan)
           : plan
             ? counted(`title.${plan.mode}`, plan.totalImages)
@@ -814,8 +833,12 @@ export default defineUi((host) => {
         <header className="org-bar">
           {visiting ? backAction : null}
           <h2>{title}</h2>
-          <span className="cv-hint" role="status">
-            {!plan || !groups.length ? null : newNames ? counted('count.new', newNames) : counted('count.collections', names.size)}
+          <span className="cv-hint" role="status" tabIndex={-1}>
+            {review && groups.length ? [
+              t('preview'),
+              names.size ? counted('count.collections', names.size) : null,
+              newNames ? counted('count.new', newNames) : null,
+            ].filter(Boolean).join(' · ') : null}
           </span>
           {plan?.truncated ? <Info text={t('truncated', { count: MAX_ORGANIZER_IMAGES })} /> : null}
           <div className="org-actions">
@@ -825,11 +848,11 @@ export default defineUi((host) => {
                 {t('dismiss')}
               </Button>
             ) : null}
-            {phase === 'offline' || phase === 'empty' || (plan && !groups.length) ? null : (
+            {!review || !groups.length ? null : (
               <Button
                 type="button"
                 className="org-main"
-                disabled={!plan || !review || busy || refreshing || !tidied.size}
+                disabled={busy || refreshing || !tidied.size}
                 onClick={() => void apply()}
               >
                 {work === 'applying' ? <Loader label={t('tidying')} /> : <Icon name="check" />}
@@ -842,24 +865,32 @@ export default defineUi((host) => {
     }
 
     let body: ReactNode;
-    const lookFailed = plan?.status === 'failed' && !wroteSomething(plan);
+    const lookFailed = plan?.status === 'failed' && !stopped(plan);
     if (phase === 'offline')
       body = (
         <EmptyState icon={<icons.alert size={22} />} title={t('empty.offline')}>
-          <Button type="button" onClick={() => (query ? setQuery({ ...query }) : void open())}>
+          <Button type="button" onClick={() => (query && (!handoff || handoff.id === seenHandoff.current) ? setQuery({ ...query }) : void open())}>
             {t('retry')}
           </Button>
         </EmptyState>
       );
-    else if (phase === 'empty') {
-      const everything = query?.everything || query?.scope.kind === 'selection';
+    else if (phase === 'refused')
+      body = (
+        <EmptyState icon={<icons.alert size={22} />} title={message?.text ?? t('empty.offline')}>
+          <Button type="button" onClick={() => setQuery({ scope: studioScope(spaces), everything: false, guidance: '', look: false })}>
+            {t('back')}
+          </Button>
+        </EmptyState>
+      );
+    else if (phase === 'empty' || phase === 'tidy') {
+      const empty = phase === 'empty';
       body = (
         <EmptyState
-          icon={everything ? <Icon name="photo" size={22} /> : <Icon name="check" size={22} />}
-          title={t(everything ? 'empty.none' : 'empty.tidy')}
-          text={t(everything ? 'empty.noneText' : 'empty.tidyText')}
+          icon={empty ? <Icon name="photo" size={22} /> : <Icon name="check" size={22} />}
+          title={t(empty ? 'empty.none' : 'empty.tidy')}
+          text={t(empty ? 'empty.noneText' : 'empty.tidyText')}
         >
-          {everything ? null : (
+          {empty ? null : (
             <Button type="button" variant="secondary" onClick={() => setQuery({ ...query!, everything: true })}>
               {t('empty.reviewAll')}
             </Button>
@@ -879,7 +910,7 @@ export default defineUi((host) => {
           </div>
         </EmptyState>
       );
-    else if (!plan || plan.status === 'analyzing') body = <Skeleton />;
+    else if (!plan || plan.status === 'analyzing' || plan.status === 'applying') body = <Skeleton />;
     else if (!groups.length)
       body = (
         <EmptyState icon={<icons.tags size={22} />} title={t('empty.nothing')} text={t('empty.nothingText')}>
@@ -931,9 +962,9 @@ export default defineUi((host) => {
     return (
       <section className="cv org-ext" aria-busy={phase === 'preparing'}>
         <style>{viewCss + css}</style>
-        <div className="org-top">
+        <div className="org-top" ref={top}>
           {header}
-          {message ? (
+          {message && phase !== 'refused' ? (
             <Notice
               tone={message.tone}
               action={

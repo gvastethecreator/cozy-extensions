@@ -97,10 +97,10 @@ article.org-card { animation: cv-enter var(--cv-time) var(--cv-ease) both; anima
 .org-name:focus-within { background: var(--wb-well); box-shadow: 0 0 0 2px var(--wb-accent); }
 .org-include { display: grid; flex: none; place-items: center; width: 32px; height: 32px; margin: -2px -8px -2px auto; cursor: pointer; }
 
-.org-mosaic {
+.org-details {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
   width: 100%;
   padding: 0;
   border: 0;
@@ -110,10 +110,14 @@ article.org-card { animation: cv-enter var(--cv-time) var(--cv-ease) both; anima
   font: inherit;
   cursor: pointer;
 }
-div.org-mosaic { cursor: default; }
+.org-mosaic { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.org-mosaic:empty { display: none; }
+.org-edit { display: inline-flex; gap: 2px; align-items: center; margin-left: auto; font-size: var(--type-xs, 12px); color: var(--wb-muted); }
+.org-details:is(:hover, :focus-visible) .org-edit { color: var(--wb-ink); }
+.org-details:focus-visible { outline: 2px solid var(--wb-accent); outline-offset: 3px; }
 .org-mosaic > * { display: block; width: 100%; aspect-ratio: 0.92; border-radius: 9px; object-fit: cover; }
 .org-mosaic > img { background: var(--wb-well); transition: transform var(--cv-time) var(--cv-ease); }
-button.org-mosaic:hover > img { transform: translateY(-2px); }
+.org-details:hover .org-mosaic > img { transform: translateY(-2px); }
 .org-blank { background: var(--wb-well); }
 .org-mosaic > .org-plus {
   display: grid;
@@ -252,18 +256,20 @@ button.org-mosaic:hover > img { transform: translateY(-2px); }
 }
 .org-group { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 12px; max-height: inherit; padding: var(--panel-inset, 12px); box-sizing: border-box; }
 .org-group h2 { font-size: 16px; }
+.org-group .org-tags { max-height: 28dvh; overflow: auto; padding: 3px; }
+.org-tag small { margin-left: 3px; font: inherit; font-variant-numeric: tabular-nums; color: var(--wb-ink); }
 .org-tag[data-editable] { padding-right: 4px; }
 .org-tag button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
 .org-tag button:hover { background: color-mix(in srgb, var(--wb-ink) 12%, transparent); color: var(--wb-ink); }
-.org-tags form { display: contents; }
+.org-tags form { display: inline-flex; align-items: center; gap: 4px; }
+.org-tags form button { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--wb-radius); background: var(--accent-tint); color: var(--wb-ink); cursor: pointer; }
 .org-tags form input {
-  width: 96px;
-  height: 24px;
+  width: 140px;
+  height: 28px;
   padding: 0 9px;
   border: 0;
   border-radius: 999px;
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--wb-line);
+  background: var(--surface-control);
   color: var(--wb-ink);
   font: inherit;
   font-size: var(--type-xs, 12px);
@@ -305,7 +311,7 @@ button.org-mosaic:hover > img { transform: translateY(-2px); }
 
 @container organizer (max-width: 640px) {
   .org-bar h2 { flex: 1; font-size: 16px; }
-  .org-bar > .cv-hint:not(:has(~ .cv-progress)) { display: none; }
+  .org-bar > .cv-hint:not(:empty) { order: 8; flex-basis: 100%; }
   .org-bar > .org-actions { display: contents; }
   .org-bar > .org-actions > button { order: 9; }
   .org-bar .org-main { width: 100%; }

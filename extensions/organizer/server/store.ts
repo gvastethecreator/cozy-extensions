@@ -112,8 +112,8 @@ export function openPlanStore(file: string): PlanStore {
     },
     close: () => db.close(),
   };
-  // A process that stopped mid-run leaves `applying` or `analyzing`: those plans failed, and an
-  // applied part stays undoable through its saved operation ids.
+  // A process that stopped mid-run leaves `applying` or `analyzing`. An
+  // applied part stays undoable through its saved operation ids. With no writes, reopen the review.
   const interrupted = db
     .prepare(`SELECT body FROM organizer_plans WHERE status IN ('applying', 'analyzing')`)
     .all() as { body: string }[];
@@ -121,7 +121,9 @@ export function openPlanStore(file: string): PlanStore {
     const plan = parse(row.body);
     store.save({
       ...plan,
-      status: 'failed',
+      status: plan.status === 'applying' && !plan.operationIds.length && !plan.appliedBatches?.length
+        ? 'pending_review'
+        : 'failed',
       error: plan.status === 'applying' ? 'interrupted_apply' : 'interrupted_analysis',
       updatedAt: new Date().toISOString(),
     });

@@ -853,7 +853,7 @@ const TOPIC_CLUSTERS: Topic[] = [
     tag: 'character',
     hint: 'people and creatures, alone or in sheets',
     pattern: wholeWord(
-      'character|portrait|face|hero|villain|knight|mage|warrior|avatar|person|girl|boy|man|woman|creature|monster|mascot|turnaround|sheet|expression',
+      'character|portrait|face|hero|villain|knight|mage|warrior|avatar|person|girl|boy|man|woman|creature|monster|mascot|turnaround|sheet|expression|personajes?|retratos?|caras?|héroes?|heroínas?|caballeros?|mag[oa]s?|guerrer[oa]s?|criaturas?|monstruos?|mascotas?|personas?|villan[oa]s?',
     ),
   },
   {
@@ -861,7 +861,7 @@ const TOPIC_CLUSTERS: Topic[] = [
     tag: 'environment',
     hint: 'places, buildings and landscapes',
     pattern: wholeWord(
-      'landscape|environment|forest|city|street|room|interior|exterior|sky|mountain|dungeon|castle|temple|ocean|architecture|building|scene|backdrop|background',
+      'landscape|environment|forest|city|street|room|interior|exterior|sky|mountain|dungeon|castle|temple|ocean|architecture|building|scene|backdrop|background|paisajes?|entornos?|bosques?|ciudad(?:es)?|calles?|interior(?:es)?|exterior(?:es)?|cielos?|montañas?|castillos?|templos?|océanos?|arquitectura|edificios?|escenas?|fondos?|jardín|jardines|playas?',
     ),
   },
   {
@@ -870,7 +870,7 @@ const TOPIC_CLUSTERS: Topic[] = [
     tag: 'graphic',
     hint: 'posters, ornamental frames, logos and interface screens',
     pattern: wholeWord(
-      'poster|logo|frame|border|emblem|icon|ui|interface|hud|menu|badge|banner|typography|layout|flyer',
+      'poster|logo|frame|border|emblem|icon|ui|interface|hud|menu|badge|banner|typography|layout|flyer|cartel(?:es)?|póster(?:es)?|marcos?|emblemas?|iconos?|interfaz|menú|tipografía|logotipos?',
     ),
   },
   {
@@ -878,7 +878,7 @@ const TOPIC_CLUSTERS: Topic[] = [
     tag: 'props',
     hint: 'objects, weapons, tools and vehicles, alone or in sheets',
     pattern: wholeWord(
-      'item|prop|sword|weapon|shield|potion|artifact|chest|tool|vehicle|ship|car|truck|bike|motorcycle|plane|train|boat|food|product|object|bottle|key',
+      'item|prop|sword|weapon|shield|potion|artifact|chest|tool|vehicle|ship|car|truck|bike|motorcycle|plane|train|boat|food|product|object|bottle|key|objetos?|espadas?|armas?|escudos?|poción|pociones|herramientas?|vehículos?|coches?|aviones?|barcos?|comida|productos?|botellas?|llaves?',
     ),
   },
   {
@@ -886,7 +886,7 @@ const TOPIC_CLUSTERS: Topic[] = [
     tag: 'lookdev',
     hint: 'tests of one look or style',
     pattern: wholeWord(
-      'pixel|isometric|watercolor|oil|cel|anime|comic|cyberpunk|noir|sketch|concept|clay|lowpoly|voxel|vector|minimal|retro|vaporwave',
+      'pixel|isometric|watercolor|oil|cel|anime|comic|cyberpunk|noir|sketch|concept|clay|lowpoly|voxel|vector|minimal|retro|vaporwave|acuarela|óleo|cómic|bocetos?|arcilla|píxel|minimalista',
     ),
   },
   {
@@ -894,7 +894,7 @@ const TOPIC_CLUSTERS: Topic[] = [
     tag: 'mood',
     hint: 'studies of light and atmosphere',
     pattern: wholeWord(
-      'cinematic|neon|golden|sunset|night|moonlight|fog|dramatic|shadow|glow|studio|softbox|rim|bloom|volumetric',
+      'cinematic|neon|golden|sunset|night|moonlight|fog|dramatic|shadow|glow|studio|softbox|rim|bloom|volumetric|neón|atardecer|amanecer|noche|niebla|sombras?|resplandor|iluminación',
     ),
   },
 ];
@@ -916,6 +916,7 @@ const existingFor = (name: string, existing: readonly string[]) => {
 /** Words of a prompt that say nothing about what to look for later. */
 const STOP_WORDS = new Set(
   [
+    'una unas unos del las los que con por para sin sobre entre desde como muy más sus esta este esa ese al hay donde cada pero también imagen imágenes foto fotos crear genera estilo fondo color colores detalles',
     'the and with for that this from into onto your their its her his hers him she they them our out off are was were been being has have had not but all any each few some such than then too who whose which what when where while there here',
     'image images picture photo photograph photography photographic create generate generated imported make made use used using add show shows showing featuring feature features include includes including style styled high low detail details detailed quality best render rendered rendering art artwork very over under above below behind beside between near next around across along against through within without upon toward towards inside outside front back side top bottom left right center centre middle foreground',
     'one two three four five six seven eight nine ten first second third single double both another other several many more most less least only just also like same every whole full half',
@@ -1032,8 +1033,11 @@ function textResults(
   );
   return new Map(
     found.images.map((image) => {
-      const text = (image.prompt ?? '').trim();
-      const cluster = TOPIC_CLUSTERS.find((candidate) => candidate.pattern.test(text));
+      const text = (image.prompt ?? '').normalize('NFC').trim();
+      const labels = image.tags.join(' ').replace(/[-_]/g, ' ').normalize('NFC');
+      const cluster =
+        TOPIC_CLUSTERS.find((candidate) => candidate.pattern.test(text)) ??
+        TOPIC_CLUSTERS.find((candidate) => candidate.pattern.test(labels));
       const own = ownCandidateTags(
         text,
         existing[image.workspaceId] ?? [],
@@ -1214,7 +1218,13 @@ export async function suggestPlan(
       imageIds: scope.mode === 'selection' ? scope.imageIds : undefined,
       unorganizedOnly: scope.mode === 'unorganized',
     });
-    if (found.images.length === 0) throw fail('no_images', 'No images matched this scope.');
+    if (found.images.length === 0) {
+      if (source === 'ui' && scope.mode === 'unorganized') {
+        const all = await queryCatalog(context.catalog, { workspaceIds: scope.workspaceIds, limit: 1 });
+        if (all.images.length) throw fail('all_tidy', 'Every image is organized.');
+      }
+      throw fail('no_images', 'No images matched this scope.');
+    }
     const at = now();
     const locale: OrganizerLocale = input.locale === 'es' ? 'es' : 'en';
     const base: OrganizerPlan = {
