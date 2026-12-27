@@ -4,92 +4,38 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
-- **Image Search 0.1.3** — Search retries previously skipped images once and keeps the images it already indexed.
-- **Animation Sequence 1.5.10** — A frame can no longer reuse another frame’s request ID and stay stuck after a restart.
-- **Animation Sequence 1.5.9 and Sprite Atlas 1.6.9** — Progress stays current when the computer clock moves back.
-- **Prompt Wizard 0.2.8** — Tab and Shift+Tab keep focus on Close in the keyboard shortcuts window.
-- **Prompt Wizard 0.2.7** — Wizard Chat drops attachments moved to Trash in another tab.
-- **Timeline Frame 1.0.6** — Pick a frame before generating if the selected frame left the film strip.
-- **Parallax Backgrounds 1.1.6** — Generate waits for the fixes shown in the layer plan.
-- **Asset Pack 1.1.7** — Create asks for a name before you generate a blank item.
-- **Sprite Sheet 1.0.6** — Auto asks for a reference or From prompt before confirmation. Choosing a style or view leaves the other setting alone.
-- **Animation Sequence 1.5.8** — Keep prompt, identity and motion choices across frames, retries and corrections. Use New choices to start a separate sequence.
-- **Sprite Atlas 1.6.8** — Keep prompt and style choices across rows and retries. Use New choices to start a separate atlas. Both updates need permission to read wildcard lists when preparing a run.
-- **Run review** — Full sequences and atlases can start after confirmation. Review and dispatch now use the same prompt for each step.
-- **Sprite Sheet 1.0.5** — Use wildcards in visible cells.
-- **Asset Pack 1.1.6** — Every combination counts the selected subject and reuses the prompt when the list is empty.
-- **Parallax Backgrounds 1.1.5** — Type `@` in the selected layer brief.
-- **Visual Perception 1.1.5** — Use wildcards in focus text and annotation labels.
-- **Character Lab 1.3.5** — Direct agent requests can vary active character instructions without repeating the choices in a reviewed prompt.
+Each extension now includes instructions in English and Spanish and a guide for agents. Open its details in **Settings → Extensions** to get started.
 
-- **Sound 0.1.6** — Keeps the playback timer readable without sending live announcements on every tick.
-- **TRELLIS.2 1.1.2** — Specifies the source image and transparent background for a 3D model.
-- **ComfyUI Starters 1.3.4** — Clarifies that the presets do not include model downloads.
-- **Character Lab 1.3.4** — Clarifies when a source image is required. Explains how to reduce oversized reference sets before review.
-- **Visual Perception 1.1.4** — Distinguishes the grayscale depth example from the requested color map and explains the two other workflows.
-- **Camera View 1.0.6** — Asks you to remove unsupported references before generation.
-- **Relight 1.0.4** — Names supported providers and explains what the light guide sends without promising a price.
-- **Sprite Sheet 1.0.4** — Explains how to start a sheet without a reference.
-- **Cinematic Storyboard 1.1.2** — Gives agents matching row and column counts for a three-shot board.
-- **Character Sheet 1.0.5** — Uses the layout name shown in Create.
-- **Timeline Frame 1.0.5** — Names the Before and After controls and the interval used for generation.
-- **Parallax Backgrounds 1.1.4** — Lists layer requirements and the time to load an agent selection.
-- **Asset Pack 1.1.5** — Explains transparent padding and where to find contact sheets.
-- **Sprite Atlas 1.6.6** — Clarifies preset rows and separate PNG and JSON downloads. Rejects edits from an older tab when the selected row has changed. Review applies only to the composition you saw.
-- **Animation Sequence 1.5.6** — Explains preset timing and when to download a GIF in Create. Prevents an older tab from replacing a frame that another tab just changed. Status messages follow the current language.
-- **Cutout 0.3.5** — Closes the add and download menus when keyboard focus leaves. Explains which images each mode processes.
-- **Prompt Wizard 0.2.6** — Screen readers announce the position and name of each recent Library image and read the welcome title once. Renaming a project respects changes made in another tab and returns keyboard focus to Edit.
-- **Organizer 0.5.8** — Matches singular and plural guidance such as “knight” and “knights” without matching fragments. Keeps changes to different plan settings when two tabs save at once. Closes the settings and history popovers when keyboard focus leaves. Describes preview, review and undo.
-- **Sound 0.1.5** — Recognizes accented preset names even when the accent is typed separately.
-- **Prompt Wizard 0.2.5** — Keeps words intact when matching styles and naming video prompt downloads across languages.
-- **Organizer 0.5.7** — Matches whole words in guidance, topics and collection names across writing systems.
-- **Visual Perception 1.1.3** — Keeps the reference upload visible beside the example in short preview areas.
-- **Image Search 0.1.2** — Shows the workspace total when reopening a partially indexed workspace with indexing paused.
-- **Camera View 1.0.5** — Keeps the Spanish reset button inside the toolbar on narrow screens.
-- **Sprite Atlas 1.6.5** — Reports a missing run as an invalid selection instead of showing a file system error.
-- **Animation Sequence 1.5.5** — Reports a missing run as an invalid selection instead of showing a file system error.
-- **Organizer 0.5.6** — Rejects empty selections and invalid scope arguments before suggesting changes to unrelated images.
-- **Banners 1.0.5** — Keeps open tabs in sync and lets you recover local edits with Undo after reloading a draft that failed to save.
-- **Relight 1.0.3** — Keeps Open Library and the picture visible on narrow screens by scrolling the light presets in one row.
-- **Organizer 0.5.5** — Keeps accented words intact when suggesting tags from prompts and guidance.
-- **Banners 1.0.4** — Keeps the Reload button distinct from the message when a draft fails to load or save.
-- **Timeline Frame 1.0.4** — Keeps Create from prompt, the picture and the film strip whole on small screens, and the camera choice on one line in Spanish.
-- **Camera View 1.0.4** — Bundles Three 0.188.0 and adds an agent guide and bilingual instructions.
-- **Character Sheet 1.0.4** — Adds an agent guide and English and Spanish steps in the extension details.
-- **Character Lab 1.3.3** — Adds an agent guide and English and Spanish steps in the extension details.
-- **Cinematic Storyboard 1.1.1** — Adds an agent guide and English and Spanish steps in the extension details.
-- **Remaster 1.1.1** — Adds an agent guide and English and Spanish steps in the extension details.
-- **Relight 1.0.2** — Adds an agent guide and English and Spanish steps in the extension details.
-- **Sprite Sheet 1.0.3** — Adds an agent guide and English and Spanish steps in the extension details.
-- **Timeline Frame 1.0.3** — Adds an agent guide and English and Spanish steps in the extension details.
-- **Visual Perception 1.1.2** — Adds an agent guide and English and Spanish steps in the extension details.
-- **Asset Pack 1.1.4** — Adds an agent guide and English and Spanish steps in the extension details.
-- **Parallax Backgrounds 1.1.3** — Adds an agent guide and English and Spanish steps in the extension details.
-- **TRELLIS.2 1.1.1** — Adds an agent guide and English and Spanish steps in the extension details.
-- **Animation Sequence 1.5.4** — Adds an agent guide and English and Spanish steps in the extension details.
-- **Sprite Atlas 1.6.4** — Adds an agent guide and English and Spanish steps in the extension details.
-- **Banners 1.0.3** — Adds an agent guide and English and Spanish steps in the extension details.
-- **ComfyUI Starters 1.3.3** — Adds an agent guide and English and Spanish steps in the extension details.
-- **Cutout 0.3.4** — Adds an agent guide and English and Spanish steps in the extension details.
-- **Sound 0.1.4** — Adds an agent guide and English and Spanish steps in the extension details.
-- **Image Search 0.1.1** — Adds an agent guide and English and Spanish steps in the extension details.
-- **Organizer 0.5.4** — Adds an agent guide and English and Spanish steps in the extension details.
-- **Prompt Wizard 0.2.4** — Adds an agent guide and English and Spanish steps in the extension details.
-- **Hello 0.1.2** — Adds an agent guide and English and Spanish steps in the extension details.
+### Starter workflows
 
-- **Sound 0.1.1**: its own icon in the left bar. Needs Extension API 1.40.
-- **Visual Perception 1.1.1**: a different icon for each of its three workflows. Needs Extension API 1.40.
-- **Character Lab 1.3.1**: fields follow the order of the task (description, instructions, image, ratio), repeated hints are gone and the empty gap above the image is closed.
-- **Create 3D model 1.1.0**: the view fits in the Create bar, with an example, the output facts and one status line. **Generate** stays off until there is an object. Its icon is a box. Needs Extension API 1.40.
-- **Asset Pack 1.1.2**: its own icon in Create. Rows, photos and borders use Studio's tones, and the selected item shows the accent tint. Needs Extension API 1.40.
-- **Banners 1.0.1**: its own icon in Create. Lists and buttons are Studio's, disabled buttons are readable, and the selected cell shows the accent tint. Needs Extension API 1.40.
-- **Organizer 0.5.1**, **ComfyUI 1.3.1**, **Sprite Atlas 1.6.1** and **Animation Sequence 1.5.1**: buttons, options and focus use Studio's borders and hover.
-- **Cutout 0.3.1**: the drop area is a plain surface without a dashed outline, and it takes the accent tint while you drag.
-- **Prompt Wizard 0.2.1**: its own icon, one header in the side chat, and drop areas without dashed or accent outlines.
-- **Sprite Atlas 1.6.2** and **Animation Sequence 1.5.2**: the cards and the space around them have the same margins as Studio.
-- **Cutout 0.3.2**: the picture area starts at the same distance from the bars as the rest of Studio.
-- **Organizer 0.5.2**: the plan lines up with the title and the bars, and the gaps between cards match the Library.
-- **Sound 0.1.2**: the controls and the result fill the view with the same margins as the rest of Studio, and the buttons have the tone of the other buttons.
-- **Prompt Wizard 0.2.2**: one distance between the bars, the panels and the content in every view. The row of tools no longer looks like a second bar, and in a narrow window the report scrolls with its picture.
-- **Asset Pack 1.1.3**, **Character Lab 1.3.2** and **ComfyUI 1.3.2**: the panels have the same padding as the panels of Studio.
-- **Animation Sequence 1.5.3**, **Banners 1.0.2**, **Camera View 1.0.3**, **Cutout 0.3.3**, **Organizer 0.5.3**, **Parallax Backgrounds 1.1.2**, **Prompt Wizard 0.2.3**, **Relight 1.0.1**, **Sound 0.1.3** and **Sprite Atlas 1.6.3**: sliders and switches are small flat shapes, the same as Studio's, and as easy to grab as before.
+- **Remaster 1.1.1** — Open the guide in English or Spanish to see how fidelity changes the result from a reinterpretation to a restoration.
+- **Character Sheet 1.0.5** — The guide uses the layout names you see in Create, so you can follow the same steps in either language.
+- **Camera View 1.0.6** — Camera View tells you to remove unsupported references before you generate. The reset button fits in a narrow window in Spanish.
+- **Sprite Sheet 1.0.6** — Use wildcards in individual cells. If a style or view is set to Auto, attach a reference or choose From prompt before you generate.
+- **Timeline Frame 1.0.6** — The film strip and picture stay visible in a smaller window. If you remove the selected frame, choose another before you generate.
+- **Visual Perception 1.1.5** — Pick a point to make an object mask or see the relative depth of a scene. Use wildcards in focus text and labels. Review the new permission to read pixels from selected images.
+- **Relight 1.0.4** — Scroll through lighting presets in a narrow window without losing sight of your picture. The guide explains which providers can use the light guide.
+
+### More workflows
+
+- **Sprite Atlas 1.6.9** — Review the rows, then start the whole atlas or resume a saved one. Wildcard choices carry across rows and retries. Review the new permission to read wildcard lists.
+- **Animation Sequence 1.5.10** — Review the frames together, resume a saved sequence and export a GIF or WebM. Corrections keep the same wildcard choices. Review the new permission to read wildcard lists.
+- **Character Lab 1.3.5** — The controls follow the order of your task. The guide explains when to add a reference and how to reduce one that is too large.
+- **Cinematic Storyboard 1.1.2** — The storyboard guide gives matching rows and columns for a three-shot board, including when an agent prepares it.
+
+### Tools and providers
+
+- **Prompt Wizard 0.2.8** — Improve a prompt in Create and undo the change. Chat drops attachments moved to the Trash in another tab. Screen readers announce recent pictures by name and position.
+- **Organizer 0.5.8** — Review suggested tags and collections for loose pictures, then file them together or undo the plan. Suggestions keep accented words intact and recognize common plurals. If you use 0.1.0, review the new permissions for local models and wildcard lists.
+- **Cutout 0.3.5** — Open a picture to remove its background by color or with an optional local model. Save it to the Library or download it and continue with the next one.
+- **Image Search 0.1.3** — Find pictures in your workspace by description or example with a separate local model download. Search retries previously skipped files once and keeps the existing index.
+- **ComfyUI Starters 1.3.4** — Choose from ten presets and see which models each needs. Download models separately. If ComfyUI cannot start, the message tells you what to check.
+
+### Source code only
+
+- **Asset Pack 1.1.7** — Enter a name before generating a blank item. Every combination counts choices in the selected subject.
+- **Banners 1.0.5** — Open tabs follow the same draft. After reloading a changed draft, use Undo to recover your own edits.
+- **Parallax Backgrounds 1.1.6** — Type `@` in the selected layer’s instructions to add a wildcard. The layer plan explains what to fix before generating.
+- **Sound 0.1.6** — Search finds accented preset names more reliably. Screen readers no longer announce every tick of the playback timer.
+- **TRELLIS.2 1.1.2** — The 3D model view shows an example and explains how to prepare a source image with a transparent background.
+- **Hello 0.1.2** — The example now includes an agent guide and instructions in English and Spanish.
