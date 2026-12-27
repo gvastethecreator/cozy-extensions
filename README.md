@@ -33,13 +33,13 @@ packs/                release archives and both indexes (not committed)
 
 Studio offers only the extensions listed in the catalog, `index-api-1.38.json`. Asset Pack, Banners, Parallax Backgrounds, Sound and TRELLIS.2 are here as source code only and are not released. To run one, build it and follow [Try an extension in Studio](#try-an-extension-in-studio).
 
-[Image Search](extensions/image-search/README.md) (v0.1.1, Extension API 1.39.0) adds search by description or example beside the Library search field. It uses a local CPU model and can reuse the previous index. Review file sizes and sources in the Library before the first download. Agents use the read-only `ranked` option of `studio_catalog`.
+[Image Search](extensions/image-search/README.md) (v0.1.3, Extension API 1.39.0) adds search by description or example beside the Library search field. It uses a local CPU model and can reuse the previous index. Review file sizes and sources in the Library before the first download. Agents use the read-only `ranked` option of `studio_catalog`.
 
-[`extensions/cutout`](extensions/cutout/README.md) (v0.3.4, Extension API 1.32.0) removes backgrounds with a local WebGPU model downloaded on demand from Studio, or by flat color. It adds Remove background to Library images, a strip for several images and agent requests, Save to Library with confirmation, and PNG, Studio JSON and Aseprite JSON downloads. This repository pins `onnxruntime-web` 1.31.1 for the Cutout and depth builds. Model weights are excluded.
+[`extensions/cutout`](extensions/cutout/README.md) (v0.3.5, Extension API 1.32.0) removes backgrounds with a local WebGPU model downloaded on demand from Studio, or by flat color. It adds Remove background to Library images, a strip for several images and agent requests, Save to Library with confirmation, and PNG, Studio JSON and Aseprite JSON downloads. This repository pins `onnxruntime-web` 1.31.1 for the Cutout and depth builds. Model weights are excluded.
 
 `extensions/character-sheet` adds Character Sheet to Create and supports `studio_plan_generation` and `studio_generate` with `recipeId: "character"`. It uses Extension API 1.33.0 and needs only `workflows.contribute`. It reads the settings that an earlier Studio saved for the same recipe id.
 
-Four more Create workflows are available on demand. Sprite Sheet requires Extension API 1.43.0, Camera View 1.24.0, Cinematic Storyboard 1.33.0 and Remaster 1.38.0. Each uses only `workflows.contribute` and accepts the controls that an earlier Studio saved for the same recipe id. On first run, Studio offers Character Sheet, Sprite Sheet, Remaster, Camera View, Timeline Frame, Visual Perception and Relight.
+Sprite Sheet requires Extension API 1.44.0, Camera View 1.24.0, Cinematic Storyboard 1.33.0 and Remaster 1.38.0. Each uses only `workflows.contribute` and accepts the controls that an earlier Studio saved for the same recipe id. On first run, Studio offers Character Sheet, Sprite Sheet, Remaster, Camera View, Timeline Frame, Visual Perception and Relight.
 
 | Extension | Recipe id | In Create |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ Four more Create workflows are available on demand. Sprite Sheet requires Extens
 
 Camera View requires `three` and `@types/three` 0.188.0 installed in the Studio checkout at build time. Its UI includes Three.js, with the MIT license in `assets/THREE-LICENSE.txt`.
 
-Asset Pack and Parallax Backgrounds are source code only, not in the catalog. Each generation covers one selected item, so you can review the result before starting the next one. Both require Extension API 1.43.0. Both request `workflows.contribute`, `catalog.read`, `images.process` and `storage`.
+Asset Pack and Parallax Backgrounds are source code only, not in the catalog. Each generation covers one selected item, so you can review the result before starting the next one. Both require Extension API 1.44.0. Both request `workflows.contribute`, `catalog.read`, `images.process` and `storage`.
 
 | Extension | Recipe id | In Create |
 | --- | --- | --- |
@@ -121,16 +121,16 @@ The extension requires `workflows.contribute`, `workflows.runs`, `storage`, `cat
 
 ### Asset Pack export
 
-Asset Pack 1.1.6 requires Extension API 1.43.0. Its permissions are `workflows.contribute`, `catalog.read`, `images.process` and `storage` (required by the image API). Choose **Export from Library** in the editor, select up to 24 images in order and choose one thumbnail as the platform icon. Review the measured pixels, set the background color, then prepare and download the ZIP. Export runs locally and leaves the Library unchanged.
+Asset Pack 1.1.7 requires Extension API 1.44.0. Its permissions are `workflows.contribute`, `catalog.read`, `images.process` and `storage` (required by the image API). Choose **Export from Library** in the editor, select up to 24 images in order and choose one thumbnail as the platform icon. Review the measured pixels, set the background color, then prepare and download the ZIP. Export runs locally and leaves the Library unchanged.
 
 - Static PNG, JPEG and WebP sources can have up to 4,194,304 pixels and 32 MiB each. The ZIP is limited to 64 MiB. A changed or missing source requires a fresh selection.
 - Each square PNG uses the chosen cell size. A visible subject surrounded by transparent pixels can be fitted to the 2–4 px margin and checked for 1–95% coverage. `pack.json` records the pivot, geometry and checks. Contact sheets show the set over checkerboard, black and white.
 - Each ZIP includes an opaque Play icon at 512 px, PWA `any` icons at 192 and 512 px, and one ICO containing 16, 24, 32, 48 and 256 px images. For an isolated icon, it also includes PWA `maskable` icons inside the 80% safe circle and Android foreground and background layers at 432 px with a 264 px safe circle (66 of 108 dp). Opaque or edge-touching sources keep their full frame and skip those mask exports.
 - With Organize access, `assetpack_prepare` accepts `workspaceId` and ordered `imageIds`. Open **Export from Library** and choose **Load agent selection** with an empty selection within five minutes. The latest proposal for that workspace lasts only while the extension server stays open. The user reviews and downloads the files.
 
-`extensions/timeline` adds Timeline Frame on demand with Extension API 1.24.0. It requests `workflows.contribute` and `catalog.read` to show the workspace’s frame history. Select a previous frame in the film strip or use the arrow keys. Studio keeps the first frame as an identity and style reference. **Start** returns to that frame.
+`extensions/timeline` adds Timeline Frame as a starter workflow with Extension API 1.44.0. It requests `workflows.contribute` and `catalog.read` to show the workspace’s frame history. Select a previous frame in the film strip or use the arrow keys. Studio keeps the first frame as an identity and style reference. **Start** returns to that frame.
 
-[`extensions/relight`](extensions/relight/README.md) (v1.0.2, Extension API 1.37.0) adds Relight to Create. Attach a picture as the first image, choose a preset or place the key light, and set its color, softness and intensity. Relight asks the provider to change only the lighting, so it needs one that supports precise edits. The optional **Relief** preview reads depth on your computer with a model of about 99 MB, downloaded only when you ask for it. It requests `workflows.contribute`, `workflows.pixels` and `runtime`. Agents use the recipe id `relight`.
+[`extensions/relight`](extensions/relight/README.md) (v1.0.4, Extension API 1.37.0) adds Relight to Create. Attach a picture as the first image, choose a preset or place the key light, and set its color, softness and intensity. Relight asks the provider to change only the lighting, so it needs one that supports precise edits. The optional **Relief** preview reads depth on your computer with a model of about 99 MB, downloaded only when you ask for it. It requests `workflows.contribute`, `workflows.pixels` and `runtime`. Agents use the recipe id `relight`.
 
 `extensions/visual-perception` 1.1.5 requires Extension API 1.43.0 and pixel access for mask review. For registered maps, use Visual Perception. Studio checks the provider’s `perception_maps` capability and owns any recommended draft settings. The first of up to four references is the input. Select a map type to inspect the RGB instructions. For **Segmentation → Points and boxes**, click a point or drag a box. With the image focused, move with the arrow keys (Shift for one unit), press Enter to mark a point or each corner of a box, and Escape to cancel.
 
@@ -146,7 +146,7 @@ Prompt Wizard analyzes Library images, keeps projects and chats, and turns refer
 
 `extensions/organizer` is Organizer. It opens with a plan already made for the untidy images of the current workspace: one card per collection, with its name, images and tags. Rename a collection, leave a card or an image out, then tidy them all with one button. Nothing changes before that button, and one click undoes the run. It adds the `organizer_*` agent tools and a Library action.
 
-Organizer 0.5.4 needs Extension API 1.32.0. An older Studio keeps the version it has. Existing plans and settings survive the update. Updating from 0.1.0 requires approval for `runtime` and `wildcards.read`. A plan made by Organizer itself always fits one run that can be undone: words that only one image has do not become tags. If a run fails before its first change, the plan returns to the review with its edits. If it fails later, finish the rest or undo what was written. New collections get their name in Studio's language, and a collection that exists under its name in the other language is reused.
+Organizer 0.5.8 needs Extension API 1.32.0. An older Studio keeps the version it has. Existing plans and settings survive the update. Updating from 0.1.0 requires approval for `runtime` and `wildcards.read`. A plan made by Organizer itself always fits one run that can be undone: words that only one image has do not become tags. If a run fails before its first change, the plan returns to the review with its edits. If it fails later, finish the rest or undo what was written. New collections get their name in Studio's language, and a collection that exists under its name in the other language is reused.
 
 In **Plan settings**, choose the workspace, add guidance, let the local model look at the images, or switch on **Use my lists**. With lists on, words of the selected wildcard lists can become tags. Workspace tags come first. Literal list phrases fill any remaining slots up to 200 tags, with spaces converted to hyphens. Templates and nested references are excluded. List tags that are new to the workspace count toward **New tags per image**; at zero, no list is read.
 
@@ -160,7 +160,7 @@ Each variant generated one 1024 × 1024 image in a local test. The minimum VRAM 
 
 Create → provider menu → **ComfyUI models** lists these presets. One button there adds the provider, downloads its files after the user's click and selects it when it is ready.
 
-Version 1.3.3 needs Extension API 1.6.0. In Settings → Extensions it shows each detected install with its state and one button: Start, Open for Comfy Desktop, or Stop for a server Studio started. The first start of an install asks for permission. Studio continues that start after Allow; Studio 1.0.0-beta.1 needs a second click on Start. Memory (`default`, `lowvram` or `cpu`) and the idle time are saved as soon as they change, and starts from Create and the ComfyUI status use them too. Revoking the grant cancels a pending start and prevents future starts. A running server stays available until stopped, idle or the extension is disabled. Studio stops only the servers it started.
+Version 1.3.4 needs Extension API 1.6.0. In Settings → Extensions it shows each detected install with its state and one button: Start, Open for Comfy Desktop, or Stop for a server Studio started. The first start of an install asks for permission. Studio continues that start after Allow; Studio 1.0.0-beta.1 needs a second click on Start. Memory (`default`, `lowvram` or `cpu`) and the idle time are saved as soon as they change, and starts from Create and the ComfyUI status use them too. Revoking the grant cancels a pending start and prevents future starts. A running server stays available until stopped, idle or the extension is disabled. Studio stops only the servers it started.
 
 A failed start says why: `exited`, `no_answer`, `program` (its program could not run), `other_running`, `python_not_found`, `path_refused`, `desktop_not_found` or `start_failed`. The reason has a fixed text, so no local path or log line reaches the view or an agent.
 
