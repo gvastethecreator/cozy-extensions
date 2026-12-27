@@ -56,6 +56,11 @@ export const ShortcutsHelp: React.FC<ShortcutsHelpProps> = ({ isOpen, onClose })
 
         <button
           data-autofocus
+          onKeyDown={(event) => {
+            // Close is the only tab stop in this modal.
+            if (event.key === 'Tab' && !event.ctrlKey && !event.metaKey && !event.altKey)
+              event.preventDefault();
+          }}
           type="button"
           onClick={onClose}
           aria-label={t('promptWizard.shell.shortcuts.close')}

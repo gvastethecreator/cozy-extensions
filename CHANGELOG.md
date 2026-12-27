@@ -4,6 +4,7 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
+- **Prompt Wizard 0.2.8** — Tab and Shift+Tab keep focus on Close in the keyboard shortcuts window.
 - **Prompt Wizard 0.2.7** — Wizard Chat drops attachments moved to Trash in another tab.
 - **Timeline Frame 1.0.6** — Pick a frame before generating if the selected frame left the film strip.
 - **Parallax Backgrounds 1.1.6** — Generate waits for the fixes shown in the layer plan.

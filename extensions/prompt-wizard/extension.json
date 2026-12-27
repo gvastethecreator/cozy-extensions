@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cozy.prompt-wizard",
   "kind": "code",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "studio": ">=0.3.0",
   "title": "Prompt Wizard",
   "description": "Analyze images and organize reports, conversations and prompts in a separate library.",
