@@ -18,10 +18,16 @@ function watchFrames(run: Run) {
   const previous = run.frames.map((f) => [f.status, f.framePath]);
   return () => run.frames.some((f, i) => f.status !== previous[i][0] || f.framePath !== previous[i][1]);
 }
+// Replacing a frame retires its dispatch for the entire run.
+function availableDispatch(run: Run, frame: Frame, key: string) {
+  return !run.superseded?.includes(key) &&
+    !run.frames.some((other) => other !== frame && other.dispatch?.dispatchId === key);
+}
+
 function record(run: Run, job: Job) {
   const frame = run.frames.find((f) => f.id === job.runItemId);
   const key = job.dispatchId;
-  if (!frame || !key || run.superseded?.includes(key)) return false;
+  if (!frame || !key || !availableDispatch(run, frame, key)) return false;
   const current = frame.dispatch;
   if (current?.dispatchId !== key) {
     if (current?.dispatchId) (run.superseded ??= []).push(current.dispatchId);
@@ -147,7 +153,7 @@ export function runService(ctx: ExtensionServerContext, store: Store, files: Ret
             frame.index === params.frameIndex &&
             typeof params.dispatchId === 'string' &&
             /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/.test(params.dispatchId) &&
-            !run.superseded?.includes(params.dispatchId) &&
+            availableDispatch(run, frame, params.dispatchId) &&
             run.contract.motionPreset === params.motionPreset &&
             run.contract.motionView === params.motionView &&
             run.contract.variantsPerFrame === params.outputCount &&

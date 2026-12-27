@@ -145,6 +145,11 @@ test('sequence validates handoffs, recovers siblings and binds capture to a curr
   expect(prepareHandoff(recovered, recovered.framePlan.frames[0], 'Fix the glow', true)?.params.identityAnchor)
     .toBe('red lantern');
   expect(recovered.frames[0]).toMatchObject({ status: 'generated', catalogImageId: 'square' });
+  const next = prepareHandoff(recovered, recovered.framePlan.frames[1], 'A glow', false)!;
+  expect(await runs.validateDispatch({ ...dispatch, params: next.params })).toBeNull();
+  expect(await runs.validateDispatch({
+    ...dispatch, params: { ...next.params, dispatchId: params.dispatchId },
+  })).toBeString();
   expect((await request(base + '/export-gif', {})).status).toBe(409);
   expect(await json(base + '/export-gif', { force: true })).toMatchObject({
     run: { status: 'waiting_for_frame' }, export: { frameCount: 1 },
