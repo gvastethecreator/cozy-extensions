@@ -12,6 +12,7 @@ import {
 import { inspectVisualClients } from '../../services/visualAnalysisClient';
 import {
   applyOpenRequest,
+  watchChatImages,
   chatAgentId,
   deleteChat,
   loadChats,
@@ -132,6 +133,10 @@ export function WizardChatPanel({ request = null, onClose, className = '' }: Wiz
   }, []);
 
   useEffect(() => applyOpenRequest(request), [request]);
+  const imageIds = useChatStore((state) => state.context.imageIds);
+  useEffect(() => {
+    if (imageIds?.length) return watchChatImages(imageIds);
+  }, [imageIds]);
 
   const agentMissing = !agentReady && !hasError && !turnActive;
   const agentSelect = (

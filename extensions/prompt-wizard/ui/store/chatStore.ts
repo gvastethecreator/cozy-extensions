@@ -2,7 +2,7 @@
 // library; a turn runs through `/visual/analyze` like every analysis, with the chat agent.
 import { create } from 'zustand';
 import { t } from '../i18n';
-import { StudioApiError } from '../host';
+import { host, StudioApiError } from '../host';
 import {
   AnalysisContractError,
   type AnalysisExecutionOptions,
@@ -336,6 +336,31 @@ export function addContextStyle(style: { packId: string; presetId: string; name:
 
 export function setTyping(typing: boolean) {
   if (get().typing !== typing) set({ typing });
+}
+
+// A compact change may omit ids. Check only this draft's attachments, including on reopen.
+export function watchChatImages(ids: readonly string[]) {
+  let closed = false;
+  const refresh = () => {
+    for (const id of ids) {
+      void host.api.fetch('image/' + encodeURIComponent(id)).then(
+        (response) => {
+          if (closed || response.status !== 404 || !get().context.imageIds?.includes(id)) return;
+          declineCredits();
+          removeContext('image', id);
+        },
+        () => {}, // A connection failure does not mean the image was removed.
+      );
+    }
+  };
+  const off = host.events.subscribe('catalog.*', (event) => {
+    if (event.type !== 'catalog.created') refresh();
+  });
+  refresh();
+  return () => {
+    closed = true;
+    off();
+  };
 }
 
 export function removeContext(kind: 'image' | 'prompt' | 'style', id?: string) {
