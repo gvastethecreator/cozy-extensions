@@ -2,6 +2,11 @@
 // delayed list cannot remove a new sequence or rewind the selected item's state.
 export type RecordOfRun = { id: string; updatedAt: string; workspaceId?: string };
 
+// List responses can arrive late, even after a clock adjustment or two saves in one millisecond.
+export function nextRunUpdate(previous: string) {
+  return new Date(Math.max(Date.now(), Date.parse(previous) + 1)).toISOString();
+}
+
 export function mergeRuns<Run extends RecordOfRun>(
   current: Run[],
   incoming: Run[],

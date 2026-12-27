@@ -4,6 +4,7 @@ What changes for the user in each extension version. Newest first.
 
 ## Unreleased
 
+- **Animation Sequence 1.5.9 and Sprite Atlas 1.6.9** — Progress stays current when the computer clock moves back.
 - **Prompt Wizard 0.2.8** — Tab and Shift+Tab keep focus on Close in the keyboard shortcuts window.
 - **Prompt Wizard 0.2.7** — Wizard Chat drops attachments moved to Trash in another tab.
 - **Timeline Frame 1.0.6** — Pick a frame before generating if the selected frame left the film strip.

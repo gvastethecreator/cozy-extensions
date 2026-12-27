@@ -1,3 +1,4 @@
+import { nextRunUpdate } from '../../shared/runList';
 import { resolveRunInstructions } from '../../shared/server/runInstructions';
 import manifest from '../extension.json';
 import { lstat, mkdir, readFile, readdir, realpath, rename, writeFile } from 'node:fs/promises';
@@ -119,7 +120,7 @@ export function storage(ctx: ExtensionServerContext) {
       run.exports = [];
       run.qa = null;
     }
-    run.updatedAt = now();
+    run.updatedAt = nextRunUpdate(run.updatedAt);
     run.status = status(run);
     await folder('runs/' + run.id, true);
     const file = ctx.storage.file(state(run.id));
