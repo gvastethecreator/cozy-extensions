@@ -2,7 +2,7 @@
 
 What changes for the user in each extension version. Newest first.
 
-## Unreleased
+## 2026-12-28
 
 Each extension now includes instructions in English and Spanish and a guide for agents. Open its details in **Settings → Extensions** to get started.
 
@@ -26,7 +26,7 @@ Each extension now includes instructions in English and Spanish and a guide for 
 ### Tools and providers
 
 - **Prompt Wizard 0.2.8** — Improve a prompt in Create and undo the change. Chat drops attachments moved to the Trash in another tab. Screen readers announce recent pictures by name and position.
-- **Organizer 0.5.8** — Review suggested tags and collections for loose pictures, then file them together or undo the plan. Suggestions keep accented words intact and recognize common plurals. If you use 0.1.0, review the new permissions for local models and wildcard lists.
+- **Organizer 0.5.8** — Send selected pictures from the Library to Organizer. Edit pictures and tags before choosing Tidy. If the work stops, open History to finish or undo it. Undo keeps new collections empty. Suggestions keep accented words intact and recognize common plurals. If you use 0.1.0, review the new permissions for local models and wildcard lists.
 - **Cutout 0.3.5** — Open a picture to remove its background by color or with an optional local model. Save it to the Library or download it and continue with the next one.
 - **Image Search 0.1.3** — Find pictures in your workspace by description or example with a separate local model download. Search retries previously skipped files once and keeps the existing index.
 - **ComfyUI Starters 1.3.4** — Choose from ten presets and see which models each needs. Download models separately. If ComfyUI cannot start, the message tells you what to check.
