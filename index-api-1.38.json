@@ -3,28 +3,38 @@
   "extensions": [
     {
       "id": "cozy.organizer",
-      "version": "0.1.0",
-      "title": "Cozy Organizer",
-      "tag": "cozy.organizer-v0.1.0",
-      "archive": "cozy.organizer-0.1.0.zip",
-      "sha256": "760e48497ccd5f20aaf8132753c7d5a6e603ff137b6eb77178594b7ed8eb0506",
-      "bytes": 21806,
+      "version": "0.5.8",
+      "title": "Organizer",
+      "description": "Preview collections and tags, review the images and apply or undo the plan.",
+      "labels": {
+        "es": {
+          "title": "Organizador",
+          "description": "Previsualiza colecciones y etiquetas, revisa las imágenes y aplica o deshaz el plan."
+        }
+      },
+      "icon": "tags",
+      "tag": "cozy.organizer-v0.5.8",
+      "archive": "cozy.organizer-0.5.8.zip",
+      "sha256": "a0213af9760aef00100a0a588da12ad6c0dfdd147fc06c906bafaa968ca6372b",
+      "bytes": 57417,
       "kind": "code"
     },
     {
       "id": "cozy.remaster",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "title": "Remaster",
+      "description": "Restore or reinterpret a reference image with controlled fidelity.",
       "labels": {
         "es": {
           "title": "Remasterizar",
           "description": "Restaura o reinterpreta una imagen de referencia con fidelidad controlada."
         }
       },
-      "tag": "cozy.remaster-v1.1.0",
-      "archive": "cozy.remaster-1.1.0.zip",
-      "sha256": "9f1cea8fb28c11244d99fb3ead99b4f863b391874dc3956ca0dc32b8dbf9e4d7",
-      "bytes": 403995,
+      "icon": "wand",
+      "tag": "cozy.remaster-v1.1.1",
+      "archive": "cozy.remaster-1.1.1.zip",
+      "sha256": "bb619faa03c716683af86d1e9affa7bb94e075ec4958b9d889c07168512df8ba",
+      "bytes": 405239,
       "kind": "code",
       "default": true,
       "workflowOffer": {
@@ -38,18 +48,20 @@
     },
     {
       "id": "cozy.character-sheet",
-      "version": "1.0.3",
+      "version": "1.0.5",
       "title": "Character Sheet",
+      "description": "Generate character reference sheets with layout, shot, and style controls.",
       "labels": {
         "es": {
           "title": "Hoja de personaje",
           "description": "Genera hojas de referencia de un personaje con controles de diseño, plano y estilo."
         }
       },
-      "tag": "cozy.character-sheet-v1.0.3",
-      "archive": "cozy.character-sheet-1.0.3.zip",
-      "sha256": "5be521ddb021400654dc5e6240470de1c1fc7a2f77ff93b0bf951d82fb83379e",
-      "bytes": 336008,
+      "icon": "user",
+      "tag": "cozy.character-sheet-v1.0.5",
+      "archive": "cozy.character-sheet-1.0.5.zip",
+      "sha256": "6c1b1962ea28a4f9d12af848ffd061c71a25d5ae7a691a0aa53168b101f0fc35",
+      "bytes": 337366,
       "kind": "code",
       "default": true,
       "workflowOffer": {
@@ -63,18 +75,20 @@
     },
     {
       "id": "cozy.camera",
-      "version": "1.0.2",
+      "version": "1.0.6",
       "title": "Camera View",
+      "description": "Compose a subject from a described camera angle with orbit, elevation and zoom.",
       "labels": {
         "es": {
           "title": "Vista de cámara",
           "description": "Compón un sujeto desde un ángulo de cámara descrito, con órbita, elevación y zoom."
         }
       },
-      "tag": "cozy.camera-v1.0.2",
-      "archive": "cozy.camera-1.0.2.zip",
-      "sha256": "0fac5b55ff58fe92314bfbd66ea998b4bbcfbb3174a9076d173beea059b4b71f",
-      "bytes": 527267,
+      "icon": "camera",
+      "tag": "cozy.camera-v1.0.6",
+      "archive": "cozy.camera-1.0.6.zip",
+      "sha256": "3c877180d49ca2a6e1c65c39d563a539ee3f10df39d601b921f98ccdce3973b4",
+      "bytes": 533787,
       "kind": "code",
       "default": true,
       "workflowOffer": {
@@ -88,18 +102,20 @@
     },
     {
       "id": "cozy.sprite-sheet",
-      "version": "1.0.2",
+      "version": "1.0.6",
       "title": "Sprite Sheet",
+      "description": "Generate one sprite-sheet image from text and references.",
       "labels": {
         "es": {
           "title": "Hoja de sprites",
           "description": "Genera una imagen con una hoja de sprites a partir de texto y referencias."
         }
       },
-      "tag": "cozy.sprite-sheet-v1.0.2",
-      "archive": "cozy.sprite-sheet-1.0.2.zip",
-      "sha256": "cf239c2ac1cbb455fd05edf0b2f9ef7ced7dba3fe3f4ea71df0386ece9d19932",
-      "bytes": 214662,
+      "icon": "grid",
+      "tag": "cozy.sprite-sheet-v1.0.6",
+      "archive": "cozy.sprite-sheet-1.0.6.zip",
+      "sha256": "a74a2975976ea630faac51f8b0dd684fdffcc96ce34fc5201ddf23e95f0f0aaa",
+      "bytes": 216082,
       "kind": "code",
       "default": true,
       "workflowOffer": {
@@ -113,18 +129,20 @@
     },
     {
       "id": "cozy.timeline",
-      "version": "1.0.2",
+      "version": "1.0.6",
       "title": "Timeline Frame",
+      "description": "Create the frame before or after a shot.",
       "labels": {
         "es": {
           "title": "Fotograma de línea de tiempo",
           "description": "Crea el fotograma anterior o posterior a un plano."
         }
       },
-      "tag": "cozy.timeline-v1.0.2",
-      "archive": "cozy.timeline-1.0.2.zip",
-      "sha256": "d5407ce3eac5cbbc23003df08f294ca6bb41fa7219d5e14f6706821153ef9935",
-      "bytes": 312954,
+      "icon": "clock",
+      "tag": "cozy.timeline-v1.0.6",
+      "archive": "cozy.timeline-1.0.6.zip",
+      "sha256": "bf67e93779b9c36885e4d4f00f46599b05ad1aca6776109909606ce4edc4423a",
+      "bytes": 314960,
       "kind": "code",
       "default": true,
       "workflowOffer": {
@@ -139,43 +157,50 @@
     },
     {
       "id": "cozy.visual-perception",
-      "version": "1.0.2",
+      "version": "1.1.5",
       "title": "Visual Perception",
+      "description": "Extract pixel-aligned normals, depth, masks and G-buffer maps.",
       "labels": {
         "es": {
           "title": "Percepción visual",
           "description": "Extrae mapas de normales, profundidad, máscaras y G-buffer alineados con la imagen."
         }
       },
-      "tag": "cozy.visual-perception-v1.0.2",
-      "archive": "cozy.visual-perception-1.0.2.zip",
-      "sha256": "ccffa5a76fb055df536a5c548f23e4433a7448d4a7581eb6076c0ea98bae1f0c",
-      "bytes": 278577,
+      "icon": "eye",
+      "tag": "cozy.visual-perception-v1.1.5",
+      "archive": "cozy.visual-perception-1.1.5.zip",
+      "sha256": "80dd8d5cc5f689eb1dad75f85af67baf69c576afb4dc2142d85e4dc3e712c319",
+      "bytes": 285698,
       "kind": "code",
       "default": true,
       "workflowOffer": {
         "recipeIds": [
-          "visual-perception"
+          "visual-perception",
+          "object-mask",
+          "relative-depth"
         ],
         "permissions": [
-          "workflows.contribute"
+          "workflows.contribute",
+          "workflows.pixels"
         ]
       }
     },
     {
       "id": "cozy.relight",
-      "version": "1.0.0",
+      "version": "1.0.4",
       "title": "Relight",
+      "description": "Place a key light and change the lighting in a picture while preserving the subject and framing.",
       "labels": {
         "es": {
           "title": "Reiluminar",
           "description": "Coloca una luz principal y cambia la iluminación de una imagen conservando el sujeto y el encuadre."
         }
       },
-      "tag": "cozy.relight-v1.0.0",
-      "archive": "cozy.relight-1.0.0.zip",
-      "sha256": "75727107f253481cf4800c2941ac88560e6f21fcf2e2aa646259f93a49127998",
-      "bytes": 7383176,
+      "icon": "bulb",
+      "tag": "cozy.relight-v1.0.4",
+      "archive": "cozy.relight-1.0.4.zip",
+      "sha256": "0f0bbf423e1ca5a30a566dae3f0abefd04d53051ff7259ae768a49ae3db4f141",
+      "bytes": 7385428,
       "kind": "code",
       "default": true,
       "workflowOffer": {
@@ -191,18 +216,20 @@
     },
     {
       "id": "cozy.sprite-atlas",
-      "version": "1.5.0",
+      "version": "1.6.9",
       "title": "Sprite Atlas",
+      "description": "Plan and generate row strips, review individual cells and export a PNG atlas and JSON manifest.",
       "labels": {
         "es": {
           "title": "Atlas de sprites",
           "description": "Prepara y genera las filas, revisa las celdas y exporta el atlas PNG y el manifiesto JSON."
         }
       },
-      "tag": "cozy.sprite-atlas-v1.5.0",
-      "archive": "cozy.sprite-atlas-1.5.0.zip",
-      "sha256": "bc3fd2319a4cd580a04a66926c0b4fe12ce0389f43eb3ca0eb5805d088f33c7d",
-      "bytes": 203903,
+      "icon": "table",
+      "tag": "cozy.sprite-atlas-v1.6.9",
+      "archive": "cozy.sprite-atlas-1.6.9.zip",
+      "sha256": "578fd3a7d869b0e4b582300a9b97120d4807d41ccebbaee2f3f9d5bc57d58e65",
+      "bytes": 211828,
       "kind": "code",
       "workflowOffer": {
         "recipeIds": [
@@ -211,6 +238,7 @@
         "permissions": [
           "workflows.contribute",
           "workflows.runs",
+          "wildcards.read",
           "storage",
           "catalog.read",
           "images.process",
@@ -220,18 +248,20 @@
     },
     {
       "id": "cozy.animation-sequence",
-      "version": "1.4.1",
+      "version": "1.5.10",
       "title": "Animation Sequence",
+      "description": "Plan frames, generate and correct individual poses, and export GIF or WebM.",
       "labels": {
         "es": {
           "title": "Secuencia de animación",
           "description": "Planifica los fotogramas, genera y corrige cada pose y exporta en GIF o WebM."
         }
       },
-      "tag": "cozy.animation-sequence-v1.4.1",
-      "archive": "cozy.animation-sequence-1.4.1.zip",
-      "sha256": "1b56c258518381ce4255c5475fd7ef7c4e7045f5115476dbecbbed09d431d721",
-      "bytes": 672455,
+      "icon": "play",
+      "tag": "cozy.animation-sequence-v1.5.10",
+      "archive": "cozy.animation-sequence-1.5.10.zip",
+      "sha256": "a82f600f52f5a698773e66350a9b5147a9d2e6d0f1f946e671c8eba221841f69",
+      "bytes": 679471,
       "kind": "code",
       "workflowOffer": {
         "recipeIds": [
@@ -240,6 +270,7 @@
         "permissions": [
           "workflows.contribute",
           "workflows.runs",
+          "wildcards.read",
           "storage",
           "catalog.read",
           "images.process",
@@ -249,18 +280,20 @@
     },
     {
       "id": "cozy.character-lab",
-      "version": "1.3.0",
+      "version": "1.3.5",
       "title": "Character Lab",
+      "description": "Create character poses, sprite sheets, scenes, variations and transformations.",
       "labels": {
         "es": {
           "title": "Laboratorio de personajes",
           "description": "Crea poses, hojas de sprites, escenas, variantes y transformaciones de personajes."
         }
       },
-      "tag": "cozy.character-lab-v1.3.0",
-      "archive": "cozy.character-lab-1.3.0.zip",
-      "sha256": "071474be0ce098c294dc3bbf66bafede22186d66cb0b20c51ae822c2a0b9fbfe",
-      "bytes": 8734055,
+      "icon": "users",
+      "tag": "cozy.character-lab-v1.3.5",
+      "archive": "cozy.character-lab-1.3.5.zip",
+      "sha256": "c1551ec54d391ad539ddb1bcc6272d8fdc36bc88da774397c293a379f9eaee48",
+      "bytes": 8738265,
       "kind": "code",
       "workflowOffer": {
         "recipeIds": [
@@ -273,18 +306,20 @@
     },
     {
       "id": "cozy.cinematic",
-      "version": "1.1.0",
+      "version": "1.1.2",
       "title": "Cinematic Storyboard",
+      "description": "Build storyboard grids with shot, lens, tone, and continuity controls.",
       "labels": {
         "es": {
           "title": "Guion gráfico cinematográfico",
           "description": "Crea guiones gráficos en cuadrícula con controles de plano, lente, tono y continuidad."
         }
       },
-      "tag": "cozy.cinematic-v1.1.0",
-      "archive": "cozy.cinematic-1.1.0.zip",
-      "sha256": "324d54ecd340604754a1f1d174ef0812dafb4196e30ce940e3732ecda7cd643c",
-      "bytes": 346446,
+      "icon": "movie",
+      "tag": "cozy.cinematic-v1.1.2",
+      "archive": "cozy.cinematic-1.1.2.zip",
+      "sha256": "95fc4ed715b5b662bde825f46e5ef57b9e49515d122bc8ac4bce2216c446d8ad",
+      "bytes": 347987,
       "kind": "code",
       "workflowOffer": {
         "recipeIds": [
@@ -297,18 +332,74 @@
     },
     {
       "id": "cozy.prompt-wizard",
-      "version": "0.1.0",
+      "version": "0.2.8",
       "title": "Prompt Wizard",
+      "description": "Analyze images and organize reports, conversations and prompts in a separate library.",
       "labels": {
         "es": {
           "title": "Prompt Wizard",
           "description": "Analiza imágenes y organiza informes, conversaciones y prompts en una biblioteca propia."
         }
       },
-      "tag": "cozy.prompt-wizard-v0.1.0",
-      "archive": "cozy.prompt-wizard-0.1.0.zip",
-      "sha256": "3e3b0ead2d04ef8df7682d6dcdfc503eea1b1d28a97f1862a953cb7834df2251",
-      "bytes": 361013,
+      "icon": "message",
+      "tag": "cozy.prompt-wizard-v0.2.8",
+      "archive": "cozy.prompt-wizard-0.2.8.zip",
+      "sha256": "f5bff5c055b50ce20c6be7f70e5073439d2271bfc7f869cf26484e3b399df3e7",
+      "bytes": 406877,
+      "kind": "code"
+    },
+    {
+      "id": "cozy.cutout",
+      "version": "0.3.5",
+      "title": "Cutout",
+      "description": "Removes the background of your images on this computer.",
+      "labels": {
+        "es": {
+          "title": "Recorte",
+          "description": "Quita el fondo de tus imágenes en este equipo."
+        }
+      },
+      "icon": "scissors",
+      "tag": "cozy.cutout-v0.3.5",
+      "archive": "cozy.cutout-0.3.5.zip",
+      "sha256": "9e90d0135226350c8db1bad34293469df510fae2e893f9dfd2d38ec6b472550b",
+      "bytes": 7268660,
+      "kind": "code"
+    },
+    {
+      "id": "cozy.image-search",
+      "version": "0.1.3",
+      "title": "Image Search",
+      "description": "Find Library images by description or example on this computer.",
+      "labels": {
+        "es": {
+          "title": "Búsqueda de imágenes",
+          "description": "Busca imágenes en la Biblioteca por descripción o ejemplo en este equipo."
+        }
+      },
+      "icon": "photo-search",
+      "tag": "cozy.image-search-v0.1.3",
+      "archive": "cozy.image-search-0.1.3.zip",
+      "sha256": "3342796bf39e914e045f28a9a3215eb39583681ccb45f6e363b5f4f71e7e4a80",
+      "bytes": 11506,
+      "kind": "code"
+    },
+    {
+      "id": "cozy.comfyui",
+      "version": "1.3.4",
+      "title": "ComfyUI Starters",
+      "description": "Choose a preset and start or stop a local ComfyUI server. Models download separately.",
+      "labels": {
+        "es": {
+          "title": "Flujos iniciales de ComfyUI",
+          "description": "Elige un ajuste e inicia o detén un servidor local de ComfyUI. Los modelos se descargan aparte."
+        }
+      },
+      "icon": "comfy",
+      "tag": "cozy.comfyui-v1.3.4",
+      "archive": "cozy.comfyui-1.3.4.zip",
+      "sha256": "bd91421927b335c33bffb8617275c4b5215b3b5b36a92b02ab82446fdb61738b",
+      "bytes": 33736,
       "kind": "code"
     }
   ]
