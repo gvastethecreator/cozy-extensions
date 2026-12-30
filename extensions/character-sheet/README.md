@@ -1,7 +1,28 @@
 # Character Sheet
 
-Enable Character Sheet in Settings → Extensions. In Create, choose Character Sheet. Use a short description of the face, clothing and proportions. An approved reference is optional. Choose Turnaround and keep one outfit throughout. Show the whole body for a character intended to walk. Choose a compatible provider and review the cost before generating one result. A retry uses the provider again.
+Draw the same character from several angles on one page.
 
-Compare the face, colors and costume across views. If they drift, simplify the outfit and use a single clear reference. Use a single approved view for animation.
+![Character Sheet in Studio. Turnaround and full-body framing with a clay octopus as the reference](../../docs/images/character-sheet.webp)
 
-[Agent instructions](SKILL.md)
+## Use it
+
+1. In **Create → Character Sheet**, describe the face, proportions and one outfit. Add a reference if you have one.
+2. Choose **Turnaround** and a full-body shot. Generate a sheet and compare the face and costume across views.
+
+## Settings
+
+Layout sets the views. Shot sets the crop. Use an expression sheet to compare faces or a turnaround to compare silhouettes.
+
+## Permissions
+
+- `workflows.contribute` — Add the workflow to Create.
+
+## Limits
+
+Choose a provider with multi-reference support. If the design drifts, simplify the outfit and use a single reference.
+
+## Version
+
+Starter · [cozy.character-sheet 1.0.5](extension.json) · Studio `>=0.3.0` · Extension API `^1.33.0`
+
+[Install and update](../../README.md#install-and-update) · [Agent guide](SKILL.md)

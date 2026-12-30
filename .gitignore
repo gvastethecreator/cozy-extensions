@@ -32,6 +32,7 @@ Thumbs.db
 *.jpg
 *.jpeg
 *.webp
+!/docs/images/*.webp
 !/extensions/character-sheet/assets/character.webp
 !/extensions/sprite-sheet/assets/spritesheet.webp
 !/extensions/remaster/assets/remaster.webp

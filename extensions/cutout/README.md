@@ -1,41 +1,52 @@
 # Cutout
 
-Use Automatic for detailed edges and Flat color for a uniform background. Both run locally without provider usage. Review each preview before saving.
+Remove a background on your computer and keep the original.
 
-Inspect hair and holes on light and dark backgrounds. If flat color removes part of the subject, reduce tolerance. Check one preview before processing a large selection.
+![Cutout in Studio. Flat color preview on the checkerboard](../../docs/images/cutout.webp)
 
-[Agent instructions](SKILL.md)
+## Use it
 
-Cutout adds a view, and **Remove background** on Library images, to Studio (Extension API 1.32). It needs `catalog.read`, `runtime` and `library.save`: `runtime` lets Studio download and keep the background model for this extension, and `library.save` lets the view offer **Save to Library**. Studio stores the model locally. The browser processes images on this computer. The extension never changes your Library by itself: **Save to Library** opens Studio's own dialog with a preview, the workspace and the source image, and only your click there adds one new image. The original is never changed, moved or replaced; the new entry links back to it.
+1. Select a Library picture and choose **Remove background**. For a plain background, try **Flat color** and **Take a color**.
+2. Check the edges against black, white and the checkerboard. Download the PNG or confirm **Save to Library** to add a linked copy.
 
-## Remove a background
+## Settings
 
-1. Choose **Remove background** on a Library image or a selection. In the view you can also drop files, open them, or pick a recent image of the workspace. Files are PNG, JPEG or WebP, up to 32 MiB, 16,777,216 pixels and 8192 pixels per side.
-2. **Flat color** processes the open image. **Automatic** starts there and continues through the strip. **Cancel** stops the queue. The first cut opens the model; the next ones take a fraction of that time, and the view shows an estimate from the last cut on this computer.
-3. Compare **Original** and **Cutout** on black, white or a checkerboard, and look for a thin line of background color around fine edges. **Save to Library** moves on to the next image.
+Flat color starts at the top left. Lower tolerance if the subject loses detail. **Automatic** processes the strip. **Cancel** stops the queue.
 
-The view keeps one result for each image and mode until you reload Studio. Saved images leave the strip when you open new ones.
+## Permissions
 
-**Automatic** is the start. It requires hardware WebGPU with `shader-f16`; without it the view starts in Flat color and says why. One synthetic test used about 4 GiB of additional GPU memory. Actual usage varies. The first time, choose **Download**: Studio downloads the BiRefNet Lite 1024 mixed-precision file (114,836,806 bytes, 109.5 MiB) from this repository's releases, checks its size and SHA-256 `e160611566665fc2b6c60026d1a284aea5435afab938a4459eca117f7c1eed5f`, and keeps it on your computer. Nothing downloads before that click. The view shows progress and has **Cancel** and **Resume**. Studio owns the file and the folder; change the folder or remove the file in Settings → Extensions → Cutout. Before it creates a session, the view reads the file from Studio and checks the SHA-256 again. Nothing is uploaded: the model runs in the browser.
+- `catalog.read` — Read pictures and metadata from the Library.
+- `runtime` — Manage the optional local model files.
+- `library.save` — Ask Studio to save a new copy after you confirm.
 
-**Flat color** works without a GPU and suits logos and illustrations. The first color comes from the top left corner. Change it with the color control, or with **Take a color**: click the image, or move with the arrows and press Enter (Shift moves one pixel). Tolerance removes pixels anywhere in the image whose largest RGB channel difference from the color falls within the selected range. The next 12 levels soften the edge. Matching colors inside the subject can disappear too.
+## Limits
 
-Cutout uses the native WebGPU provider with Asyncify in a browser worker. The worker keeps the model open between images and ends 30 seconds after the last cut, which frees the GPU memory. The tested package assigned convolutions and matrix products to the GPU and auxiliary integer indexing to the CPU. Device support can vary. The worker checks the adapter before it creates a session and the actual device before it runs. There is no CPU-only model mode.
+PNG, JPEG or WebP up to 32 MiB, 8192 pixels per side and 16,777,216 pixels. Flat color needs no model. Automatic requires hardware WebGPU with `shader-f16` and a 109.5 MiB download.
+
+## Version
+
+Optional · [cozy.cutout 0.3.5](extension.json) · Studio `>=1.0.0-beta.2` · Extension API `^1.32.0`
+
+[Install and update](../../README.md#install-and-update) · [Agent guide](SKILL.md)
+
+## Choose the method
+
+**Flat color** samples the top left by default. Use the arrows and Enter with **Take a color**. Hold Shift for one-pixel steps. The tolerance applies to the largest RGB channel difference anywhere in the image. The next 12 levels soften the edge. The same color inside the subject can disappear.
+
+**Automatic** uses [BiRefNet Lite](runtime/catalog.json) in the browser. Choose **Download** to start. You can cancel and resume. Studio verifies the file. Manage it under **Settings → Extensions → Cutout**. Without compatible hardware, use Flat color. Reloading clears unsaved results.
 
 ## Save files
 
-The **Download** menu saves one file at a time. Keep the PNG name in sync with both JSON files.
+Download one file at a time. Keep the PNG name in sync with the two JSON files.
 
-- `cutout.png` keeps the original canvas dimensions and combines source transparency with the mask.
-- `cutout.studio.json` is Cutout’s version 1 sidecar. It includes the PNG name, original dimensions, nonzero-alpha bounds in pixels from the top left (`x, y, w, h`) and the options used. For the local model it includes the model SHA-256. This file does not insert a result into Studio.
-- `cutout.aseprite.json` describes the same PNG as one untrimmed frame in Aseprite’s JSON array layout.
-
-## Build
-
-Run `bun install --frozen-lockfile` and `bun run build cutout` in this repository. Cutout copies three hash-checked files from its pinned build dependency `onnxruntime-web` 1.31.1 into its build output. The build replaces the upstream build directory in WASM diagnostics with a relative prefix of equal length and checks the resulting hash. Studio serves the WebGPU module and Asyncify loader as local assets. Cutout streams the binary as `application/wasm`. The build also bundles the worker that runs the engine, with one thread. Run `bun test extensions/cutout` for the focused tests.
-
-The build includes the [ONNX Runtime MIT license](assets/ONNXRUNTIME-LICENSE.txt). Before distributing a build, check upstream third-party notices for the compiled runtime. Model weights stay outside the package. Studio downloads them from the release `cutout-birefnet-lite-1024-mix-1` of this repository, which also holds `LICENSE-BiRefNet.txt` and `NOTICE.md`.
+- `cutout.png` keeps the original canvas and combines the original transparency with the mask.
+- `cutout.studio.json` records the name, dimensions, nonzero-alpha bounds from the top left, options and model hash when applicable.
+- `cutout.aseprite.json` describes one untrimmed frame in Aseprite's JSON array format.
 
 ## Model license and notice
 
-The model is BiRefNet Lite, from the BiRefNet project by Peng Zheng et al., licensed under MIT (Copyright (c) 2024 ZhengPeng). The file passed through an ONNX export and a graph patch for WebGPU, and we wrapped three reduction operators in 32-bit casts; the weights are unchanged. The release `NOTICE.md` lists each step and its source, and the note that the model was trained on DIS5K, whose dataset terms allow non-commercial research and education use. Check those terms before you use the model commercially. Please cite: Zheng et al., "Bilateral Reference for High-Resolution Dichotomous Image Segmentation", CAAI Artificial Intelligence Research 3 (2024), 9150038.
+The build copies three verified files from ONNX Runtime Web 1.31.1. It replaces a build path in WASM diagnostics with an equal-length relative prefix and checks the result. See the [MIT license](assets/ONNXRUNTIME-LICENSE.txt) and review upstream notices before distribution. A browser worker streams the WASM binary and releases the model after 30 idle seconds.
+
+[Model release and notices](https://github.com/gvastethecreator/cozy-extensions/releases/tag/cutout-birefnet-lite-1024-mix-1) include the BiRefNet license and export steps. The ONNX export wraps three reduction operators in 32-bit casts for WebGPU. The weights are unchanged.
+
+See the release’s `LICENSE-BiRefNet.txt` and `NOTICE.md` for the MIT license, credits and citation. Review the DIS5K training dataset terms before commercial use.

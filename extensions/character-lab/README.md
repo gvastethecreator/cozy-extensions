@@ -1,7 +1,28 @@
 # Character Lab
 
-Enable Character Lab in Settings → Extensions. In Create, choose Character Lab. For poses, describe the character or use a clear reference. Effects require a source image. For a front pose choose Poses and the front view. Describe the subject once and keep additional instructions about the pose short. Put the identity image first. Choose a compatible provider and review the cost before generating one result. A retry uses the provider again.
+Try poses, scenes or variations without rewriting the character description.
 
-If an action is unavailable, reselect it in its own mode. Check hands, costume and facing direction. For a matching back view, reuse the same identity image.
+![Character Lab in Studio. Pose options with a character reference](../../docs/images/character-lab.webp)
 
-[Agent instructions](SKILL.md)
+## Use it
+
+1. Open **Create → Character Lab**. Describe the character or add the identity picture first.
+2. Choose **Poses** and a front view. Review the action before generating. Compare the hands and costume with the reference.
+
+## Settings
+
+Switch between **Poses**, **Sprites**, **Scenes**, **Variants** and **Effects**. The modes share a subject and up to four pictures. Each keeps its own controls.
+
+## Permissions
+
+- `workflows.contribute` — Add the workflow to Create.
+
+## Limits
+
+Transformations need a source image. Choose a provider with exact layout support. Review up to eight distinct actions together. A change of source, mode or provider cancels that review.
+
+## Version
+
+Optional · [cozy.character-lab 1.3.5](extension.json) · Studio `>=0.3.0` · Extension API `^1.43.0`
+
+[Install and update](../../README.md#install-and-update) · [Agent guide](SKILL.md)

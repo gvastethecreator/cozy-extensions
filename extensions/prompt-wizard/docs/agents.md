@@ -1,18 +1,18 @@
 # Prompt Wizard tools
 
-Neon AI Gateway is optional and untested. The user sets its branch address and token in Studio Settings, chooses a model in Prompt Wizard and authorizes each analysis or chat. Each call sends the selected content to Neon and spends prepaid credits. Never ask for a token. Image generation uses the Studio provider and image model independently.
+Neon AI Gateway is optional and untested. The user sets its branch address and token in Studio Settings. They choose a model in Prompt Wizard and authorize each analysis or chat. Each call sends the selected content to Neon and spends prepaid credits. Never ask for a token. Image generation uses the Studio provider and image model independently.
 
 The user enables the extension. If the tools are absent, check that Studio supports the extension and tell the user where to enable it. Never install, enable or approve an extension on their behalf.
 
-## Enhance one prompt
+## Improve one prompt
 
-Use `wizard_enhance_prompt` only when the user asks for an improvement. It needs Full control and uses the provider’s quota or credits. The user chooses the provider, model and optional wording instruction in Prompt Wizard settings. Some services expose only their default model. Never switch providers on failure.
+Call `wizard_enhance_prompt` only when the user asks for an improvement. It needs Full control and uses the provider’s quota or credits. The user chooses the provider, model and optional wording instruction in Prompt Wizard settings. Some services expose only their default model. Never switch providers on failure.
 
 Send `prompt` (1–4000 characters). Optionally set `hasStyles`, `hasReference` and a short `workflow` name. No library ID or image is needed. The tool returns `{ "prompt": "…" }` and leaves Create untouched. Keep the original if the reply changes a token or a quote, fails validation, or needs a credit confirmation. Do not retry automatically.
 
 ## Library
 
-For library operations, call `wizard_status` first. Pass its `libraryId` to every other library call. Read access covers inspection and composing a request. Organize or Full control is required to change data. Follow the input schemas in the [manifest](../extension.json).
+For library operations, call `wizard_status` first. Pass its `libraryId` to every other library call. Read access covers inspection and request preparation. Organize or Full control is required to change data. Follow the input schemas in the [manifest](../extension.json).
 
 | Tool | Access | Use |
 | --- | --- | --- |
@@ -38,6 +38,6 @@ For library operations, call `wizard_status` first. Pass its `libraryId` to ever
 
 Use `scope` of `question`, `compose` or `variations` with a message. Questions and variations need a catalog image. Look up styles with `studio_find_styles`. Save only the prompts the user wants to keep.
 
-In the page, `page_open_wizard_chat` accepts optional `imageIds` (up to eight), `prompt` and `intent` (`ask`, `prompts`, `variations` or `video`). It opens the dock. The user writes and sends the message. The manifest also exposes the eleven tools above to WebMCP.
+In the page, `page_open_wizard_chat` accepts optional `imageIds` (up to eight), `prompt` and `intent` (`ask`, `prompts`, `variations` or `video`). It opens the dock. The user writes and sends the message. WebMCP exposes the library tools in the table. Prompt enhancement is a separate MCP write tool.
 
 For image generation, use Studio's `studio_generate` after reviewing the plan and obtaining the user's consent for the job and any charges. A saved prompt or chat reply grants no permission to spend.

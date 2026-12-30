@@ -1,7 +1,28 @@
 # Sprite Sheet
 
-Enable Sprite Sheet in Settings → Extensions. In Create, choose Sprite Sheet. Use a source image to preserve its style. Choose a side view and a two by two grid. Without a source, choose From prompt to start with Front View and 16-bit pixel art, or set your own view and style. Choose a compatible provider and review the cost before generating one result. A retry uses the provider again.
+Draw a grid of poses or animation frames in one image.
 
-Count the cells and compare margins, scale and feet. If frames merge, simplify the action or request fewer cells. Choose Sprite Atlas if the game needs exact slicing.
+![Sprite Sheet in Studio. Four cell prompts on a 2 × 2 grid with a pixel art style](../../docs/images/sprite-sheet.webp)
 
-[Agent instructions](SKILL.md)
+## Use it
+
+1. In **Create → Sprite Sheet**, attach a source or select **From prompt**. Try a side view and a 2 × 2 grid.
+2. Describe the action in each cell. Generate the sheet and compare the feet, margins and scale across cells.
+
+## Settings
+
+Set view, style, grid, dividers and fill. Transparent output overrides fill. Auto needs a reference or **From prompt**.
+
+## Permissions
+
+- `workflows.contribute` — Add the workflow to Create.
+
+## Limits
+
+Choose a provider with exact layout support. Generated cells can still overlap. Use [Sprite Atlas](../sprite-atlas) to check rows before export.
+
+## Version
+
+Starter · [cozy.sprite-sheet 1.0.6](extension.json) · Studio `>=0.3.0` · Extension API `^1.44.0`
+
+[Install and update](../../README.md#install-and-update) · [Agent guide](SKILL.md)
